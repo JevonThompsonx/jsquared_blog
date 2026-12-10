@@ -129,7 +129,7 @@ export function proxy(request: NextRequest): NextResponse {
     // style-src-attr 'unsafe-inline' covers 63+ React style={} patterns (low risk, no code exec)
     // unsafe-inline only in dev (same conditional pattern as script-src)
     isProduction
-      ? "style-src 'self' 'nonce-${nonce}'"
+      ? `style-src 'self' 'nonce-${nonce}'`
       : "style-src 'self' 'unsafe-inline'",
     isProduction ? "style-src-attr 'unsafe-inline'" : null,
     `img-src ${imgSrc}`,

@@ -14,6 +14,7 @@
     "dev": "pnpm --filter web run dev",
     "build": "pnpm --filter web run build",
     "lint": "pnpm --filter web run lint",
+    "typecheck": "pnpm --filter web run typecheck",
     "test": "pnpm --filter web run test",
     "dev:web": "pnpm --filter web run dev",
     "build:web": "pnpm --filter web run build",
@@ -34,10 +35,5 @@
   "engines": {
     "node": ">=22.13"
   },
-  "packageManager": "pnpm@11.1.1",
-  "pnpm": {
-    "overrides": {
-      "tar": ">=7.5.19"
-    }
-  }
+  "packageManager": "pnpm@11.1.1"
 }

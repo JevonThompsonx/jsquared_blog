@@ -1,9 +1,12 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
-import { adminRouteFailureResponse, logAdminRouteFailure } from "@/lib/admin-route-errors";
+import {
+  adminRouteFailureResponse,
+  logAdminRouteFailure,
+} from "@/lib/admin-route-errors";
 import { requireAdminSession } from "@/lib/auth/session";
 import {
   getPostRevisionById,
@@ -34,7 +37,11 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const rl = await checkRateLimit(`admin-post-revision-restore:${session.user.id}:${getClientIp(request)}`, 10, 60_000);
+  const rl = await checkRateLimit(
+    `admin-post-revision-restore:${session.user.id}:${getClientIp(request)}`,
+    10,
+    60_000,
+  );
   if (!rl.allowed) {
     return tooManyRequests(rl);
   }
@@ -50,7 +57,10 @@ export async function POST(
     // Fetch the revision to restore (scoped to postId for safety)
     const revision = await getPostRevisionById(postId, revisionId);
     if (!revision) {
-      return NextResponse.json({ error: "Revision not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Revision not found" },
+        { status: 404 },
+      );
     }
 
     // Derive HTML + plain-text from the revision's contentJson.
@@ -60,7 +70,10 @@ export async function POST(
       derived = derivePostContent(revision.contentJson, revision.excerpt);
     } catch {
       return NextResponse.json(
-        { error: "Revision content is not valid Tiptap JSON and cannot be restored" },
+        {
+          error:
+            "Revision content is not valid Tiptap JSON and cannot be restored",
+        },
         { status: 422 },
       );
     }
@@ -82,11 +95,15 @@ export async function POST(
     }
 
     try {
+      revalidateTag("posts", "max");
       revalidatePath("/");
       revalidatePath("/admin");
       revalidatePath(`/posts/${restoreResult.slug}`);
     } catch (error) {
-      logAdminRouteFailure("[admin revision restore] failed to revalidate after restore", { postId, revisionId, error });
+      logAdminRouteFailure(
+        "[admin revision restore] failed to revalidate after restore",
+        { postId, revisionId, error },
+      );
     }
 
     return NextResponse.json({
@@ -95,7 +112,10 @@ export async function POST(
       newRevisionId: restoreResult.newRevisionId,
     });
   } catch (error) {
-    logAdminRouteFailure("[admin revision restore] failed to restore revision", { postId, revisionId, error });
+    logAdminRouteFailure(
+      "[admin revision restore] failed to restore revision",
+      { postId, revisionId, error },
+    );
     return adminRouteFailureResponse("Failed to restore revision");
   }
 }

@@ -11,43 +11,57 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header"),
 }));
 
 vi.mock("@/components/blog/author-card", () => ({
-  AuthorCard: () => createElement("div", { "data-testid": "author-card" }, "Author card"),
+  AuthorCard: () =>
+    createElement("div", { "data-testid": "author-card" }, "Author card"),
 }));
 
 vi.mock("@/components/blog/post-gallery", () => ({
-  PostGallery: () => createElement("div", { "data-testid": "post-gallery" }, "Gallery"),
+  PostGallery: () =>
+    createElement("div", { "data-testid": "post-gallery" }, "Gallery"),
 }));
 
-vi.mock("@/components/blog/post-map", () => ({
-  PostMap: () => createElement("div", { "data-testid": "post-map" }, "Map"),
+vi.mock("@/components/blog/post-map-client", () => ({
+  PostMapClient: () =>
+    createElement("div", { "data-testid": "post-map" }, "Map"),
 }));
 
 vi.mock("@/components/blog/post-song-metadata", () => ({
-  PostSongMetadata: () => createElement("div", { "data-testid": "song-metadata" }, "Song metadata"),
+  PostSongMetadata: () =>
+    createElement("div", { "data-testid": "song-metadata" }, "Song metadata"),
 }));
 
 vi.mock("@/components/blog/prose-content", () => ({
-  ProseContent: ({ html }: { html: string }) => createElement("div", { "data-testid": "prose-content" }, html),
+  ProseContent: ({ html }: { html: string }) =>
+    createElement("div", { "data-testid": "prose-content" }, html),
 }));
 
 vi.mock("@/components/blog/reading-progress-bar", () => ({
-  ReadingProgressBar: () => createElement("div", { "data-testid": "reading-progress" }, "Reading progress"),
+  ReadingProgressBar: () =>
+    createElement(
+      "div",
+      { "data-testid": "reading-progress" },
+      "Reading progress",
+    ),
 }));
 
 vi.mock("@/components/blog/series-nav", () => ({
-  SeriesNav: () => createElement("div", { "data-testid": "series-nav" }, "Series nav"),
+  SeriesNav: () =>
+    createElement("div", { "data-testid": "series-nav" }, "Series nav"),
 }));
 
 vi.mock("@/components/blog/table-of-contents", () => ({
-  TableOfContents: () => createElement("div", { "data-testid": "table-of-contents" }, "TOC"),
+  TableOfContents: () =>
+    createElement("div", { "data-testid": "table-of-contents" }, "TOC"),
 }));
 
 vi.mock("@/components/blog/post-date", () => ({
-  PostDate: ({ dateString }: { dateString: string }) => createElement("time", { dateTime: dateString }, dateString),
+  PostDate: ({ dateString }: { dateString: string }) =>
+    createElement("time", { dateTime: dateString }, dateString),
 }));
 
 vi.mock("@/lib/content", () => ({
@@ -154,7 +168,10 @@ describe("PreviewPage", () => {
       }),
     );
 
-    expect(validatePostPreviewToken).toHaveBeenCalledWith("post-123", "preview-token");
+    expect(validatePostPreviewToken).toHaveBeenCalledWith(
+      "post-123",
+      "preview-token",
+    );
     expect(getPostForPreview).toHaveBeenCalledWith("post-123");
     expect(markup).toContain("Preview Mode");
     expect(markup).toContain("Preview Story");

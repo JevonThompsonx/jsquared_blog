@@ -10,7 +10,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job only reads the repository. The Gitleaks step gets
+# the token it needs from the explicit env below.
+permissions:
+  contents: read
+
 env:
+  NODE_VERSION: "26"
   TURSO_DATABASE_URL: https://test-db.turso.io
   TURSO_AUTH_TOKEN: test-token
   AUTH_SECRET: test-secret-minimum-32-characters!!
@@ -32,14 +38,17 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 11.1.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web run lint
@@ -47,14 +56,17 @@ jobs:
   typecheck:
     name: TypeScript
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 11.1.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web exec tsc --noEmit
@@ -62,14 +74,17 @@ jobs:
   test:
     name: Unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 11.1.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web run test
@@ -77,6 +92,7 @@ jobs:
   security:
     name: Security audit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,12 +103,12 @@ jobs:
           version: 11.1.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Informative-only: 28 high + 1 critical pre-existing transitive vulns
-      # (maplibre-gl GHSA-jrc7, undici, vite, brace-expansion, js-yaml, nanoid,
-      # postcss, smol-toml). Follow-up: update maplibre-gl/undici/vite to clear.
+      # Informative-only: transitive advisories (undici, tar, next, vite,
+      # brace-expansion, …) are tracked as follow-ups. Do not make this gate
+      # blocking until the baseline is cleared and a count is checked in.
       - run: pnpm audit --audit-level=high
         continue-on-error: true
       # Equivalent to `gitleaks detect --no-git` via the official action.
@@ -104,14 +120,17 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 11.1.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web run build
@@ -119,14 +138,17 @@ jobs:
   e2e:
     name: E2E tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 11.1.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # SPD-6: cache Playwright browser binaries so we stop downloading them
