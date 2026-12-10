@@ -35,21 +35,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
     ],
-    screenshots: [
-      {
-        src: "/screenshots/home-desktop.png",
-        sizes: "1280x720",
-        type: "image/png",
-        form_factor: "wide",
-        label: "J²Adventures home — desktop",
-      },
-      {
-        src: "/screenshots/home-mobile.png",
-        sizes: "390x844",
-        type: "image/png",
-        form_factor: "narrow",
-        label: "J²Adventures home — mobile",
-      },
-    ],
+    // Screenshots are omitted until real captures ship: entries pointing at
+    // missing files produce 404s and PWA console errors.
   };
 }

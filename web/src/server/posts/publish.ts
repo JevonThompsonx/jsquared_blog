@@ -1,7 +1,7 @@
 import "server-only";
 
 import { and, eq, inArray, lte } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { posts } from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
@@ -29,6 +29,10 @@ export type PostPublishResult = {
 };
 
 function revalidatePosts(slugs: string[]): void {
+  // Purge the tagged `unstable_cache` entries (feed + per-post detail).
+  // revalidatePath alone cannot invalidate them.
+  revalidateTag("posts", "max");
+
   for (const slug of slugs) {
     revalidatePath(`/posts/${slug}`);
   }
@@ -45,7 +49,9 @@ function dedupeIds(postIds: string[]): string[] {
   return [...new Set(postIds)];
 }
 
-async function getPublishTargetsByIds(postIds: string[]): Promise<PostPublishTarget[]> {
+async function getPublishTargetsByIds(
+  postIds: string[],
+): Promise<PostPublishTarget[]> {
   const ids = dedupeIds(postIds);
   if (ids.length === 0) {
     return [];
@@ -64,12 +70,17 @@ async function getPublishTargetsByIds(postIds: string[]): Promise<PostPublishTar
     .where(inArray(posts.id, ids));
 }
 
-export async function publishPosts(postIds: string[], now = new Date()): Promise<PostPublishResult> {
+export async function publishPosts(
+  postIds: string[],
+  now = new Date(),
+): Promise<PostPublishResult> {
   const ids = dedupeIds(postIds);
   const targets = await getPublishTargetsByIds(ids);
   const targetIds = new Set(targets.map((target) => target.id));
   const missingIds = ids.filter((id) => !targetIds.has(id));
-  const postsToUpdate = targets.filter((target) => target.status !== "published");
+  const postsToUpdate = targets.filter(
+    (target) => target.status !== "published",
+  );
   const unchanged = targets.filter((target) => target.status === "published");
 
   if (postsToUpdate.length > 0) {
@@ -82,7 +93,12 @@ export async function publishPosts(postIds: string[], now = new Date()): Promise
         scheduledPublishTime: null,
         updatedAt: now,
       })
-      .where(inArray(posts.id, postsToUpdate.map((post) => post.id)));
+      .where(
+        inArray(
+          posts.id,
+          postsToUpdate.map((post) => post.id),
+        ),
+      );
   }
 
   revalidatePosts(dedupeSlugs(targets.map((target) => target.slug)));
@@ -99,7 +115,10 @@ export async function publishPosts(postIds: string[], now = new Date()): Promise
   };
 }
 
-export async function unpublishPosts(postIds: string[], now = new Date()): Promise<PostPublishResult> {
+export async function unpublishPosts(
+  postIds: string[],
+  now = new Date(),
+): Promise<PostPublishResult> {
   const ids = dedupeIds(postIds);
   const targets = await getPublishTargetsByIds(ids);
   const targetIds = new Set(targets.map((target) => target.id));
@@ -117,7 +136,12 @@ export async function unpublishPosts(postIds: string[], now = new Date()): Promi
         scheduledPublishTime: null,
         updatedAt: now,
       })
-      .where(inArray(posts.id, postsToUpdate.map((post) => post.id)));
+      .where(
+        inArray(
+          posts.id,
+          postsToUpdate.map((post) => post.id),
+        ),
+      );
   }
 
   revalidatePosts(dedupeSlugs(targets.map((target) => target.slug)));
@@ -141,7 +165,9 @@ export type ScheduledPublishRun = {
   nowIso: string;
 };
 
-export async function publishDueScheduledPosts(now = new Date()): Promise<ScheduledPublishRun> {
+export async function publishDueScheduledPosts(
+  now = new Date(),
+): Promise<ScheduledPublishRun> {
   const db = getDb();
   const duePosts = await db
     .select({
@@ -150,7 +176,9 @@ export async function publishDueScheduledPosts(now = new Date()): Promise<Schedu
       scheduledPublishTime: posts.scheduledPublishTime,
     })
     .from(posts)
-    .where(and(eq(posts.status, "scheduled"), lte(posts.scheduledPublishTime, now)));
+    .where(
+      and(eq(posts.status, "scheduled"), lte(posts.scheduledPublishTime, now)),
+    );
 
   const dueIds = duePosts.map((post) => post.id);
 

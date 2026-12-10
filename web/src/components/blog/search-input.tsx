@@ -1,11 +1,26 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 
 function SearchIcon({ className }: { className?: string }) {
   return (
-    <svg aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+    >
       <circle cx="11" cy="11" r="7" />
       <path d="M21 21l-4.35-4.35" strokeLinecap="round" />
     </svg>
@@ -14,9 +29,26 @@ function SearchIcon({ className }: { className?: string }) {
 
 function LoadingSpinner({ className }: { className?: string }) {
   return (
-    <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
     </svg>
   );
 }
@@ -39,6 +71,7 @@ export function SearchInput({
   showSuggestions = true,
 }: SearchInputProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const inputId = useId();
@@ -46,17 +79,27 @@ export function SearchInput({
   const [isDebouncing, setIsDebouncing] = useState(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const performSearch = (value: string, mode: "push" | "replace" = "replace") => {
+  const performSearch = (
+    value: string,
+    mode: "push" | "replace" = "replace",
+  ) => {
+    // The homepage reads `?search=`, while /search reads `?q=`. Stay on the
+    // current page so typing in the /search box doesn't bounce to the homepage.
+    const isSearchPage = pathname === "/search";
+    const paramName = isSearchPage ? "q" : "search";
+    const basePath: "/" | "/search" = isSearchPage ? "/search" : "/";
     const params = new URLSearchParams(searchParams?.toString() ?? "");
     const trimmed = value.trim();
 
     if (trimmed) {
-      params.set("search", trimmed);
+      params.set(paramName, trimmed);
     } else {
-      params.delete("search");
+      params.delete(paramName);
     }
 
-    const nextUrl: "/" | `/?${string}` = params.toString() ? `/?${params.toString()}` : "/";
+    const query = params.toString();
+    const nextUrl = (query ? `${basePath}?${query}` : basePath) as
+      "/" | `/?${string}` | "/search" | `/search?${string}`;
 
     startTransition(() => {
       if (mode === "replace") {
@@ -109,7 +152,10 @@ export function SearchInput({
 
   return (
     <div className={`space-y-6 ${className}`}>
-      <form className="relative group mx-auto max-w-2xl" onSubmit={handleSubmit}>
+      <form
+        className="relative group mx-auto max-w-2xl"
+        onSubmit={handleSubmit}
+      >
         <label className="sr-only" htmlFor={inputId}>
           Search stories
         </label>
@@ -128,7 +174,11 @@ export function SearchInput({
             className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]"
             type="submit"
           >
-            {isLoading ? <LoadingSpinner className="h-5 w-5 animate-spin text-[var(--accent)]" /> : <SearchIcon className="h-5 w-5" />}
+            {isLoading ? (
+              <LoadingSpinner className="h-5 w-5 animate-spin text-[var(--accent)]" />
+            ) : (
+              <SearchIcon className="h-5 w-5" />
+            )}
           </button>
         </div>
       </form>

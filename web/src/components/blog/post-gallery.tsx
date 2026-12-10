@@ -300,7 +300,7 @@ export function PostGallery({
             fill
             loader={cdnImageLoader}
             priority
-            sizes="100vw"
+            sizes="(max-width: 896px) 100vw, 896px"
             src={cdnImageUrl(featuredImageUrl, 1600) ?? featuredImageUrl}
             placeholder={cdnBlurDataUrl(featuredImageUrl) ? "blur" : "empty"}
             blurDataURL={cdnBlurDataUrl(featuredImageUrl)}
