@@ -56,6 +56,12 @@ describe("DELETE /api/comments/[commentId]", () => {
   });
 
   it("returns 401 when the caller is unauthenticated", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: true,
+      limit: 60,
+      remaining: 59,
+      resetAt: Date.now() + 60_000,
+    });
     vi.mocked(getRequestPublicUser).mockResolvedValue(null);
 
     const response = await DELETE(
@@ -69,17 +75,24 @@ describe("DELETE /api/comments/[commentId]", () => {
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
-    expect(vi.mocked(checkRateLimit)).not.toHaveBeenCalled();
+    expect(vi.mocked(checkRateLimit)).toHaveBeenCalled();
   });
 
   it("returns the throttled response when rate limited", async () => {
     vi.mocked(getRequestPublicUser).mockResolvedValue(makePublicUser());
-    vi.mocked(checkRateLimit).mockResolvedValue({
-      allowed: false,
-      limit: 20,
-      remaining: 0,
-      resetAt: Date.now() + 60_000,
-    });
+    vi.mocked(checkRateLimit)
+      .mockResolvedValueOnce({
+        allowed: true,
+        limit: 60,
+        remaining: 59,
+        resetAt: Date.now() + 60_000,
+      })
+      .mockResolvedValueOnce({
+        allowed: false,
+        limit: 20,
+        remaining: 0,
+        resetAt: Date.now() + 60_000,
+      });
     const throttledResponse = NextResponse.json(
       { error: "Too many requests" },
       { status: 429 },

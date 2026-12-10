@@ -32,17 +32,26 @@ export type SeriesPostItem = {
   createdAt: Date;
 };
 
-export async function getSeriesBySlug(slug: string): Promise<SeriesRecord | null> {
+export async function getSeriesBySlug(
+  slug: string,
+): Promise<SeriesRecord | null> {
   const db = getDb();
   const rows = await db
-    .select({ id: series.id, title: series.title, slug: series.slug, description: series.description })
+    .select({
+      id: series.id,
+      title: series.title,
+      slug: series.slug,
+      description: series.description,
+    })
     .from(series)
     .where(eq(series.slug, slug))
     .limit(1);
   return rows[0] ?? null;
 }
 
-export async function listPublishedPostsInSeries(seriesId: string): Promise<SeriesPostItem[]> {
+export async function listPublishedPostsInSeries(
+  seriesId: string,
+): Promise<SeriesPostItem[]> {
   const db = getDb();
   return db
     .select({
@@ -61,7 +70,9 @@ export async function listPublishedPostsInSeries(seriesId: string): Promise<Seri
     .orderBy(asc(posts.seriesOrder), asc(posts.publishedAt));
 }
 
-export async function getSeriesNavForPost(postId: string): Promise<SeriesNavResult | null> {
+export async function getSeriesNavForPost(
+  postId: string,
+): Promise<SeriesNavResult | null> {
   const db = getDb();
 
   const postRows = await db
@@ -75,14 +86,29 @@ export async function getSeriesNavForPost(postId: string): Promise<SeriesNavResu
 
   const [seriesRows, seriesPosts] = await Promise.all([
     db
-      .select({ id: series.id, title: series.title, slug: series.slug, description: series.description })
+      .select({
+        id: series.id,
+        title: series.title,
+        slug: series.slug,
+        description: series.description,
+      })
       .from(series)
       .where(eq(series.id, postRow.seriesId))
       .limit(1),
     db
-      .select({ id: posts.id, title: posts.title, slug: posts.slug, seriesOrder: posts.seriesOrder })
+      .select({
+        id: posts.id,
+        title: posts.title,
+        slug: posts.slug,
+        seriesOrder: posts.seriesOrder,
+      })
       .from(posts)
-      .where(and(eq(posts.seriesId, postRow.seriesId), eq(posts.status, "published")))
+      .where(
+        and(
+          eq(posts.seriesId, postRow.seriesId),
+          eq(posts.status, "published"),
+        ),
+      )
       .orderBy(asc(posts.seriesOrder), asc(posts.publishedAt)),
   ]);
 
@@ -90,22 +116,40 @@ export async function getSeriesNavForPost(postId: string): Promise<SeriesNavResu
   if (!seriesInfo) return null;
 
   const currentIndex = seriesPosts.findIndex((p) => p.id === postId);
-  const prevPost = currentIndex > 0 ? (seriesPosts[currentIndex - 1] ?? null) : null;
-  const nextPost = currentIndex < seriesPosts.length - 1 ? (seriesPosts[currentIndex + 1] ?? null) : null;
+  const isPublishedInSeries = currentIndex >= 0;
+  const prevPost =
+    currentIndex > 0 ? (seriesPosts[currentIndex - 1] ?? null) : null;
+  const nextPost =
+    isPublishedInSeries && currentIndex < seriesPosts.length - 1
+      ? (seriesPosts[currentIndex + 1] ?? null)
+      : null;
 
   return {
     series: seriesInfo,
-    order: currentIndex + 1,
+    // A draft/scheduled preview is not in the published list: fall back to its
+    // stored part number instead of reporting "Part 0" and linking to part 1.
+    order: isPublishedInSeries
+      ? currentIndex + 1
+      : (postRow.seriesOrder ?? seriesPosts.length + 1),
     totalParts: seriesPosts.length,
-    prevPost: prevPost ? { id: prevPost.id, title: prevPost.title, slug: prevPost.slug } : null,
-    nextPost: nextPost ? { id: nextPost.id, title: nextPost.title, slug: nextPost.slug } : null,
+    prevPost: prevPost
+      ? { id: prevPost.id, title: prevPost.title, slug: prevPost.slug }
+      : null,
+    nextPost: nextPost
+      ? { id: nextPost.id, title: nextPost.title, slug: nextPost.slug }
+      : null,
   };
 }
 
 export async function listAllSeries(): Promise<SeriesRecord[]> {
   const db = getDb();
   return db
-    .select({ id: series.id, title: series.title, slug: series.slug, description: series.description })
+    .select({
+      id: series.id,
+      title: series.title,
+      slug: series.slug,
+      description: series.description,
+    })
     .from(series)
     .orderBy(series.title);
 }
@@ -128,8 +172,18 @@ export async function ensureSeriesId(title: string): Promise<string | null> {
   const now = new Date();
   await db
     .insert(series)
-    .values({ id, title: trimmedTitle, slug, description: null, createdAt: now, updatedAt: now })
-    .onConflictDoUpdate({ target: series.id, set: { title: trimmedTitle, slug, updatedAt: now } });
+    .values({
+      id,
+      title: trimmedTitle,
+      slug,
+      description: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: series.id,
+      set: { title: trimmedTitle, slug, updatedAt: now },
+    });
 
   return id;
 }
@@ -143,7 +197,9 @@ export type SeriesPartNumbers = {
  * Returns the part numbers already assigned to posts in a series, plus the
  * next suggested part number (max + 1, or 1 if the series is empty).
  */
-export async function getSeriesPartNumbers(seriesId: string): Promise<SeriesPartNumbers> {
+export async function getSeriesPartNumbers(
+  seriesId: string,
+): Promise<SeriesPartNumbers> {
   const db = getDb();
   const rows = await db
     .select({ seriesOrder: posts.seriesOrder })

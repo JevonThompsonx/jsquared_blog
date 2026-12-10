@@ -4,3 +4,5 @@
 /dist/
 .vinext/
 .cloudflare/
+playwright-report/
+test-results/

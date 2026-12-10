@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { SiteHeader } from "@/components/layout/site-header";
 import {
+  countCommentLikesByUserId,
   countCommentsByUserId,
   listCommentsByUserId,
 } from "@/server/dal/comments";
@@ -214,17 +215,15 @@ export default async function AuthorProfilePage({
 
   const { id } = paramsParse.data;
 
-  const [profile, recentComments, totalComments] = await Promise.all([
-    getPublicAuthorProfileById(id),
-    listCommentsByUserId(id, 20),
-    countCommentsByUserId(id),
-  ]);
+  const [profile, recentComments, totalComments, totalLikes] =
+    await Promise.all([
+      getPublicAuthorProfileById(id),
+      listCommentsByUserId(id, 20),
+      countCommentsByUserId(id),
+      countCommentLikesByUserId(id),
+    ]);
 
   if (!profile) notFound();
-
-  const topLevelComments = recentComments.filter((c) => c.parentId === null);
-  const replyCount = recentComments.filter((c) => c.parentId !== null).length;
-  const totalLikes = recentComments.reduce((sum, c) => sum + c.likeCount, 0);
 
   return (
     <main

@@ -27,6 +27,15 @@ export async function POST(
   }
   const commentId = parsedCommentId.data;
 
+  // IP gate before the Supabase auth round-trip: malformed bearer tokens must
+  // not buy unlimited auth lookups.
+  const ipRl = await checkRateLimit(
+    `like-ip:${getClientIp(request)}`,
+    60,
+    60_000,
+  );
+  if (!ipRl.allowed) return tooManyRequests(ipRl);
+
   const publicUser = await getRequestPublicUser(request);
   if (!publicUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

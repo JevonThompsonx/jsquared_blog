@@ -63,6 +63,13 @@ export async function POST(
   const postId = parsedPostId.data;
 
   try {
+    const ipRl = await checkRateLimit(
+      `bookmark-ip:${getClientIp(request)}`,
+      60,
+      60_000,
+    );
+    if (!ipRl.allowed) return tooManyRequests(ipRl);
+
     const publicUser = await getRequestPublicUser(request);
     if (!publicUser) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

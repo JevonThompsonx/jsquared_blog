@@ -91,64 +91,77 @@ const PLACE_SELECT = {
   parentId: wishlistPlaces.parentId,
 } as const;
 
-export async function listPublicWishlistPlaces(): Promise<PublicWishlistPlace[]> {
-  try {
-    const db = getDb();
+export async function listPublicWishlistPlaces(): Promise<
+  PublicWishlistPlace[]
+> {
+  const db = getDb();
 
-    const places = await db
-      .select(PLACE_SELECT)
-      .from(wishlistPlaces)
-      .where(
-        and(
-          eq(wishlistPlaces.isPublic, true),
-          // Only top-level items (not children of a multi-site parent)
-          isNull(wishlistPlaces.parentId),
-          notExists(
-            db
-              .select({ id: posts.id })
-              .from(posts)
-              .where(and(eq(posts.id, wishlistPlaces.linkedPostId), eq(posts.status, "published"))),
-          ),
+  const places = await db
+    .select(PLACE_SELECT)
+    .from(wishlistPlaces)
+    .where(
+      and(
+        eq(wishlistPlaces.isPublic, true),
+        // Only top-level items (not children of a multi-site parent)
+        isNull(wishlistPlaces.parentId),
+        notExists(
+          db
+            .select({ id: posts.id })
+            .from(posts)
+            .where(
+              and(
+                eq(posts.id, wishlistPlaces.linkedPostId),
+                eq(posts.status, "published"),
+              ),
+            ),
         ),
-      )
-      .orderBy(desc(wishlistPlaces.isPinned), asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
-    return places.map(mapPlace);
-  } catch (error) {
-    console.warn("[wishlist] Failed to load public wishlist places, returning empty list", error);
-    return [];
-  }
+      ),
+    )
+    .orderBy(
+      desc(wishlistPlaces.isPinned),
+      asc(wishlistPlaces.sortOrder),
+      asc(wishlistPlaces.name),
+      asc(wishlistPlaces.createdAt),
+    );
+  return places.map(mapPlace);
 }
 
-export async function getPublicWishlistPlaceBySlug(slug: string): Promise<PublicWishlistPlace | null> {
-  try {
-    const db = getDb();
+export async function getPublicWishlistPlaceBySlug(
+  slug: string,
+): Promise<PublicWishlistPlace | null> {
+  const db = getDb();
 
-    const [place] = await db
-      .select(PLACE_SELECT)
-      .from(wishlistPlaces)
-      .where(
-        and(
-          eq(wishlistPlaces.isPublic, true),
-          eq(wishlistPlaces.detailSlug, slug),
-          notExists(
-            db
-              .select({ id: posts.id })
-              .from(posts)
-              .where(and(eq(posts.id, wishlistPlaces.linkedPostId), eq(posts.status, "published"))),
-          ),
+  const [place] = await db
+    .select(PLACE_SELECT)
+    .from(wishlistPlaces)
+    .where(
+      and(
+        eq(wishlistPlaces.isPublic, true),
+        eq(wishlistPlaces.detailSlug, slug),
+        notExists(
+          db
+            .select({ id: posts.id })
+            .from(posts)
+            .where(
+              and(
+                eq(posts.id, wishlistPlaces.linkedPostId),
+                eq(posts.status, "published"),
+              ),
+            ),
         ),
-      )
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
+      ),
+    )
+    .orderBy(
+      asc(wishlistPlaces.sortOrder),
+      asc(wishlistPlaces.name),
+      asc(wishlistPlaces.createdAt),
+    );
 
-    if (!place) {
-      return null;
-    }
-
-    return mapPlace(place);
-  } catch (error) {
-    console.warn("[wishlist] Failed to load wishlist place by slug", slug, error);
+  if (!place) {
     return null;
   }
+
+  return mapPlace(place);
 }
 
 /**
@@ -156,7 +169,9 @@ export async function getPublicWishlistPlaceBySlug(slug: string): Promise<Public
  * Children are fetched regardless of their own linkedPost status since
  * the parent controls visibility.
  */
-export async function getPublicWishlistPlaceChildren(parentId: string): Promise<PublicWishlistPlace[]> {
+export async function getPublicWishlistPlaceChildren(
+  parentId: string,
+): Promise<PublicWishlistPlace[]> {
   try {
     const db = getDb();
 
@@ -169,11 +184,19 @@ export async function getPublicWishlistPlaceChildren(parentId: string): Promise<
           eq(wishlistPlaces.isPublic, true),
         ),
       )
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
+      .orderBy(
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        asc(wishlistPlaces.createdAt),
+      );
 
     return children.map(mapPlace);
   } catch (error) {
-    console.warn("[wishlist] Failed to load wishlist place children for parent", parentId, error);
+    console.warn(
+      "[wishlist] Failed to load wishlist place children for parent",
+      parentId,
+      error,
+    );
     return [];
   }
 }
@@ -182,7 +205,9 @@ export async function getPublicWishlistPlaceChildren(parentId: string): Promise<
  * Returns all public top-level multi-site places for sidebar navigation.
  * Excludes the current place (by id) from the results.
  */
-export async function getSiblingMultiSites(currentId: string): Promise<PublicWishlistPlace[]> {
+export async function getSiblingMultiSites(
+  currentId: string,
+): Promise<PublicWishlistPlace[]> {
   try {
     const db = getDb();
 
@@ -198,15 +223,28 @@ export async function getSiblingMultiSites(currentId: string): Promise<PublicWis
             db
               .select({ id: posts.id })
               .from(posts)
-              .where(and(eq(posts.id, wishlistPlaces.linkedPostId), eq(posts.status, "published"))),
+              .where(
+                and(
+                  eq(posts.id, wishlistPlaces.linkedPostId),
+                  eq(posts.status, "published"),
+                ),
+              ),
           ),
         ),
       )
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
+      .orderBy(
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        asc(wishlistPlaces.createdAt),
+      );
 
     return siblings.filter((s) => s.id !== currentId).map(mapPlace);
   } catch (error) {
-    console.warn("[wishlist] Failed to load sibling multi-sites for", currentId, error);
+    console.warn(
+      "[wishlist] Failed to load sibling multi-sites for",
+      currentId,
+      error,
+    );
     return [];
   }
 }

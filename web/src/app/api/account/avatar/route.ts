@@ -34,6 +34,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     return tooManyRequests(rl);
   }
 
+  // Reject oversized bodies before buffering the whole multipart payload.
+  // 64 KB covers multipart boundaries/headers; the file itself is still
+  // validated against MAX_BYTES after parsing.
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (declaredLength > MAX_BYTES + 64 * 1024) {
+    return NextResponse.json({ error: "Image is too large" }, { status: 413 });
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();

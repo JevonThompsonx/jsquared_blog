@@ -7,6 +7,13 @@ import { patchProfileSchema } from "@/server/forms/profile";
 import { getRequestPublicUser } from "@/server/auth/public-users";
 
 export async function GET(request: Request): Promise<NextResponse> {
+  const ipRl = await checkRateLimit(
+    `account-profile-get-ip:${getClientIp(request)}`,
+    60,
+    60_000,
+  );
+  if (!ipRl.allowed) return tooManyRequests(ipRl);
+
   const appUser = await getRequestPublicUser(request);
   if (!appUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -51,6 +58,13 @@ export async function GET(request: Request): Promise<NextResponse> {
 export async function PATCH(request: Request): Promise<NextResponse> {
   const crossSite = rejectCrossSiteMutation(request);
   if (crossSite) return crossSite;
+
+  const ipRl = await checkRateLimit(
+    `account-profile-patch-ip:${getClientIp(request)}`,
+    60,
+    60_000,
+  );
+  if (!ipRl.allowed) return tooManyRequests(ipRl);
 
   const appUser = await getRequestPublicUser(request);
   if (!appUser) {

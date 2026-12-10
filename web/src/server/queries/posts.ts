@@ -228,7 +228,7 @@ export const listPublishedPosts = unstable_cache(
   { revalidate: 3600, tags: ["posts"] },
 );
 
-export async function listPublishedPostsByCategory(
+async function listPublishedPostsByCategoryUncached(
   categorySlug: string,
   limit = 12,
   offset = 0,
@@ -238,7 +238,13 @@ export async function listPublishedPostsByCategory(
   );
 }
 
-export async function listPublishedPostsByTagSlug(
+export const listPublishedPostsByCategory = unstable_cache(
+  listPublishedPostsByCategoryUncached,
+  ["listPublishedPostsByCategory"],
+  { revalidate: 3600, tags: ["posts"] },
+);
+
+async function listPublishedPostsByTagSlugUncached(
   tagSlug: string,
   limit = 12,
   offset = 0,
@@ -247,6 +253,12 @@ export async function listPublishedPostsByTagSlug(
     await listPublishedPostRecordsByTagSlug(tagSlug, limit, offset),
   );
 }
+
+export const listPublishedPostsByTagSlug = unstable_cache(
+  listPublishedPostsByTagSlugUncached,
+  ["listPublishedPostsByTagSlug"],
+  { revalidate: 3600, tags: ["posts"] },
+);
 
 // SPD-5 + EFF-1: cache the post detail by slug with `unstable_cache`, tagged with a
 // per-post cache tag (`post:<slug>`) in addition to the shared `"posts"` tag. This

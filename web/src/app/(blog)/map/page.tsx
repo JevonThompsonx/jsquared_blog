@@ -53,6 +53,22 @@ export default async function MapPage({
     }
   }
 
+  // Only the map fields cross the RSC boundary; the full post bodies stay on
+  // the server (the archive-wide payload would otherwise grow without bound).
+  const mapPosts = allPosts.map((post) => ({
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    locationName: post.locationName,
+    locationLat: post.locationLat,
+    locationLng: post.locationLng,
+    locationZoom: post.locationZoom,
+    iovanderUrl: post.iovanderUrl,
+    imageUrl: post.imageUrl,
+    category: post.category,
+    createdAt: post.createdAt,
+  }));
+
   const mappedCount = allPosts.filter(hasMapCoordinates).length;
   const wishlistCount = wishlistPlaces.filter(
     (p) => p.locationLat !== null && p.locationLng !== null,
@@ -93,7 +109,7 @@ export default async function MapPage({
           <div aria-label="Explore posts by location" role="region">
             <WorldMapClient
               apiKey={NEXT_PUBLIC_STADIA_MAPS_API_KEY}
-              posts={allPosts}
+              posts={mapPosts}
               wishlistPlaces={showWishlist ? wishlistPlaces : []}
             />
           </div>

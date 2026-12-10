@@ -57,6 +57,12 @@ describe("POST /api/comments/[commentId]/like", () => {
   });
 
   it("returns 401 when the caller is unauthenticated", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: true,
+      limit: 60,
+      remaining: 59,
+      resetAt: Date.now() + 60_000,
+    });
     vi.mocked(getRequestPublicUser).mockResolvedValue(null);
 
     const response = await POST(
@@ -70,7 +76,7 @@ describe("POST /api/comments/[commentId]/like", () => {
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
-    expect(vi.mocked(checkRateLimit)).not.toHaveBeenCalled();
+    expect(vi.mocked(checkRateLimit)).toHaveBeenCalled();
     expect(vi.mocked(commentExists)).not.toHaveBeenCalled();
   });
 
@@ -194,12 +200,19 @@ describe("POST /api/comments/[commentId]/like", () => {
       { error: "Too many requests" },
       { status: 429 },
     );
-    vi.mocked(checkRateLimit).mockResolvedValue({
-      allowed: false,
-      limit: 30,
-      remaining: 0,
-      resetAt: Date.now() + 60_000,
-    });
+    vi.mocked(checkRateLimit)
+      .mockResolvedValueOnce({
+        allowed: true,
+        limit: 60,
+        remaining: 59,
+        resetAt: Date.now() + 60_000,
+      })
+      .mockResolvedValueOnce({
+        allowed: false,
+        limit: 30,
+        remaining: 0,
+        resetAt: Date.now() + 60_000,
+      });
     vi.mocked(tooManyRequests).mockReturnValue(throttledResponse);
 
     const response = await POST(

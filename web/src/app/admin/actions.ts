@@ -10,6 +10,7 @@ import {
   categories,
   mediaAssets,
   postImages,
+  postRevisions,
   postTags,
   posts,
   tags,
@@ -491,6 +492,7 @@ async function replacePostMediaTx(
   const existingGalleryAssets = existingGalleryAssetIds.length
     ? await tx
         .select({
+          id: mediaAssets.id,
           provider: mediaAssets.provider,
           publicId: mediaAssets.publicId,
         })
@@ -498,14 +500,39 @@ async function replacePostMediaTx(
         .where(inArray(mediaAssets.id, existingGalleryAssetIds))
     : [];
 
+  // Revision snapshots keep pointing at the previous featured image. Never
+  // delete a media asset a revision references, or restoring that revision
+  // re-links the post to a deleted row (and the revision detail shows nothing).
+  const mediaIdsInUse = [
+    ...existingGalleryAssetIds,
+    ...(existingPost?.featuredImageId ? [existingPost.featuredImageId] : []),
+  ];
+  const revisionReferencedIds = new Set(
+    mediaIdsInUse.length
+      ? (
+          await tx
+            .select({ featuredImageId: postRevisions.featuredImageId })
+            .from(postRevisions)
+            .where(inArray(postRevisions.featuredImageId, mediaIdsInUse))
+        )
+          .map((row) => row.featuredImageId)
+          .filter((id): id is string => id !== null)
+      : [],
+  );
+
   await tx.delete(postImages).where(eq(postImages.postId, options.postId));
 
   for (const row of existingGalleryRows) {
+    if (revisionReferencedIds.has(row.mediaAssetId)) {
+      continue;
+    }
     await tx.delete(mediaAssets).where(eq(mediaAssets.id, row.mediaAssetId));
   }
 
   const removedLocalPublicIds: string[] = existingGalleryAssets
-    .filter((row) => row.provider === "local")
+    .filter(
+      (row) => row.provider === "local" && !revisionReferencedIds.has(row.id),
+    )
     .map((row) => row.publicId);
 
   let featuredImageId: string | null = existingPost?.featuredImageId ?? null;
@@ -518,7 +545,8 @@ async function replacePostMediaTx(
       })
       .from(mediaAssets)
       .where(eq(mediaAssets.id, oldFeaturedImageId));
-    if (oldFeatured[0]?.provider === "local") {
+    const isRevisionReferenced = revisionReferencedIds.has(oldFeaturedImageId);
+    if (oldFeatured[0]?.provider === "local" && !isRevisionReferenced) {
       removedLocalPublicIds.push(oldFeatured[0].publicId);
     }
 
@@ -527,7 +555,11 @@ async function replacePostMediaTx(
       .update(posts)
       .set({ featuredImageId: null })
       .where(eq(posts.id, options.postId));
-    await tx.delete(mediaAssets).where(eq(mediaAssets.id, oldFeaturedImageId));
+    if (!isRevisionReferenced) {
+      await tx
+        .delete(mediaAssets)
+        .where(eq(mediaAssets.id, oldFeaturedImageId));
+    }
   }
 
   if (options.featuredImageUrl.trim()) {

@@ -345,6 +345,18 @@ export async function countCommentsByUserId(userId: string): Promise<number> {
   return rows[0]?.total ?? 0;
 }
 
+export async function countCommentLikesByUserId(
+  userId: string,
+): Promise<number> {
+  const db = getDb();
+  const rows = await db
+    .select({ total: count() })
+    .from(commentLikes)
+    .innerJoin(comments, eq(commentLikes.commentId, comments.id))
+    .where(eq(comments.authorId, userId));
+  return rows[0]?.total ?? 0;
+}
+
 export async function canCommentOnPost(postId: string): Promise<boolean> {
   const db = getDb();
   const rows = await db
@@ -452,8 +464,24 @@ export async function deleteCommentRecord(
   }
 
   await db.transaction(async (tx) => {
+    const [reply] = await tx
+      .select({ id: comments.id })
+      .from(comments)
+      .where(eq(comments.parentId, commentId))
+      .limit(1);
+
     await tx.delete(commentLikes).where(eq(commentLikes.commentId, commentId));
-    await tx.delete(comments).where(eq(comments.id, commentId));
+
+    if (reply) {
+      // Keep the row as a tombstone so surviving replies stay reachable in the
+      // thread; hard-deleting the parent would orphan them invisibly.
+      await tx
+        .update(comments)
+        .set({ content: "[deleted]", isFlagged: false, updatedAt: new Date() })
+        .where(eq(comments.id, commentId));
+    } else {
+      await tx.delete(comments).where(eq(comments.id, commentId));
+    }
   });
 
   return true;
@@ -487,10 +515,13 @@ export async function toggleCommentLikeRecord(
     return { liked: false };
   }
 
-  await db.insert(commentLikes).values({
-    commentId,
-    userId,
-  });
+  await db
+    .insert(commentLikes)
+    .values({
+      commentId,
+      userId,
+    })
+    .onConflictDoNothing();
 
   return { liked: true };
 }

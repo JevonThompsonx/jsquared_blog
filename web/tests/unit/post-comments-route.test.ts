@@ -55,6 +55,12 @@ describe("POST /api/posts/[postId]/comments", () => {
   });
 
   it("returns 401 when the caller is unauthenticated", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: true,
+      limit: 60,
+      remaining: 59,
+      resetAt: Date.now() + 60_000,
+    });
     vi.mocked(getRequestPublicUser).mockResolvedValue(null);
 
     const response = await POST(
@@ -68,7 +74,7 @@ describe("POST /api/posts/[postId]/comments", () => {
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
-    expect(vi.mocked(checkRateLimit)).not.toHaveBeenCalled();
+    expect(vi.mocked(checkRateLimit)).toHaveBeenCalled();
   });
 
   it("returns 400 for invalid JSON payloads", async () => {

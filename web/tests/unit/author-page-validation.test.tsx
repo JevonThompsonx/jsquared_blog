@@ -13,12 +13,17 @@ vi.mock("@/server/dal/profiles", () => ({
 }));
 
 vi.mock("@/server/dal/comments", () => ({
+  countCommentLikesByUserId: vi.fn(),
   countCommentsByUserId: vi.fn(),
   listCommentsByUserId: vi.fn(),
 }));
 
 import AuthorProfilePage from "@/app/(blog)/author/[id]/page";
-import { countCommentsByUserId, listCommentsByUserId } from "@/server/dal/comments";
+import {
+  countCommentLikesByUserId,
+  countCommentsByUserId,
+  listCommentsByUserId,
+} from "@/server/dal/comments";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
 import { notFound } from "next/navigation";
 
@@ -28,7 +33,9 @@ describe("AuthorProfilePage route param validation", () => {
   });
 
   it("fails closed on whitespace-only author ids before hitting the DAL", async () => {
-    await expect(AuthorProfilePage({ params: Promise.resolve({ id: "   " }) })).rejects.toThrow(notFoundError);
+    await expect(
+      AuthorProfilePage({ params: Promise.resolve({ id: "   " }) }),
+    ).rejects.toThrow(notFoundError);
 
     expect(getPublicAuthorProfileById).not.toHaveBeenCalled();
     expect(listCommentsByUserId).not.toHaveBeenCalled();
@@ -40,8 +47,11 @@ describe("AuthorProfilePage route param validation", () => {
     vi.mocked(getPublicAuthorProfileById).mockResolvedValue(null);
     vi.mocked(listCommentsByUserId).mockResolvedValue([]);
     vi.mocked(countCommentsByUserId).mockResolvedValue(0);
+    vi.mocked(countCommentLikesByUserId).mockResolvedValue(0);
 
-    await expect(AuthorProfilePage({ params: Promise.resolve({ id: "  user-123  " }) })).rejects.toThrow(notFoundError);
+    await expect(
+      AuthorProfilePage({ params: Promise.resolve({ id: "  user-123  " }) }),
+    ).rejects.toThrow(notFoundError);
 
     expect(getPublicAuthorProfileById).toHaveBeenCalledWith("user-123");
     expect(listCommentsByUserId).toHaveBeenCalledWith("user-123", 20);
