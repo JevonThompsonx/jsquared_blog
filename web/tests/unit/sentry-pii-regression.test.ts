@@ -22,7 +22,9 @@ const ROOT = path.resolve(__dirname, "..", "..");
 function readSource(relPath: string): string {
   const abs = path.join(ROOT, relPath);
   if (!existsSync(abs)) {
-    throw new Error(`Expected Sentry config at ${abs} is missing — entry point moved?`);
+    throw new Error(
+      `Expected Sentry config at ${abs} is missing — entry point moved?`,
+    );
   }
   return readFileSync(abs, "utf8");
 }

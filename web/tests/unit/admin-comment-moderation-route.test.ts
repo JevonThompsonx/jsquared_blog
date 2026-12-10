@@ -2,7 +2,14 @@ import type { AdminSession } from "@/lib/auth/session";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/rate-limit", () => ({
-  checkRateLimit: vi.fn(() => Promise.resolve({ allowed: true, limit: 30, remaining: 29, resetAt: Date.now() + 60_000 })),
+  checkRateLimit: vi.fn(() =>
+    Promise.resolve({
+      allowed: true,
+      limit: 30,
+      remaining: 29,
+      resetAt: Date.now() + 60_000,
+    }),
+  ),
   getClientIp: vi.fn(() => "127.0.0.1"),
   tooManyRequests: vi.fn(),
 }));
@@ -41,7 +48,10 @@ describe("POST /api/admin/comments/moderate", () => {
       new Request("http://localhost/api/admin/comments/moderate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commentIds: [crypto.randomUUID()], action: "hide" }),
+        body: JSON.stringify({
+          commentIds: [crypto.randomUUID()],
+          action: "hide",
+        }),
       }),
     );
 
@@ -56,7 +66,10 @@ describe("POST /api/admin/comments/moderate", () => {
       new Request("http://localhost/api/admin/comments/moderate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commentIds: ["bad id with spaces"], action: "hide" }),
+        body: JSON.stringify({
+          commentIds: ["bad id with spaces"],
+          action: "hide",
+        }),
       }),
     );
 
@@ -94,7 +107,11 @@ describe("POST /api/admin/comments/moderate", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(vi.mocked(moderateCommentsByIds)).toHaveBeenCalledWith([commentId], "hide", "admin-1");
+    expect(vi.mocked(moderateCommentsByIds)).toHaveBeenCalledWith(
+      [commentId],
+      "hide",
+      "admin-1",
+    );
     expect(await response.json()).toEqual({
       action: "hide",
       updatedCount: 1,
@@ -116,17 +133,24 @@ describe("POST /api/admin/comments/moderate", () => {
 
   it("returns a safe 500 when moderation fails after validation", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(makeAdminSession());
-    vi.mocked(moderateCommentsByIds).mockRejectedValue(new Error("database offline"));
+    vi.mocked(moderateCommentsByIds).mockRejectedValue(
+      new Error("database offline"),
+    );
 
     const response = await POST(
       new Request("http://localhost/api/admin/comments/moderate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commentIds: [crypto.randomUUID()], action: "hide" }),
+        body: JSON.stringify({
+          commentIds: [crypto.randomUUID()],
+          action: "hide",
+        }),
       }),
     );
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to moderate comments" });
+    expect(await response.json()).toEqual({
+      error: "Failed to moderate comments",
+    });
   });
 });

@@ -19,11 +19,13 @@ vi.mock("next/script", () => ({
 }));
 
 vi.mock("@/components/providers/app-providers", () => ({
-  AppProviders: ({ children }: { children: React.ReactNode }) => createElement("div", { "data-testid": "app-providers" }, children),
+  AppProviders: ({ children }: { children: React.ReactNode }) =>
+    createElement("div", { "data-testid": "app-providers" }, children),
 }));
 
 vi.mock("@/components/pwa-registry", () => ({
-  ServiceWorkerRegistry: () => createElement("div", { "data-testid": "service-worker-registry" }, "SW"),
+  ServiceWorkerRegistry: () =>
+    createElement("div", { "data-testid": "service-worker-registry" }, "SW"),
 }));
 
 import RootLayout from "@/app/layout";

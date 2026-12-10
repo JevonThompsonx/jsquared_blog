@@ -24,7 +24,10 @@ function setupDbMocks() {
   capturedSelection = null;
   mockExecute = vi.fn();
 
-  const queryChain: Record<string, ReturnType<typeof vi.fn>> = {} as Record<string, ReturnType<typeof vi.fn>>;
+  const queryChain: Record<string, ReturnType<typeof vi.fn>> = {} as Record<
+    string,
+    ReturnType<typeof vi.fn>
+  >;
   queryChain.leftJoin = vi.fn(() => queryChain);
   queryChain.where = vi.fn(() => queryChain);
   queryChain.orderBy = vi.fn(() => queryChain);
@@ -59,9 +62,9 @@ describe("getAdminEditablePostById column capability guards", () => {
     // PRAGMA returns only the always-present base columns — no optional columns
     mockExecute.mockResolvedValue({ rows: [] });
 
-    const { getAdminEditablePostById } = await loadModule<typeof import("@/server/dal/admin-posts")>(
-      "@/server/dal/admin-posts",
-    );
+    const { getAdminEditablePostById } = await loadModule<
+      typeof import("@/server/dal/admin-posts")
+    >("@/server/dal/admin-posts");
     const { posts } = await import("@/drizzle/schema");
 
     await getAdminEditablePostById("test-id");
@@ -97,9 +100,9 @@ describe("getAdminEditablePostById column capability guards", () => {
       ],
     });
 
-    const { getAdminEditablePostById } = await loadModule<typeof import("@/server/dal/admin-posts")>(
-      "@/server/dal/admin-posts",
-    );
+    const { getAdminEditablePostById } = await loadModule<
+      typeof import("@/server/dal/admin-posts")
+    >("@/server/dal/admin-posts");
     const { posts } = await import("@/drizzle/schema");
 
     await getAdminEditablePostById("test-id");

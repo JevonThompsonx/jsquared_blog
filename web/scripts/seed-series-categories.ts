@@ -10,20 +10,75 @@ import { categories, series } from "../src/drizzle/schema";
 loadEnvironmentFiles();
 
 const TEST_SERIES = [
-  { id: "series-pacific-crest-trail", title: "Pacific Crest Trail", slug: "pacific-crest-trail", description: "Thru-hiking the PCT from Mexico to Canada" },
-  { id: "series-van-life-chronicles", title: "Van Life Chronicles", slug: "van-life-chronicles", description: "Full-time living and traveling in a converted sprinter van" },
-  { id: "series-national-parks-tour", title: "National Parks Tour", slug: "national-parks-tour", description: "Working our way through every US national park" },
-  { id: "series-patagonia-expedition", title: "Patagonia Expedition", slug: "patagonia-expedition", description: "Three months exploring Chile and Argentina" },
-  { id: "series-europe-by-rail", title: "Europe by Rail", slug: "europe-by-rail", description: "Inter-railing across 12 countries in 60 days" },
+  {
+    id: "series-pacific-crest-trail",
+    title: "Pacific Crest Trail",
+    slug: "pacific-crest-trail",
+    description: "Thru-hiking the PCT from Mexico to Canada",
+  },
+  {
+    id: "series-van-life-chronicles",
+    title: "Van Life Chronicles",
+    slug: "van-life-chronicles",
+    description: "Full-time living and traveling in a converted sprinter van",
+  },
+  {
+    id: "series-national-parks-tour",
+    title: "National Parks Tour",
+    slug: "national-parks-tour",
+    description: "Working our way through every US national park",
+  },
+  {
+    id: "series-patagonia-expedition",
+    title: "Patagonia Expedition",
+    slug: "patagonia-expedition",
+    description: "Three months exploring Chile and Argentina",
+  },
+  {
+    id: "series-europe-by-rail",
+    title: "Europe by Rail",
+    slug: "europe-by-rail",
+    description: "Inter-railing across 12 countries in 60 days",
+  },
 ];
 
 const TEST_CATEGORIES = [
-  { id: "category-hiking", name: "Hiking", slug: "hiking", description: "Trails, peaks, and long-distance routes" },
-  { id: "category-van-life", name: "Van Life", slug: "van-life", description: "Life on the road in our converted camper" },
-  { id: "category-international", name: "International", slug: "international", description: "Adventures beyond North America" },
-  { id: "category-gear", name: "Gear", slug: "gear", description: "Kit reviews, packing lists, and what we carry" },
-  { id: "category-camping", name: "Camping", slug: "camping", description: "Dispersed camping, boondocking, and established sites" },
-  { id: "category-road-trips", name: "Road Trips", slug: "road-trips", description: "Long drives, scenic byways, and cross-country routes" },
+  {
+    id: "category-hiking",
+    name: "Hiking",
+    slug: "hiking",
+    description: "Trails, peaks, and long-distance routes",
+  },
+  {
+    id: "category-van-life",
+    name: "Van Life",
+    slug: "van-life",
+    description: "Life on the road in our converted camper",
+  },
+  {
+    id: "category-international",
+    name: "International",
+    slug: "international",
+    description: "Adventures beyond North America",
+  },
+  {
+    id: "category-gear",
+    name: "Gear",
+    slug: "gear",
+    description: "Kit reviews, packing lists, and what we carry",
+  },
+  {
+    id: "category-camping",
+    name: "Camping",
+    slug: "camping",
+    description: "Dispersed camping, boondocking, and established sites",
+  },
+  {
+    id: "category-road-trips",
+    name: "Road Trips",
+    slug: "road-trips",
+    description: "Long drives, scenic byways, and cross-country routes",
+  },
 ];
 
 async function main() {

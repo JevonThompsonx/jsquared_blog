@@ -29,12 +29,20 @@ export async function listLinksForPost(postId: string): Promise<PostLink[]> {
       label: row.label,
       url: row.url,
       sortOrder: row.sortOrder,
-      createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
+      createdAt:
+        row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
     }));
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    const causeMsg = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
-    if (msg.includes("no such table") || msg.includes("SQLITE_ERROR") || causeMsg.includes("no such table")) {
+    const causeMsg =
+      error instanceof Error && error.cause instanceof Error
+        ? error.cause.message
+        : "";
+    if (
+      msg.includes("no such table") ||
+      msg.includes("SQLITE_ERROR") ||
+      causeMsg.includes("no such table")
+    ) {
       return [];
     }
     throw error;

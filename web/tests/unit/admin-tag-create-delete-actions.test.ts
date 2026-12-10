@@ -21,7 +21,10 @@ vi.mock("@/server/dal/admin-tags", () => ({
   updateTag: vi.fn(),
   updateTagDescription: vi.fn(),
   TagInUseError: class extends Error {
-    constructor(public readonly tagId: string, public readonly postCount: number) {
+    constructor(
+      public readonly tagId: string,
+      public readonly postCount: number,
+    ) {
       super(`Tag ${tagId} still has ${postCount} post(s) attached`);
       this.name = "TagInUseError";
     }
@@ -37,7 +40,12 @@ vi.mock("@/server/dal/admin-tags", () => ({
 import { revalidatePath } from "next/cache";
 import type { AdminSession } from "@/lib/auth/session";
 import { requireAdminSession } from "@/lib/auth/session";
-import { createTag, deleteTag, TagInUseError, TagSlugConflictError } from "@/server/dal/admin-tags";
+import {
+  createTag,
+  deleteTag,
+  TagInUseError,
+  TagSlugConflictError,
+} from "@/server/dal/admin-tags";
 
 import { createTagAction, deleteTagAction } from "@/app/admin/tags/actions";
 
@@ -111,7 +119,11 @@ describe("createTagAction", () => {
     });
 
     await createTagAction(
-      makeFormData({ name: "Overland", slug: "overland", description: "Trail stories" }),
+      makeFormData({
+        name: "Overland",
+        slug: "overland",
+        description: "Trail stories",
+      }),
     );
 
     expect(vi.mocked(createTag)).toHaveBeenCalledWith({
@@ -120,22 +132,31 @@ describe("createTagAction", () => {
       description: "Trail stories",
     });
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/tags");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/tag/[slug]", "page");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith(
+      "/tag/[slug]",
+      "page",
+    );
   });
 
   it("redirects with SlugTaken when the DAL throws TagSlugConflictError", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(createTag).mockRejectedValue(new TagSlugConflictError("overland"));
+    vi.mocked(createTag).mockRejectedValue(
+      new TagSlugConflictError("overland"),
+    );
 
     await expect(
       createTagAction(makeFormData({ name: "Overland" })),
-    ).rejects.toThrow("NEXT_REDIRECT:/admin/tags?error=SlugTaken&slug=overland");
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/tags?error=SlugTaken&slug=overland",
+    );
 
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
   });
 
   it("surfaces a generic error when the DAL fails for an unknown reason", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(createTag).mockRejectedValue(new Error("database unavailable"));
 
@@ -181,7 +202,10 @@ describe("deleteTagAction", () => {
 
     expect(vi.mocked(deleteTag)).toHaveBeenCalledWith("tag-1");
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/tags");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/tag/[slug]", "page");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith(
+      "/tag/[slug]",
+      "page",
+    );
   });
 
   it("redirects with TagInUse when posts reference the tag", async () => {
@@ -190,11 +214,15 @@ describe("deleteTagAction", () => {
 
     await expect(
       deleteTagAction(makeFormData({ id: "tag-1" })),
-    ).rejects.toThrow("NEXT_REDIRECT:/admin/tags?error=TagInUse&posts=2&id=tag-1");
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/tags?error=TagInUse&posts=2&id=tag-1",
+    );
   });
 
   it("surfaces a generic error when the DAL fails for an unknown reason", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(deleteTag).mockRejectedValue(new Error("database unavailable"));
 

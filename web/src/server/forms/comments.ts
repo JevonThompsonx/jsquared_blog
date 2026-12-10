@@ -9,7 +9,13 @@ const textIdSchema = z
 
 export const commentSortSchema = z.enum(["likes", "newest", "oldest"]);
 export const commentVisibilitySchema = z.enum(["visible", "hidden", "deleted"]);
-export const commentModerationActionSchema = z.enum(["hide", "unhide", "delete", "flag", "unflag"]);
+export const commentModerationActionSchema = z.enum([
+  "hide",
+  "unhide",
+  "delete",
+  "flag",
+  "unflag",
+]);
 export const commentIdSchema = textIdSchema;
 export const postIdSchema = textIdSchema;
 export const postCommentsParamsSchema = z.object({
@@ -39,4 +45,6 @@ export const moderateCommentsSchema = z.object({
 export type CommentSortOption = z.infer<typeof commentSortSchema>;
 export type CreateCommentValues = z.infer<typeof createCommentSchema>;
 export type CommentVisibility = z.infer<typeof commentVisibilitySchema>;
-export type CommentModerationAction = z.infer<typeof commentModerationActionSchema>;
+export type CommentModerationAction = z.infer<
+  typeof commentModerationActionSchema
+>;

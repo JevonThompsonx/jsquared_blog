@@ -10,7 +10,9 @@ import {
 
 describe("normalizeThoughtsBlockSummary", () => {
   it("returns the default summary for blank input", () => {
-    expect(normalizeThoughtsBlockSummary("   ")).toBe(DEFAULT_THOUGHTS_BLOCK_SUMMARY);
+    expect(normalizeThoughtsBlockSummary("   ")).toBe(
+      DEFAULT_THOUGHTS_BLOCK_SUMMARY,
+    );
   });
 
   it("trims surrounding whitespace", () => {
@@ -43,13 +45,19 @@ describe("ThoughtsBlock extension", () => {
   });
 
   it("renders the content hole inside its own wrapper so ProseMirror can serialize it safely", () => {
-    const renderHTML = (ThoughtsBlock as unknown as {
-      config: {
-        renderHTML: (props: { HTMLAttributes: Record<string, unknown> }) => unknown;
-      };
-    }).config.renderHTML;
+    const renderHTML = (
+      ThoughtsBlock as unknown as {
+        config: {
+          renderHTML: (props: {
+            HTMLAttributes: Record<string, unknown>;
+          }) => unknown;
+        };
+      }
+    ).config.renderHTML;
 
-    expect(renderHTML({ HTMLAttributes: { summary: "  Camp notes  " } })).toEqual([
+    expect(
+      renderHTML({ HTMLAttributes: { summary: "  Camp notes  " } }),
+    ).toEqual([
       "details",
       ["summary", {}, "Camp notes"],
       ["div", { class: "thoughts-block-content" }, 0],

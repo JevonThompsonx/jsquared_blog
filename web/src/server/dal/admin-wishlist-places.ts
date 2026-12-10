@@ -71,7 +71,9 @@ export type UpdateAdminWishlistPlaceInput = {
   parentId: string | null;
 };
 
-export async function createAdminWishlistPlace(input: CreateAdminWishlistPlaceInput): Promise<void> {
+export async function createAdminWishlistPlace(
+  input: CreateAdminWishlistPlaceInput,
+): Promise<void> {
   const db = getDb();
   const now = new Date();
 
@@ -100,7 +102,9 @@ export async function createAdminWishlistPlace(input: CreateAdminWishlistPlaceIn
   });
 }
 
-export async function updateAdminWishlistPlace(input: UpdateAdminWishlistPlaceInput): Promise<void> {
+export async function updateAdminWishlistPlace(
+  input: UpdateAdminWishlistPlaceInput,
+): Promise<void> {
   const db = getDb();
 
   await db
@@ -134,7 +138,9 @@ export async function deleteAdminWishlistPlace(id: string): Promise<void> {
   await db.delete(wishlistPlaces).where(eq(wishlistPlaces.id, id));
 }
 
-export async function listAdminWishlistPlaces(): Promise<AdminWishlistPlaceRecord[]> {
+export async function listAdminWishlistPlaces(): Promise<
+  AdminWishlistPlaceRecord[]
+> {
   const db = getDb();
 
   try {
@@ -163,10 +169,17 @@ export async function listAdminWishlistPlaces(): Promise<AdminWishlistPlaceRecor
         updatedAt: wishlistPlaces.updatedAt,
       })
       .from(wishlistPlaces)
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), desc(wishlistPlaces.createdAt));
+      .orderBy(
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        desc(wishlistPlaces.createdAt),
+      );
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    const causeMsg = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
+    const causeMsg =
+      error instanceof Error && error.cause instanceof Error
+        ? error.cause.message
+        : "";
     if (
       msg.includes("no such column") ||
       msg.includes("no such table") ||
@@ -181,7 +194,10 @@ export async function listAdminWishlistPlaces(): Promise<AdminWishlistPlaceRecor
   }
 }
 
-export async function setWishlistPlaceLinkedPost(id: string, postId: string | null): Promise<void> {
+export async function setWishlistPlaceLinkedPost(
+  id: string,
+  postId: string | null,
+): Promise<void> {
   const db = getDb();
 
   await db
@@ -190,7 +206,9 @@ export async function setWishlistPlaceLinkedPost(id: string, postId: string | nu
     .where(eq(wishlistPlaces.id, id));
 }
 
-export async function deactivateLinkedWishlistPlaces(postIds: string[]): Promise<void> {
+export async function deactivateLinkedWishlistPlaces(
+  postIds: string[],
+): Promise<void> {
   if (postIds.length === 0) return;
 
   const db = getDb();

@@ -45,7 +45,9 @@ describe("WishlistLocationAutocomplete", () => {
   }
 
   function getInput(): HTMLInputElement {
-    return container.querySelector("input[name='locationName']") as HTMLInputElement;
+    return container.querySelector(
+      "input[name='locationName']",
+    ) as HTMLInputElement;
   }
 
   /** Simulate a user typing into a React-controlled input (bypasses _valueTracker). */
@@ -67,16 +69,20 @@ describe("WishlistLocationAutocomplete", () => {
   });
 
   it("renders input pre-filled with defaultLocationName", () => {
-    render(<WishlistLocationAutocomplete defaultLocationName="Glacier National Park" />);
+    render(
+      <WishlistLocationAutocomplete defaultLocationName="Glacier National Park" />,
+    );
 
     const input = getInput();
     expect(input.value).toBe("Glacier National Park");
   });
 
   it("does not call fetch when input has fewer than 2 characters", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeSuggestionResponse()), { status: 200 }),
-    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(JSON.stringify(makeSuggestionResponse()), { status: 200 }),
+      );
 
     render(<WishlistLocationAutocomplete />);
 
@@ -93,9 +99,12 @@ describe("WishlistLocationAutocomplete", () => {
 
   it("calls /api/admin/location-autocomplete after debounce for 2+ char input", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeSuggestionResponse([{ locationName: "Glacier" }])), {
-        status: 200,
-      }),
+      new Response(
+        JSON.stringify(makeSuggestionResponse([{ locationName: "Glacier" }])),
+        {
+          status: 200,
+        },
+      ),
     );
 
     render(<WishlistLocationAutocomplete />);
@@ -140,7 +149,11 @@ describe("WishlistLocationAutocomplete", () => {
   it("sets input value to suggestion.locationName on click", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
-        JSON.stringify(makeSuggestionResponse([{ locationName: "Glacier National Park, Montana" }])),
+        JSON.stringify(
+          makeSuggestionResponse([
+            { locationName: "Glacier National Park, Montana" },
+          ]),
+        ),
         { status: 200 },
       ),
     );
@@ -172,7 +185,9 @@ describe("WishlistLocationAutocomplete", () => {
       await new Promise((r) => setTimeout(r, 400));
     });
 
-    const errorEl = container.querySelector("[data-testid='autocomplete-error']");
+    const errorEl = container.querySelector(
+      "[data-testid='autocomplete-error']",
+    );
     expect(errorEl).toBeTruthy();
     expect(errorEl?.textContent).toBeTruthy();
   });

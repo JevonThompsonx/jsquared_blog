@@ -4,7 +4,9 @@ export const ADMIN_FLASH_COOKIE_NAME = "j2-admin-flash";
 const ADMIN_FLASH_COOKIE_PATH = "/admin";
 const ADMIN_FLASH_MAX_AGE_SECONDS = 60;
 
-export function isAdminFlashKind(value: string | null | undefined): value is AdminFlashKind {
+export function isAdminFlashKind(
+  value: string | null | undefined,
+): value is AdminFlashKind {
   return value === "saved" || value === "cloned" || value === "editRemoved";
 }
 

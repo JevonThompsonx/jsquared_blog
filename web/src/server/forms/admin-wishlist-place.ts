@@ -3,21 +3,18 @@ import { z } from "zod";
 import { slugify } from "@/lib/utils";
 
 function optionalIntegerField(defaultValue: number) {
-  return z.preprocess(
-    (value) => {
-      if (typeof value !== "string") {
-        return value;
-      }
+  return z.preprocess((value) => {
+    if (typeof value !== "string") {
+      return value;
+    }
 
-      const trimmed = value.trim();
-      if (!trimmed) {
-        return defaultValue;
-      }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return defaultValue;
+    }
 
-      return Number(trimmed);
-    },
-    z.number().int().finite(),
-  );
+    return Number(trimmed);
+  }, z.number().int().finite());
 }
 
 const optionalHttpsUrlField = z.preprocess(
@@ -36,26 +33,20 @@ const optionalHttpsUrlField = z.preprocess(
   z.union([z.null(), z.url({ protocol: /^https$/ })]),
 );
 
-const optionalTextAreaField = z.preprocess(
-  (value) => {
-    if (value === undefined || value === null) return null;
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed || null;
-  },
-  z.string().max(500).nullable(),
-);
+const optionalTextAreaField = z.preprocess((value) => {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed || null;
+}, z.string().max(500).nullable());
 
-const optionalVisitedYearField = z.preprocess(
-  (value) => {
-    if (value === undefined || value === null) return null;
-    if (typeof value !== "string") return value;
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    return Number(trimmed);
-  },
-  z.number().int().min(1900).max(2100).nullable(),
-);
+const optionalVisitedYearField = z.preprocess((value) => {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return Number(trimmed);
+}, z.number().int().min(1900).max(2100).nullable());
 
 const INVALID_DETAIL_SLUG_SENTINEL = "__invalid-detail-slug__";
 
@@ -72,7 +63,11 @@ const optionalDetailSlugField = z.preprocess(
   },
   z.union([
     z.null(),
-    z.string().min(1).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Invalid detail page slug"),
+    z
+      .string()
+      .min(1)
+      .max(120)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Invalid detail page slug"),
   ]),
 );
 
@@ -86,15 +81,12 @@ const itemTypeField = z.preprocess(
   z.enum(["single", "multi"]).default("single"),
 );
 
-const optionalParentIdField = z.preprocess(
-  (value) => {
-    if (value === undefined || value === null) return null;
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed || null;
-  },
-  z.string().uuid("Invalid parent id").nullable(),
-);
+const optionalParentIdField = z.preprocess((value) => {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed || null;
+}, z.string().uuid("Invalid parent id").nullable());
 
 const detailLevelField = z.preprocess(
   (value) => {
@@ -123,10 +115,16 @@ export const adminWishlistPlaceFormSchema = z.object({
   parentId: optionalParentIdField,
 });
 
-export const adminWishlistPlaceIdSchema = z.string().trim().uuid("Invalid wishlist place id");
+export const adminWishlistPlaceIdSchema = z
+  .string()
+  .trim()
+  .uuid("Invalid wishlist place id");
 
-export const adminWishlistPlaceUpdateFormSchema = adminWishlistPlaceFormSchema.extend({
-  id: adminWishlistPlaceIdSchema,
-});
+export const adminWishlistPlaceUpdateFormSchema =
+  adminWishlistPlaceFormSchema.extend({
+    id: adminWishlistPlaceIdSchema,
+  });
 
-export type AdminWishlistPlaceFormValues = z.infer<typeof adminWishlistPlaceFormSchema>;
+export type AdminWishlistPlaceFormValues = z.infer<
+  typeof adminWishlistPlaceFormSchema
+>;

@@ -25,6 +25,9 @@ export function resolveExistingStorageStatePath({
   return hasStorageState(defaultPath) ? defaultPath : null;
 }
 
-export function getStorageStateHint(options: { command: string; label: string }): string {
+export function getStorageStateHint(options: {
+  command: string;
+  label: string;
+}): string {
   return `Set the explicit storage-state env or create ${options.label} with \`${options.command}\`.`;
 }

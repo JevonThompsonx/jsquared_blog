@@ -86,8 +86,12 @@ describe("admin action trust boundaries", () => {
   it("rejects invalid preview requests with a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
-    await expect(createPostPreviewLinkAction("")).rejects.toThrow("Invalid request");
-    await expect(createPostPreviewLinkAction("   ")).rejects.toThrow("Invalid request");
+    await expect(createPostPreviewLinkAction("")).rejects.toThrow(
+      "Invalid request",
+    );
+    await expect(createPostPreviewLinkAction("   ")).rejects.toThrow(
+      "Invalid request",
+    );
 
     expect(vi.mocked(createPostPreviewAccess)).not.toHaveBeenCalled();
   });
@@ -95,7 +99,9 @@ describe("admin action trust boundaries", () => {
   it("redirects non-admin sessions before preview creation", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(createPostPreviewLinkAction("post-1")).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
+    await expect(createPostPreviewLinkAction("post-1")).rejects.toThrow(
+      "NEXT_REDIRECT:/admin?error=AccessDenied",
+    );
 
     expect(vi.mocked(createPostPreviewAccess)).not.toHaveBeenCalled();
   });
@@ -113,7 +119,9 @@ describe("admin action trust boundaries", () => {
   it("redirects non-admin sessions before clone requests", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(clonePost("post-1")).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
+    await expect(clonePost("post-1")).rejects.toThrow(
+      "NEXT_REDIRECT:/admin?error=AccessDenied",
+    );
 
     expect(vi.mocked(clonePostById)).not.toHaveBeenCalled();
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
@@ -131,7 +139,9 @@ describe("admin action trust boundaries", () => {
   it("redirects non-admin sessions before delete requests", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(deletePostAction("post-1")).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
+    await expect(deletePostAction("post-1")).rejects.toThrow(
+      "NEXT_REDIRECT:/admin?error=AccessDenied",
+    );
 
     expect(vi.mocked(deletePosts)).not.toHaveBeenCalled();
   });
@@ -148,7 +158,9 @@ describe("admin action trust boundaries", () => {
   it("redirects non-admin sessions before bulk publish requests", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(bulkPublishPosts(["post-1"])).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
+    await expect(bulkPublishPosts(["post-1"])).rejects.toThrow(
+      "NEXT_REDIRECT:/admin?error=AccessDenied",
+    );
 
     expect(vi.mocked(publishPosts)).not.toHaveBeenCalled();
   });
@@ -157,7 +169,9 @@ describe("admin action trust boundaries", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
     await expect(bulkUnpublishPosts([""])).rejects.toThrow("Invalid request");
-    await expect(bulkUnpublishPosts(["   "])).rejects.toThrow("Invalid request");
+    await expect(bulkUnpublishPosts(["   "])).rejects.toThrow(
+      "Invalid request",
+    );
 
     expect(vi.mocked(unpublishPosts)).not.toHaveBeenCalled();
   });
@@ -165,7 +179,9 @@ describe("admin action trust boundaries", () => {
   it("redirects non-admin sessions before bulk unpublish requests", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(bulkUnpublishPosts(["post-1"])).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
+    await expect(bulkUnpublishPosts(["post-1"])).rejects.toThrow(
+      "NEXT_REDIRECT:/admin?error=AccessDenied",
+    );
 
     expect(vi.mocked(unpublishPosts)).not.toHaveBeenCalled();
   });
@@ -182,7 +198,9 @@ describe("admin action trust boundaries", () => {
   it("redirects non-admin sessions before bulk delete requests", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(bulkDeletePosts(["post-1"])).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
+    await expect(bulkDeletePosts(["post-1"])).rejects.toThrow(
+      "NEXT_REDIRECT:/admin?error=AccessDenied",
+    );
 
     expect(vi.mocked(deletePosts)).not.toHaveBeenCalled();
   });
@@ -204,23 +222,34 @@ describe("admin action trust boundaries", () => {
       token: "abc",
       expiresAt: "2099-01-01T00:00:00.000Z",
     });
-    expect(vi.mocked(createPostPreviewAccess)).toHaveBeenCalledWith("post-1", "admin-1");
+    expect(vi.mocked(createPostPreviewAccess)).toHaveBeenCalledWith(
+      "post-1",
+      "admin-1",
+    );
   });
 
   it("converts preview post-not-found failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(createPostPreviewAccess).mockRejectedValue(new Error("Post post-1 not found in drafts table"));
+    vi.mocked(createPostPreviewAccess).mockRejectedValue(
+      new Error("Post post-1 not found in drafts table"),
+    );
 
-    await expect(createPostPreviewLinkAction("post-1")).rejects.toThrow("Post not found");
+    await expect(createPostPreviewLinkAction("post-1")).rejects.toThrow(
+      "Post not found",
+    );
   });
 
   it("converts unexpected preview creation failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(createPostPreviewAccess).mockRejectedValue(
-      new Error('insert into "post_preview_tokens" failed: duplicate key value violates unique constraint'),
+      new Error(
+        'insert into "post_preview_tokens" failed: duplicate key value violates unique constraint',
+      ),
     );
 
-    await expect(createPostPreviewLinkAction("post-1")).rejects.toThrow("Failed to create preview");
+    await expect(createPostPreviewLinkAction("post-1")).rejects.toThrow(
+      "Failed to create preview",
+    );
   });
 
   it("rejects malformed post warning content with a stable safe error", async () => {
@@ -229,16 +258,18 @@ describe("admin action trust boundaries", () => {
       throw new SyntaxError("Unexpected end of JSON input");
     });
 
-    await expect(validatePostContentWarningsAction("{", null)).rejects.toThrow("Invalid post content");
+    await expect(validatePostContentWarningsAction("{", null)).rejects.toThrow(
+      "Invalid post content",
+    );
     expect(vi.mocked(derivePostContent)).toHaveBeenCalledWith("{", null);
   });
 
   it("redirects non-admin sessions before validating post warnings", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(validatePostContentWarningsAction('{"type":"doc"}', null)).rejects.toThrow(
-      "NEXT_REDIRECT:/admin?error=AccessDenied",
-    );
+    await expect(
+      validatePostContentWarningsAction('{"type":"doc"}', null),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
 
     expect(vi.mocked(derivePostContent)).not.toHaveBeenCalled();
   });
@@ -249,8 +280,13 @@ describe("admin action trust boundaries", () => {
       throw new Error("Content must be valid Tiptap JSON");
     });
 
-    await expect(validatePostContentWarningsAction('{"type":"doc"}', null)).rejects.toThrow("Invalid post content");
-    expect(vi.mocked(derivePostContent)).toHaveBeenCalledWith('{"type":"doc"}', null);
+    await expect(
+      validatePostContentWarningsAction('{"type":"doc"}', null),
+    ).rejects.toThrow("Invalid post content");
+    expect(vi.mocked(derivePostContent)).toHaveBeenCalledWith(
+      '{"type":"doc"}',
+      null,
+    );
   });
 
   it("converts unexpected post warning derivation failures into a stable safe error", async () => {
@@ -259,8 +295,13 @@ describe("admin action trust boundaries", () => {
       throw new Error("Renderer exploded");
     });
 
-    await expect(validatePostContentWarningsAction('{"type":"doc"}', null)).rejects.toThrow("Failed to validate post content");
-    expect(vi.mocked(derivePostContent)).toHaveBeenCalledWith('{"type":"doc"}', null);
+    await expect(
+      validatePostContentWarningsAction('{"type":"doc"}', null),
+    ).rejects.toThrow("Failed to validate post content");
+    expect(vi.mocked(derivePostContent)).toHaveBeenCalledWith(
+      '{"type":"doc"}',
+      null,
+    );
   });
 
   it("clones posts for valid requests and revalidates admin", async () => {
@@ -294,7 +335,9 @@ describe("admin action trust boundaries", () => {
 
   it("converts clone source-post not-found failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(clonePostById).mockRejectedValue(new Error("Post post-1 not found in source table"));
+    vi.mocked(clonePostById).mockRejectedValue(
+      new Error("Post post-1 not found in source table"),
+    );
 
     await expect(clonePost("post-1")).rejects.toThrow("Post not found");
 
@@ -303,7 +346,9 @@ describe("admin action trust boundaries", () => {
 
   it("converts clone dependency not-found failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(clonePostById).mockRejectedValue(new Error("Media asset media-9 not found"));
+    vi.mocked(clonePostById).mockRejectedValue(
+      new Error("Media asset media-9 not found"),
+    );
 
     await expect(clonePost("post-1")).rejects.toThrow("Failed to clone post");
 
@@ -313,7 +358,9 @@ describe("admin action trust boundaries", () => {
   it("converts unexpected clone failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(clonePostById).mockRejectedValue(
-      new Error('duplicate key value violates unique constraint "posts_slug_key"'),
+      new Error(
+        'duplicate key value violates unique constraint "posts_slug_key"',
+      ),
     );
 
     await expect(clonePost("post-1")).rejects.toThrow("Failed to clone post");
@@ -382,9 +429,15 @@ describe("admin action trust boundaries", () => {
 
   it("converts unexpected bulk publish failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(publishPosts).mockRejectedValue(new Error('update failed: duplicate key value violates unique constraint'));
+    vi.mocked(publishPosts).mockRejectedValue(
+      new Error(
+        "update failed: duplicate key value violates unique constraint",
+      ),
+    );
 
-    await expect(bulkPublishPosts(["post-1", "post-2"])).rejects.toThrow("Failed to publish posts");
+    await expect(bulkPublishPosts(["post-1", "post-2"])).rejects.toThrow(
+      "Failed to publish posts",
+    );
   });
 
   it("unpublishes valid bulk requests and invalidates the posts cache tag", async () => {
@@ -418,9 +471,13 @@ describe("admin action trust boundaries", () => {
 
   it("converts unexpected bulk unpublish failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(unpublishPosts).mockRejectedValue(new Error('update failed: row lock timeout exceeded'));
+    vi.mocked(unpublishPosts).mockRejectedValue(
+      new Error("update failed: row lock timeout exceeded"),
+    );
 
-    await expect(bulkUnpublishPosts(["post-1"])).rejects.toThrow("Failed to unpublish posts");
+    await expect(bulkUnpublishPosts(["post-1"])).rejects.toThrow(
+      "Failed to unpublish posts",
+    );
   });
 
   it("deletes a valid single post request", async () => {
@@ -445,9 +502,13 @@ describe("admin action trust boundaries", () => {
 
   it("converts unexpected single-delete failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(deletePosts).mockRejectedValue(new Error('delete failed: foreign key constraint violation'));
+    vi.mocked(deletePosts).mockRejectedValue(
+      new Error("delete failed: foreign key constraint violation"),
+    );
 
-    await expect(deletePostAction("post-1")).rejects.toThrow("Failed to delete post");
+    await expect(deletePostAction("post-1")).rejects.toThrow(
+      "Failed to delete post",
+    );
   });
 
   it("deletes valid bulk requests", async () => {
@@ -472,8 +533,12 @@ describe("admin action trust boundaries", () => {
 
   it("converts unexpected bulk delete failures into a stable safe error", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(deletePosts).mockRejectedValue(new Error('delete failed: transaction aborted'));
+    vi.mocked(deletePosts).mockRejectedValue(
+      new Error("delete failed: transaction aborted"),
+    );
 
-    await expect(bulkDeletePosts(["post-1", "post-2"])).rejects.toThrow("Failed to delete posts");
+    await expect(bulkDeletePosts(["post-1", "post-2"])).rejects.toThrow(
+      "Failed to delete posts",
+    );
   });
 });

@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/account/account-settings", () => ({
-  AccountSettings: () => createElement("div", { "data-testid": "account-settings" }, "Account settings shell"),
+  AccountSettings: () =>
+    createElement(
+      "div",
+      { "data-testid": "account-settings" },
+      "Account settings shell",
+    ),
 }));
 
 import AccountPage, { dynamic, metadata } from "@/app/account/page";

@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -60,7 +62,10 @@ describe("POST /api/admin/posts/clone", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
     const response = await POST(
@@ -126,7 +131,9 @@ describe("POST /api/admin/posts/clone", () => {
       remaining: 19,
       resetAt: Date.now() + 60_000,
     });
-    vi.mocked(clonePostById).mockRejectedValue(new Error("Post post-1 not found in source table"));
+    vi.mocked(clonePostById).mockRejectedValue(
+      new Error("Post post-1 not found in source table"),
+    );
 
     const response = await POST(
       new Request("http://localhost/api/admin/posts/clone", {
@@ -208,7 +215,9 @@ describe("POST /api/admin/posts/clone", () => {
       remaining: 19,
       resetAt: Date.now() + 60_000,
     });
-    vi.mocked(clonePostById).mockRejectedValue(new Error("constraint violation on clone"));
+    vi.mocked(clonePostById).mockRejectedValue(
+      new Error("constraint violation on clone"),
+    );
 
     const response = await POST(
       new Request("http://localhost/api/admin/posts/clone", {

@@ -6,7 +6,10 @@
  * @param includeTime - When true, the absolute fallback includes hour/minute
  *   (used by admin views). Defaults to false (public comment threads).
  */
-export function formatCommentDate(dateString: string, includeTime = false): string {
+export function formatCommentDate(
+  dateString: string,
+  includeTime = false,
+): string {
   const date = new Date(dateString);
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
@@ -14,7 +17,8 @@ export function formatCommentDate(dateString: string, includeTime = false): stri
   if (diffInSeconds < 60) return "just now";
   if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
   if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`;
+  if (diffInSeconds < 604800)
+    return `${Math.floor(diffInSeconds / 86400)}d ago`;
 
   return date.toLocaleDateString("en-US", {
     month: "short",

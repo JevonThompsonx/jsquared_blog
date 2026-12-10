@@ -12,12 +12,20 @@ export type CloudinaryDestroyTarget = {
 
 const CLOUDINARY_DESTROY_PATH = "/image/destroy";
 
-function buildSignature(params: Record<string, string>, apiSecret: string): string {
-  const sorted = Object.keys(params).sort().map((key) => `${key}=${params[key]}`).join("&");
+function buildSignature(
+  params: Record<string, string>,
+  apiSecret: string,
+): string {
+  const sorted = Object.keys(params)
+    .sort()
+    .map((key) => `${key}=${params[key]}`)
+    .join("&");
   return createHash("sha1").update(`${sorted}${apiSecret}`).digest("hex");
 }
 
-export async function destroyCloudinaryAsset(target: CloudinaryDestroyTarget): Promise<void> {
+export async function destroyCloudinaryAsset(
+  target: CloudinaryDestroyTarget,
+): Promise<void> {
   const config = getCloudinaryConfig();
   const timestamp = Math.floor(Date.now() / 1000);
   const params = {
@@ -43,7 +51,10 @@ export async function destroyCloudinaryAsset(target: CloudinaryDestroyTarget): P
   }
 }
 
-export function logCloudinaryCleanupError(asset: CloudinaryDestroyTarget, error: unknown): void {
+export function logCloudinaryCleanupError(
+  asset: CloudinaryDestroyTarget,
+  error: unknown,
+): void {
   captureException(error, {
     component: "posts.delete",
     cloudinaryPublicId: asset.publicId,

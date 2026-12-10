@@ -70,13 +70,18 @@ describe("related post scoring", () => {
       tags: [],
     });
 
-    expect(rankRelatedPosts(current, [fallback, strongMatch], 2)).toEqual([strongMatch, fallback]);
+    expect(rankRelatedPosts(current, [fallback, strongMatch], 2)).toEqual([
+      strongMatch,
+      fallback,
+    ]);
   });
 
   it("deduplicates candidates and excludes the current post", () => {
     const current = makePost("1", "2026-04-15T12:00:00.000Z");
     const duplicate = makePost("2", "2026-04-20T12:00:00.000Z");
 
-    expect(rankRelatedPosts(current, [current, duplicate, duplicate], 3)).toEqual([duplicate]);
+    expect(
+      rankRelatedPosts(current, [current, duplicate, duplicate], 3),
+    ).toEqual([duplicate]);
   });
 });

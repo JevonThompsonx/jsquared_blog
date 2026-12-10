@@ -17,7 +17,9 @@ describe("PostSongMetadata", () => {
       );
 
       expect(markup).toContain("<iframe");
-      expect(markup).toContain("open.spotify.com/embed/track/4bHsxqR3GMjc5K5kKkXmBl");
+      expect(markup).toContain(
+        "open.spotify.com/embed/track/4bHsxqR3GMjc5K5kKkXmBl",
+      );
       expect(markup).toContain('title="Holocene by Bon Iver on Spotify"');
       // Should NOT render the old text-link fallback
       expect(markup).not.toContain('rel="noopener noreferrer"');
@@ -35,18 +37,28 @@ describe("PostSongMetadata", () => {
       );
 
       expect(markup).toContain("<iframe");
-      expect(markup).toContain("open.spotify.com/embed/playlist/37i9dQZF1DX4WYpdgoIcn6");
+      expect(markup).toContain(
+        "open.spotify.com/embed/playlist/37i9dQZF1DX4WYpdgoIcn6",
+      );
     });
 
     it("uses the compact 152px height for tracks and larger 352px for playlists", () => {
       const trackMarkup = renderToStaticMarkup(
         <PostSongMetadata
-          song={{ title: "T", artist: "A", url: "https://open.spotify.com/track/abc123" }}
+          song={{
+            title: "T",
+            artist: "A",
+            url: "https://open.spotify.com/track/abc123",
+          }}
         />,
       );
       const playlistMarkup = renderToStaticMarkup(
         <PostSongMetadata
-          song={{ title: "P", artist: "A", url: "https://open.spotify.com/playlist/abc123" }}
+          song={{
+            title: "P",
+            artist: "A",
+            url: "https://open.spotify.com/playlist/abc123",
+          }}
         />,
       );
 
@@ -57,7 +69,11 @@ describe("PostSongMetadata", () => {
     it("renders a Spotify embed when the URL is present even without title or artist fields", () => {
       const markup = renderToStaticMarkup(
         <PostSongMetadata
-          song={{ title: null, artist: null, url: "https://open.spotify.com/track/4bHsxqR3GMjc5K5kKkXmBl" }}
+          song={{
+            title: null,
+            artist: null,
+            url: "https://open.spotify.com/track/4bHsxqR3GMjc5K5kKkXmBl",
+          }}
         />,
       );
 
@@ -91,7 +107,11 @@ describe("PostSongMetadata", () => {
     it("renders a generic external-player link when only a non-Spotify URL is available", () => {
       const markup = renderToStaticMarkup(
         <PostSongMetadata
-          song={{ title: null, artist: null, url: "https://music.example.com/track/123" }}
+          song={{
+            title: null,
+            artist: null,
+            url: "https://music.example.com/track/123",
+          }}
         />,
       );
 

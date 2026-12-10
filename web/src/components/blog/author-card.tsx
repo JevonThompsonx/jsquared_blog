@@ -33,7 +33,9 @@ export function AuthorCard({ author }: { author: PublicAuthorProfile }) {
 
       {/* Info */}
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Written by</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+          Written by
+        </p>
         <Link
           className="mt-0.5 block text-base font-bold text-[var(--text-primary)] hover:underline"
           href={`/author/${author.userId}`}
@@ -41,7 +43,9 @@ export function AuthorCard({ author }: { author: PublicAuthorProfile }) {
           {author.displayName}
         </Link>
         {author.bio ? (
-          <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">{author.bio}</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+            {author.bio}
+          </p>
         ) : null}
       </div>
     </div>

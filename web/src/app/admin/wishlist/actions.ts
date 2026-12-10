@@ -17,7 +17,9 @@ import {
   adminWishlistPlaceIdSchema,
   adminWishlistPlaceUpdateFormSchema,
 } from "@/server/forms/admin-wishlist-place";
-export async function createWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function createWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -46,14 +48,18 @@ export async function createWishlistPlaceAction(formData: FormData): Promise<voi
 
   const geo = await geocodeLocation(parsed.data.locationName);
   if (!geo) {
-    throw new Error("Could not geocode location. Please try a different location name.");
+    throw new Error(
+      "Could not geocode location. Please try a different location name.",
+    );
   }
 
   try {
     // Auto-generate detailSlug for multi-site items that have none
     const detailSlug =
       parsed.data.detailSlug ??
-      (parsed.data.itemType === "multi" ? slugify(parsed.data.name) || null : null);
+      (parsed.data.itemType === "multi"
+        ? slugify(parsed.data.name) || null
+        : null);
 
     await createAdminWishlistPlace({
       ...parsed.data,
@@ -64,7 +70,10 @@ export async function createWishlistPlaceAction(formData: FormData): Promise<voi
       createdByUserId: session.user.id,
     });
   } catch (error) {
-    console.error("[admin wishlist] Failed to create wishlist destination", error);
+    console.error(
+      "[admin wishlist] Failed to create wishlist destination",
+      error,
+    );
     throw new Error("Failed to save wishlist destination");
   }
 
@@ -72,11 +81,16 @@ export async function createWishlistPlaceAction(formData: FormData): Promise<voi
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after create", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after create",
+      error,
+    );
   }
 }
 
-export async function updateWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function updateWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -106,14 +120,18 @@ export async function updateWishlistPlaceAction(formData: FormData): Promise<voi
 
   const geo = await geocodeLocation(parsed.data.locationName);
   if (!geo) {
-    throw new Error("Could not geocode location. Please try a different location name.");
+    throw new Error(
+      "Could not geocode location. Please try a different location name.",
+    );
   }
 
   try {
     // Auto-generate detailSlug for multi-site items that have none
     const detailSlug =
       parsed.data.detailSlug ??
-      (parsed.data.itemType === "multi" ? slugify(parsed.data.name) || null : null);
+      (parsed.data.itemType === "multi"
+        ? slugify(parsed.data.name) || null
+        : null);
 
     await updateAdminWishlistPlace({
       ...parsed.data,
@@ -123,7 +141,10 @@ export async function updateWishlistPlaceAction(formData: FormData): Promise<voi
       zoom: geo.zoom,
     });
   } catch (error) {
-    console.error("[admin wishlist] Failed to update wishlist destination", error);
+    console.error(
+      "[admin wishlist] Failed to update wishlist destination",
+      error,
+    );
     throw new Error("Failed to save wishlist destination");
   }
 
@@ -131,11 +152,16 @@ export async function updateWishlistPlaceAction(formData: FormData): Promise<voi
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after update", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after update",
+      error,
+    );
   }
 }
 
-export async function deleteWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function deleteWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -149,7 +175,10 @@ export async function deleteWishlistPlaceAction(formData: FormData): Promise<voi
   try {
     await deleteAdminWishlistPlace(parsedId.data);
   } catch (error) {
-    console.error("[admin wishlist] Failed to delete wishlist destination", error);
+    console.error(
+      "[admin wishlist] Failed to delete wishlist destination",
+      error,
+    );
     throw new Error("Failed to delete wishlist destination");
   }
 
@@ -157,11 +186,16 @@ export async function deleteWishlistPlaceAction(formData: FormData): Promise<voi
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after delete", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after delete",
+      error,
+    );
   }
 }
 
-export async function checkOffWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function checkOffWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -174,7 +208,8 @@ export async function checkOffWishlistPlaceAction(formData: FormData): Promise<v
     return;
   }
 
-  const linkedPostIdRaw = (formData.get("linkedPostId") as string | null)?.trim() ?? "";
+  const linkedPostIdRaw =
+    (formData.get("linkedPostId") as string | null)?.trim() ?? "";
   let linkedPostId: string | null = null;
   if (linkedPostIdRaw) {
     const linkedParsed = adminWishlistPlaceIdSchema.safeParse(linkedPostIdRaw);
@@ -190,6 +225,9 @@ export async function checkOffWishlistPlaceAction(formData: FormData): Promise<v
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after check-off", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after check-off",
+      error,
+    );
   }
 }

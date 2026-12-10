@@ -16,7 +16,10 @@ export async function GET() {
       }),
     );
   } catch (error) {
-    console.error("[feed.xml] Failed to list published posts:", (error as Error).message);
+    console.error(
+      "[feed.xml] Failed to list published posts:",
+      (error as Error).message,
+    );
     return createRssResponse(
       buildRssXml({
         title: "J²Adventures",

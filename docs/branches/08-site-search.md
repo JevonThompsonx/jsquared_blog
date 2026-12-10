@@ -15,6 +15,7 @@ Add a dedicated `/search` page that works from anywhere on the site, plus a Cmd+
 ## Checklist
 
 ### 8.1 Create `/search` page
+
 - [ ] Create `web/src/app/(blog)/search/page.tsx`
 - [ ] Read `q` from search params
 - [ ] Use existing `listPublishedPosts()` DAL function (or search-specific version)
@@ -25,12 +26,14 @@ Add a dedicated `/search` page that works from anywhere on the site, plus a Cmd+
 - [ ] Add empty state component
 
 **Files:**
+
 - `web/src/app/(blog)/search/page.tsx` (new)
 - `web/src/app/(blog)/search/loading.tsx` (new)
 
 ---
 
 ### 8.2 Update header search behavior
+
 - [ ] Edit `web/src/components/layout/site-header.tsx`
 - [ ] Change search form `action` from `"/"` to `"/search"`
 - [ ] Change search param from `search` to `q`
@@ -38,6 +41,7 @@ Add a dedicated `/search` page that works from anywhere on the site, plus a Cmd+
 - [ ] Test: type in search from any page, verify it goes to `/search`
 
 **Files:**
+
 - `web/src/components/layout/site-header.tsx`
 
 **Breaking change:** Old `/?search=...` URLs will no longer work. Decide if backward compat is needed (probably not, since this is a new feature).
@@ -45,6 +49,7 @@ Add a dedicated `/search` page that works from anywhere on the site, plus a Cmd+
 ---
 
 ### 8.3 Add Cmd+K keyboard shortcut
+
 - [ ] Edit `web/src/components/layout/site-header.tsx`
 - [ ] Add `useEffect` with `keydown` listener
 - [ ] Detect `Cmd+K` (macOS) or `Ctrl+K` (Windows/Linux)
@@ -54,16 +59,19 @@ Add a dedicated `/search` page that works from anywhere on the site, plus a Cmd+
 - [ ] Test: press Cmd+K, verify search input focuses
 
 **Files:**
+
 - `web/src/components/layout/site-header.tsx`
 
 ---
 
 ### 8.4 Add unit tests
+
 - [ ] Test `/search` page renders with mock data
 - [ ] Test search input navigation works
 - [ ] Test Cmd+K shortcut focuses input (may need jsdom keyboard event)
 
 **Files:**
+
 - `web/tests/unit/` (add new test files)
 
 ---

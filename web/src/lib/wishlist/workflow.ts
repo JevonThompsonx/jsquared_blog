@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export type WishlistLinkedPostStatus = "draft" | "published" | "scheduled" | null;
+export type WishlistLinkedPostStatus =
+  "draft" | "published" | "scheduled" | null;
 
 export type WishlistLocationSelection = {
   provider: "nominatim";
@@ -33,7 +34,9 @@ const wishlistLocationSelectionSchema = z.object({
   kind: z.string().trim().min(1),
 });
 
-export function parseWishlistLocationSelection(value: unknown): WishlistLocationSelection {
+export function parseWishlistLocationSelection(
+  value: unknown,
+): WishlistLocationSelection {
   let parsedValue = value;
 
   if (typeof value === "string") {
@@ -52,9 +55,12 @@ export function parseWishlistLocationSelection(value: unknown): WishlistLocation
   return result.data;
 }
 
-export function getWishlistSurfaceState(input: WishlistSurfaceInput): WishlistSurfaceState {
+export function getWishlistSurfaceState(
+  input: WishlistSurfaceInput,
+): WishlistSurfaceState {
   const isCheckedOff = Boolean(input.linkedPostId);
-  const shouldHideFromWishlist = isCheckedOff && input.linkedPostStatus === "published";
+  const shouldHideFromWishlist =
+    isCheckedOff && input.linkedPostStatus === "published";
 
   return {
     isCheckedOff,

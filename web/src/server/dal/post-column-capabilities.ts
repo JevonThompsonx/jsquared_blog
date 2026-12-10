@@ -47,7 +47,8 @@ const POST_COLUMN_NAMES: Record<keyof PostColumnCapabilities, string> = {
   viewCount: "view_count",
 };
 
-let postColumnCapabilitiesPromise: Promise<PostColumnCapabilities> | null = null;
+let postColumnCapabilitiesPromise: Promise<PostColumnCapabilities> | null =
+  null;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -68,7 +69,9 @@ export async function getPostColumnCapabilities(): Promise<PostColumnCapabilitie
         return {
           layoutType: availableColumns.has(POST_COLUMN_NAMES.layoutType),
           categoryId: availableColumns.has(POST_COLUMN_NAMES.categoryId),
-          featuredImageId: availableColumns.has(POST_COLUMN_NAMES.featuredImageId),
+          featuredImageId: availableColumns.has(
+            POST_COLUMN_NAMES.featuredImageId,
+          ),
           locationName: availableColumns.has(POST_COLUMN_NAMES.locationName),
           locationLat: availableColumns.has(POST_COLUMN_NAMES.locationLat),
           locationLng: availableColumns.has(POST_COLUMN_NAMES.locationLng),

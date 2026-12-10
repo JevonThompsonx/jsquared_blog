@@ -1,6 +1,10 @@
 export default function TagsLoading() {
   return (
-    <main id="main-content" style={{ background: "var(--background)" }} tabIndex={-1}>
+    <main
+      id="main-content"
+      style={{ background: "var(--background)" }}
+      tabIndex={-1}
+    >
       {/* Header placeholder */}
       <div className="border-b border-[var(--border)] bg-[var(--card-bg)] px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-5xl animate-pulse space-y-3">
@@ -11,7 +15,10 @@ export default function TagsLoading() {
       </div>
 
       {/* Tag grid skeleton */}
-      <section aria-label="Loading tags" className="container mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <section
+        aria-label="Loading tags"
+        className="container mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
+      >
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <li key={i}>

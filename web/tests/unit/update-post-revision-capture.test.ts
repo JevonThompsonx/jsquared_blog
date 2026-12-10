@@ -40,7 +40,9 @@ const mockInsert = vi.fn(() => ({ values: mockInsertValues }));
 const mockUpdateWhere = vi.fn().mockResolvedValue(undefined);
 const mockUpdateSet = vi.fn(() => ({ where: mockUpdateWhere }));
 const mockUpdate = vi.fn(() => ({ set: mockUpdateSet }));
-const mockDelete = vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) }));
+const mockDelete = vi.fn(() => ({
+  where: vi.fn().mockResolvedValue(undefined),
+}));
 
 // select().from().where() chain — must return an iterable array for replacePostMediaTx
 const mockSelectWhere = vi.fn().mockResolvedValue([]);
@@ -64,7 +66,9 @@ const mockTx = {
 
 const mockDb = {
   query: { posts: { findFirst: mockFindFirst } },
-  transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<void>) => cb(mockTx)),
+  transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<void>) =>
+    cb(mockTx),
+  ),
   insert: mockInsert,
   update: mockUpdate,
   delete: mockDelete,
@@ -132,7 +136,10 @@ import { createPostRevision } from "@/server/dal/post-revisions";
 import { derivePostContent } from "@/server/posts/content";
 import { revalidatePath } from "next/cache";
 import { deactivateLinkedWishlistPlaces } from "@/server/dal/admin-wishlist-places";
-import { createAdminPostAction, updateAdminPostAction } from "@/app/admin/actions";
+import {
+  createAdminPostAction,
+  updateAdminPostAction,
+} from "@/app/admin/actions";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -142,14 +149,20 @@ const ADMIN_SESSION: AdminSession = {
 };
 
 const NON_ADMIN_SESSION: AdminSession = {
-  user: { id: "author-1", role: "author", email: "a@example.com", name: "Author" },
+  user: {
+    id: "author-1",
+    role: "author",
+    email: "a@example.com",
+    name: "Author",
+  },
   expires: new Date(Date.now() + 3_600_000).toISOString(),
 };
 
 const EXISTING_POST = {
   publishedAt: null,
   title: "Original Title",
-  contentJson: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"old content"}]}]}',
+  contentJson:
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"old content"}]}]}',
   excerpt: "old excerpt",
   layoutType: "standard" as const,
   categoryId: "category-existing",
@@ -173,7 +186,10 @@ function buildFormData(overrides: Record<string, string> = {}): FormData {
   fd.set("status", overrides.status ?? "draft");
   fd.set("layoutType", overrides.layoutType ?? "standard");
   fd.set("scheduledPublishTime", overrides.scheduledPublishTime ?? "");
-  fd.set("scheduledPublishOffsetMinutes", overrides.scheduledPublishOffsetMinutes ?? "0");
+  fd.set(
+    "scheduledPublishOffsetMinutes",
+    overrides.scheduledPublishOffsetMinutes ?? "0",
+  );
   fd.set("featuredImageUrl", overrides.featuredImageUrl ?? "");
   fd.set("featuredImageAlt", overrides.featuredImageAlt ?? "");
   fd.set("galleryEntries", overrides.galleryEntries ?? "[]");
@@ -212,7 +228,9 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("calls createPostRevision with the pre-update content after a successful save", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     mockFindFirst.mockResolvedValue(EXISTING_POST);
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
@@ -229,7 +247,9 @@ describe("updateAdminPostAction — revision capture", () => {
     });
 
     // The action ends with redirect(), which we throw; catch it so the test doesn't fail
-    await expect(updateAdminPostAction("post-1", buildFormData())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(
+      updateAdminPostAction("post-1", buildFormData()),
+    ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(vi.mocked(createPostRevision)).toHaveBeenCalledOnce();
     expect(vi.mocked(createPostRevision)).toHaveBeenCalledWith({
@@ -256,11 +276,15 @@ describe("updateAdminPostAction — revision capture", () => {
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(createAdminPostAction(buildFormData())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(createAdminPostAction(buildFormData())).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(mockInsertValues).not.toHaveBeenCalled();
-    expect(vi.mocked(redirect)).toHaveBeenCalledWith("/admin?error=AccessDenied");
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith(
+      "/admin?error=AccessDenied",
+    );
   });
 
   it("redirects non-admin callers before starting update transactions", async () => {
@@ -268,17 +292,23 @@ describe("updateAdminPostAction — revision capture", () => {
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(updateAdminPostAction("post-1", buildFormData())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(
+      updateAdminPostAction("post-1", buildFormData()),
+    ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(mockFindFirst).not.toHaveBeenCalled();
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(createPostRevision)).not.toHaveBeenCalled();
-    expect(vi.mocked(redirect)).toHaveBeenCalledWith("/admin?error=AccessDenied");
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith(
+      "/admin?error=AccessDenied",
+    );
   });
 
   it("persists structured song metadata when creating a post", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
@@ -303,7 +333,9 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("normalizes scheduled create payloads to UTC using the browser offset and leaves publishedAt unset", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
@@ -328,17 +360,19 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("hides linked wishlist items when creating a published post", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
     await expect(
-      createAdminPostAction(
-        buildFormData({ status: "published" }),
-      ),
+      createAdminPostAction(buildFormData({ status: "published" })),
     ).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(vi.mocked(deactivateLinkedWishlistPlaces)).toHaveBeenCalledWith([expect.any(String)]);
+    expect(vi.mocked(deactivateLinkedWishlistPlaces)).toHaveBeenCalledWith([
+      expect.any(String),
+    ]);
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/wishlist");
   });
 
@@ -363,7 +397,9 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("captures and updates song metadata during post updates", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     mockFindFirst.mockResolvedValue(EXISTING_POST);
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
@@ -411,8 +447,13 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("normalizes scheduled update payloads to UTC using the browser offset and clears publishedAt", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
-    mockFindFirst.mockResolvedValue({ ...EXISTING_POST, publishedAt: new Date("2026-04-01T12:00:00.000Z") });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+    mockFindFirst.mockResolvedValue({
+      ...EXISTING_POST,
+      publishedAt: new Date("2026-04-01T12:00:00.000Z"),
+    });
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
@@ -438,19 +479,20 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("hides linked wishlist items when updating a post to published", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     mockFindFirst.mockResolvedValue(EXISTING_POST);
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
     await expect(
-      updateAdminPostAction(
-        "post-1",
-        buildFormData({ status: "published" }),
-      ),
+      updateAdminPostAction("post-1", buildFormData({ status: "published" })),
     ).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(vi.mocked(deactivateLinkedWishlistPlaces)).toHaveBeenCalledWith(["post-1"]);
+    expect(vi.mocked(deactivateLinkedWishlistPlaces)).toHaveBeenCalledWith([
+      "post-1",
+    ]);
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/wishlist");
   });
 
@@ -495,31 +537,43 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("does not call createPostRevision when the post does not exist", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     mockFindFirst.mockResolvedValue(undefined);
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(updateAdminPostAction("ghost-post", buildFormData())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(
+      updateAdminPostAction("ghost-post", buildFormData()),
+    ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(vi.mocked(createPostRevision)).not.toHaveBeenCalled();
   });
 
   it("still redirects (save succeeds) when createPostRevision throws", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     mockFindFirst.mockResolvedValue(EXISTING_POST);
     const cookieStore = makeCookieStore();
     cookiesMock.mockResolvedValue(cookieStore);
     headersMock.mockResolvedValue(makeHeadersStore());
-    vi.mocked(createPostRevision).mockRejectedValue(new Error("DB connection error"));
+    vi.mocked(createPostRevision).mockRejectedValue(
+      new Error("DB connection error"),
+    );
 
     // The save must complete and redirect even though the revision write failed
-    await expect(updateAdminPostAction("post-1", buildFormData())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(
+      updateAdminPostAction("post-1", buildFormData()),
+    ).rejects.toThrow("NEXT_REDIRECT");
 
     // createPostRevision was attempted but failed non-fatally
     expect(vi.mocked(createPostRevision)).toHaveBeenCalledOnce();
-    expect(vi.mocked(redirect)).toHaveBeenCalledWith("/admin?postId=post-1&saved=1");
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith(
+      "/admin?postId=post-1&saved=1",
+    );
     expect(cookieStore.set).toHaveBeenCalledWith(
       "j2-admin-flash",
       "saved",
@@ -529,7 +583,9 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("passes excerpt as null when the existing post has no excerpt", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     mockFindFirst.mockResolvedValue({ ...EXISTING_POST, excerpt: null });
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
@@ -545,14 +601,16 @@ describe("updateAdminPostAction — revision capture", () => {
       label: null,
     });
 
-    await expect(updateAdminPostAction("post-1", buildFormData())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(
+      updateAdminPostAction("post-1", buildFormData()),
+    ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(vi.mocked(createPostRevision)).toHaveBeenCalledWith(
       expect.objectContaining({ excerpt: null }),
     );
   });
 
-  it.each(["{not-json}", "{}"]) (
+  it.each(["{not-json}", "{}"])(
     "aborts before starting the transaction when update gallery entries are invalid: %s",
     async (galleryEntries) => {
       vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
@@ -570,14 +628,16 @@ describe("updateAdminPostAction — revision capture", () => {
     },
   );
 
-  it.each(["{not-json}", "{}"]) (
+  it.each(["{not-json}", "{}"])(
     "aborts before starting the transaction when create gallery entries are invalid: %s",
     async (galleryEntries) => {
       vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
       cookiesMock.mockResolvedValue(makeCookieStore());
       headersMock.mockResolvedValue(makeHeadersStore());
 
-      await expect(createAdminPostAction(buildFormData({ galleryEntries }))).rejects.toThrow("Invalid request");
+      await expect(
+        createAdminPostAction(buildFormData({ galleryEntries })),
+      ).rejects.toThrow("Invalid request");
 
       expect(mockDb.transaction).not.toHaveBeenCalled();
       expect(vi.mocked(createPostRevision)).not.toHaveBeenCalled();
@@ -590,7 +650,9 @@ describe("updateAdminPostAction — revision capture", () => {
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(updateAdminPostAction("   ", buildFormData())).rejects.toThrow("Invalid request");
+    await expect(updateAdminPostAction("   ", buildFormData())).rejects.toThrow(
+      "Invalid request",
+    );
 
     expect(mockFindFirst).not.toHaveBeenCalled();
     expect(mockDb.transaction).not.toHaveBeenCalled();
@@ -603,7 +665,9 @@ describe("updateAdminPostAction — revision capture", () => {
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(createAdminPostAction(buildFormData({ status: "invalid-status" }))).rejects.toThrow("Invalid request");
+    await expect(
+      createAdminPostAction(buildFormData({ status: "invalid-status" })),
+    ).rejects.toThrow("Invalid request");
 
     expect(mockFindFirst).not.toHaveBeenCalled();
     expect(mockDb.transaction).not.toHaveBeenCalled();
@@ -615,7 +679,9 @@ describe("updateAdminPostAction — revision capture", () => {
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(createAdminPostAction(buildFormData({ contentJson: "{not-json}" }))).rejects.toThrow("Invalid post content");
+    await expect(
+      createAdminPostAction(buildFormData({ contentJson: "{not-json}" })),
+    ).rejects.toThrow("Invalid post content");
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(redirect)).not.toHaveBeenCalled();
@@ -626,7 +692,12 @@ describe("updateAdminPostAction — revision capture", () => {
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 
-    await expect(updateAdminPostAction("post-1", buildFormData({ contentJson: "{not-json}" }))).rejects.toThrow("Invalid post content");
+    await expect(
+      updateAdminPostAction(
+        "post-1",
+        buildFormData({ contentJson: "{not-json}" }),
+      ),
+    ).rejects.toThrow("Invalid post content");
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(createPostRevision)).not.toHaveBeenCalled();
@@ -641,7 +712,9 @@ describe("updateAdminPostAction — revision capture", () => {
       throw new Error("Content must be valid Tiptap JSON");
     });
 
-    await expect(createAdminPostAction(buildFormData())).rejects.toThrow("Invalid post content");
+    await expect(createAdminPostAction(buildFormData())).rejects.toThrow(
+      "Invalid post content",
+    );
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(redirect)).not.toHaveBeenCalled();
@@ -655,7 +728,9 @@ describe("updateAdminPostAction — revision capture", () => {
       throw new Error("Content must be valid Tiptap JSON");
     });
 
-    await expect(updateAdminPostAction("post-1", buildFormData())).rejects.toThrow("Invalid post content");
+    await expect(
+      updateAdminPostAction("post-1", buildFormData()),
+    ).rejects.toThrow("Invalid post content");
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(createPostRevision)).not.toHaveBeenCalled();
@@ -670,7 +745,9 @@ describe("updateAdminPostAction — revision capture", () => {
       throw new Error("Renderer exploded");
     });
 
-    await expect(createAdminPostAction(buildFormData())).rejects.toThrow("Failed to save post");
+    await expect(createAdminPostAction(buildFormData())).rejects.toThrow(
+      "Failed to save post",
+    );
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(redirect)).not.toHaveBeenCalled();
@@ -684,7 +761,9 @@ describe("updateAdminPostAction — revision capture", () => {
       throw new Error("Renderer exploded");
     });
 
-    await expect(updateAdminPostAction("post-1", buildFormData())).rejects.toThrow("Failed to save post");
+    await expect(
+      updateAdminPostAction("post-1", buildFormData()),
+    ).rejects.toThrow("Failed to save post");
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(vi.mocked(createPostRevision)).not.toHaveBeenCalled();
@@ -693,7 +772,9 @@ describe("updateAdminPostAction — revision capture", () => {
 
   it("continues saving when geocoding aborts", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(redirect).mockImplementation(() => { throw new Error("NEXT_REDIRECT"); });
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
     cookiesMock.mockResolvedValue(makeCookieStore());
     headersMock.mockResolvedValue(makeHeadersStore());
 

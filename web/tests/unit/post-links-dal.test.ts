@@ -84,14 +84,35 @@ describe("listLinksForPost", () => {
   it("returns mapped rows when the table has data", async () => {
     const now = new Date();
     mockOrderBy.mockResolvedValueOnce([
-      { id: "link-1", postId: "post-abc", label: "iOverlander", url: "https://ioverlander.com/places/1", sortOrder: 0, createdAt: now },
-      { id: "link-2", postId: "post-abc", label: "AllTrails", url: "https://alltrails.com/trail/2", sortOrder: 1, createdAt: now },
+      {
+        id: "link-1",
+        postId: "post-abc",
+        label: "iOverlander",
+        url: "https://ioverlander.com/places/1",
+        sortOrder: 0,
+        createdAt: now,
+      },
+      {
+        id: "link-2",
+        postId: "post-abc",
+        label: "AllTrails",
+        url: "https://alltrails.com/trail/2",
+        sortOrder: 1,
+        createdAt: now,
+      },
     ]);
 
     const result = await listLinksForPost("post-abc");
 
     expect(result).toHaveLength(2);
-    expect(result[0]).toEqual({ id: "link-1", postId: "post-abc", label: "iOverlander", url: "https://ioverlander.com/places/1", sortOrder: 0, createdAt: now });
+    expect(result[0]).toEqual({
+      id: "link-1",
+      postId: "post-abc",
+      label: "iOverlander",
+      url: "https://ioverlander.com/places/1",
+      sortOrder: 0,
+      createdAt: now,
+    });
     expect(result[1].label).toBe("AllTrails");
   });
 
@@ -108,14 +129,25 @@ describe("listLinksForPost", () => {
   });
 
   it("rethrows non-table-missing errors", async () => {
-    mockOrderBy.mockRejectedValueOnce(new Error("SQLITE_CORRUPT: database disk image is malformed"));
-    await expect(listLinksForPost("post-abc")).rejects.toThrow("SQLITE_CORRUPT");
+    mockOrderBy.mockRejectedValueOnce(
+      new Error("SQLITE_CORRUPT: database disk image is malformed"),
+    );
+    await expect(listLinksForPost("post-abc")).rejects.toThrow(
+      "SQLITE_CORRUPT",
+    );
   });
 
   it("coerces string createdAt values to Date objects", async () => {
     const dateString = "2025-01-15T10:30:00.000Z";
     mockOrderBy.mockResolvedValueOnce([
-      { id: "link-1", postId: "post-abc", label: "Example", url: "https://example.com", sortOrder: 0, createdAt: dateString },
+      {
+        id: "link-1",
+        postId: "post-abc",
+        label: "Example",
+        url: "https://example.com",
+        sortOrder: 0,
+        createdAt: dateString,
+      },
     ]);
 
     const result = await listLinksForPost("post-abc");
@@ -131,21 +163,35 @@ describe("replaceLinksForPost", () => {
     txMock.where.mockResolvedValue(undefined);
     txMock.insert.mockReturnValue({ values: txMock.values });
     txMock.values.mockResolvedValue(undefined);
-    dbMock.transaction.mockImplementation(async (fn: (tx: typeof txMock) => Promise<void>) => {
-      await fn(txMock);
-    });
+    dbMock.transaction.mockImplementation(
+      async (fn: (tx: typeof txMock) => Promise<void>) => {
+        await fn(txMock);
+      },
+    );
   });
 
   it("runs a transaction that deletes then inserts links", async () => {
     await replaceLinksForPost("post-abc", [
-      { label: "iOverlander", url: "https://ioverlander.com/places/1", sortOrder: 0 },
-      { label: "AllTrails", url: "https://alltrails.com/trail/2", sortOrder: 1 },
+      {
+        label: "iOverlander",
+        url: "https://ioverlander.com/places/1",
+        sortOrder: 0,
+      },
+      {
+        label: "AllTrails",
+        url: "https://alltrails.com/trail/2",
+        sortOrder: 1,
+      },
     ]);
 
     expect(dbMock.transaction).toHaveBeenCalledOnce();
     expect(txMock.delete).toHaveBeenCalledOnce();
     expect(txMock.insert).toHaveBeenCalledOnce();
-    const insertedValues = txMock.values.mock.calls[0][0] as Array<{ label: string; url: string; sortOrder: number }>;
+    const insertedValues = txMock.values.mock.calls[0][0] as Array<{
+      label: string;
+      url: string;
+      sortOrder: number;
+    }>;
     expect(insertedValues).toHaveLength(2);
     expect(insertedValues[0].label).toBe("iOverlander");
     expect(insertedValues[1].url).toBe("https://alltrails.com/trail/2");
@@ -160,13 +206,23 @@ describe("replaceLinksForPost", () => {
   });
 
   it("falls back gracefully when post_links table does not exist", async () => {
-    dbMock.transaction.mockRejectedValueOnce(new Error("no such table: post_links"));
-    await expect(replaceLinksForPost("post-abc", [{ label: "X", url: "https://x.com", sortOrder: 0 }])).resolves.toBeUndefined();
+    dbMock.transaction.mockRejectedValueOnce(
+      new Error("no such table: post_links"),
+    );
+    await expect(
+      replaceLinksForPost("post-abc", [
+        { label: "X", url: "https://x.com", sortOrder: 0 },
+      ]),
+    ).resolves.toBeUndefined();
   });
 
   it("rethrows non-table-missing errors from the transaction", async () => {
-    dbMock.transaction.mockRejectedValueOnce(new Error("UNIQUE constraint failed"));
-    await expect(replaceLinksForPost("post-abc", [])).rejects.toThrow("UNIQUE constraint failed");
+    dbMock.transaction.mockRejectedValueOnce(
+      new Error("UNIQUE constraint failed"),
+    );
+    await expect(replaceLinksForPost("post-abc", [])).rejects.toThrow(
+      "UNIQUE constraint failed",
+    );
   });
 
   it("assigns fallback sortOrder from array index when sortOrder is not a number", async () => {
@@ -175,7 +231,9 @@ describe("replaceLinksForPost", () => {
       { label: "B", url: "https://b.com", sortOrder: 1 },
     ]);
 
-    const insertedValues = txMock.values.mock.calls[0][0] as Array<{ sortOrder: number }>;
+    const insertedValues = txMock.values.mock.calls[0][0] as Array<{
+      sortOrder: number;
+    }>;
     expect(insertedValues[0].sortOrder).toBe(0);
     expect(insertedValues[1].sortOrder).toBe(1);
   });

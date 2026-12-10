@@ -1,46 +1,108 @@
-# MODERNIZATION_TODO — jsquared_blog (feat/phase1-modernization)
+# MODERNIZATION_TODO
 
-> Created 2026-09-03. Prioritized remaining work after the E2E `webServer` port-flag fix (`e29a13a`).
-> Branch contract: work here, PR to `main` only when gates are green.
+> Continuation checklist for the next session.
+> Last updated: 2026-12-10.
+> Deploy target: local origin on templetonbak (`docs/runbooks/local-origin.md`,
+> `deploy/blog/`). Vercel is suspended; do not re-enable it.
 
-## P0 — E2E quarantine vs dummy DB env (done 2026-09-03, needs CI proof)
+## Current state
 
-- CI (`ci.yml`) injects dummy services (`TURSO_DATABASE_URL=https://test-db.turso.io`,
-  `SUPABASE_URL=https://test.supabase.co`, …) for **all** jobs, so DB-backed Playwright
-  specs fail against unreachable hosts instead of skipping. Reported wall-clock signal:
-  21/48 E2E failing with dummy URLs (**NOT VERIFIED** here — no Playwright browsers on
-  this host; treat as reported, re-prove in CI).
-- Fix applied: `web/tests/e2e/helpers/db-env-guard.ts` + `skipIfDummyDbEnv()` wired into
-  all 17 specs at file scope. Dummy/placeholder/missing Turso/Supabase URLs → whole file
-  skips with a clear reason; real-cred runs unaffected. `file:` Turso URLs count as real
-  (local SQLite). Verified: `tsc --noEmit` + `eslint` (see gate log); E2E itself NOT
-  VERIFIED locally — confirm in CI (`test:e2e` job should report skipped, not failed).
-- Follow-up: if CI `e2e` still red, either provision real preview creds as repo secrets
-  (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SUPABASE_URL`, …) or mark `e2e` non-required
-  until then. Do NOT weaken unit gates (`lint`/`typecheck`/`test`/`build` stay required).
+- Repository is Prettier-clean: `pnpm run format:check` passes at the root.
+  Generated artifacts are excluded in `.prettierignore` (`pnpm-lock.yaml`,
+  `web/drizzle/meta/`, `web/public/maplibre-worker.js`).
+- `main` contains the audit port plus a formatting pass. Gates at that point:
+  `tsc --noEmit` clean, ESLint 0 errors (2 pre-existing warnings in
+  `web/src/components/blog/cdn-image.tsx` and `web/worker-entry.ts`),
+  Vitest 189 files / 1596 tests passing, `build:node` successful.
+- Production runs the standalone release under `/srv/blog/current`; check the
+  live commit with `sudo cat /srv/blog/current/RELEASE.json`.
 
-## P1 — Worktree cleanup (done 2026-09-03)
+## Done recently (do not redo)
 
-- Removed stale `.worktrees/t_67551002` (`wt/dry-run-vercel-59-20260829`, commit `61de0fb`)
-  via `git worktree remove --force` after backing up `git worktree list` output.
-- Verify: `git worktree list` shows only the main checkout. Do not re-create dry-run
-  worktrees inside the repo without removing them same-turn.
+- CSP `style-src` nonce interpolation + a non-tautological middleware test.
+- Critical dependency advisories cleared (`next`, `@sentry/nextjs`, `zod`,
+  Tiptap, `ws` override). Re-check before bumping again.
+- Sentry no longer attaches local variable values (`includeLocalVariables`).
+- Service worker no longer caches `/preview`, `/account`, `/bookmarks`, or
+  `no-store`/`private` responses.
+- `revalidateTag("posts", "max")` on publish/unpublish/cron/restore/bulk delete;
+  category and tag feeds are tagged too.
+- Media assets referenced by post revisions are no longer deleted on save.
+- Comment delete tombstones when replies exist; like/bookmark inserts use
+  `onConflictDoNothing`.
+- Wishlist DB errors surface instead of rendering an empty list / 404.
+- Author like count is a real query; series previews no longer show "Part 0".
+- Map page sends only map fields across the RSC boundary; `CdnImage` falls back
+  to `<img>` for hosts Next cannot optimize.
+- IP rate gate before Supabase auth lookups; early 413 on oversized uploads.
+- pnpm overrides live only in `pnpm-workspace.yaml`; dead root `pnpm` field
+  removed. `pnpm install --frozen-lockfile` works.
+- Playwright output ignored, test artifact untracked, `prettier`/`lint-staged`
+  declared in `web`, `.gitattributes` added, `forceConsistentCasingInFileNames`
+  enabled.
 
-## P1 — eslint-disable inventory (documented 2026-09-03, do NOT mass-remove)
+## Next backlog (prioritized)
 
-- Count: 20 `eslint-disable` comments under `web/src` + `web/tests` (2026-09-03).
-- Policy: leave in place; each must keep its justification. Remove one only when the
-  underlying cause is fixed in the same change, with gate proof.
+### P0 - correctness / security
 
-## P2 — Format scripts (done 2026-09-03)
+- [ ] **Slug canonicalization.** `toPostSlug()` slugifies (`NFKD`, strips
+      accents/punctuation) but the DAL fallback only lowercases and replaces
+      spaces/underscores (`web/src/server/dal/posts.ts`, "Normalized fallback").
+      Legacy dirty slugs can 404. Fix needs a canonical slug column or an
+      explicit bounded JS-side match, not a wider SQL guess.
+- [ ] **Admin session lifetime / role re-check.** WorkOS cookie max age is
+      14 days (`WORKOS_COOKIE_MAX_AGE=1209600`); confirm whether a removed admin
+      keeps access that long and whether `/admin` re-checks the allowlist per
+      request.
+- [ ] **Remaining audit highs.** `pnpm audit --prod` still reports transitive
+      highs (undici, tar, vite, brace-expansion, ...). Triage and bump where
+      safe; record what cannot move and why.
+- [ ] **Pin CI actions by SHA** in the Forgejo workflow template
+      (`.forgejo/workflows`), if not already done.
 
-- Added `format` / `format:check` (`prettier --write .` / `prettier --check .`) to root and
-  `web` `package.json`; added root + `web` `.prettierignore` (`.next/`, `test-results/`,
-  `playwright-report/`, `coverage/`, `.worktrees/`, `playwright/.auth/`).
-- Run `pnpm run format` from root before pushing style-heavy changes.
+### P1 - performance / Lighthouse
 
-## Deferred / watch
+- [ ] **Remove `force-dynamic` from public routes** (26 files) and the root
+      layout's `headers()` nonce read (`web/src/app/layout.tsx`). This is the
+      biggest TTFB/LCP win but needs Suspense boundaries / PPR so the nonce and
+      admin-session reads do not force every page dynamic. Plan before editing.
+- [ ] **Slim root providers** (`web/src/components/providers/app-providers.tsx`):
+      auth/session, theme, Sentry replay and legacy Supabase client currently
+      ship to anonymous readers.
+- [ ] **Server-render the initial feed cards**; keep only load-more as a client
+      island (`home-feed.tsx`, `filtered-feed.tsx`).
+- [ ] **Granular `<Suspense>` on the post page** for related posts, comments and
+      map so the hero/prose stream first.
+- [ ] **Prose inline images**: route through `cdnImageUrl` and emit
+      width/height (or an aspect-ratio wrapper) in `web/src/lib/content.ts`.
+- [ ] **Split `globals.css`** (1516 lines) into route-level imports (map,
+      lightbox, print).
+- [ ] Re-verify Turbopack dev/build once the above land.
 
-- `docs/ROADMAP.md` + `docs/branches/` remain the feature-tracking source of truth;
-  update them when P0–P2 items are CI-proven.
-- E2E with real creds still needs a full green run before `e2e` becomes a required check.
+### P2 - tooling / hygiene
+
+- [ ] Add `pnpm run format:check` to CI now that it passes.
+- [ ] Align `@types/node` with the runtime (and `web/package.json` `engines`).
+- [ ] Re-check the `eslint-disable` inventory; remove only with gate proof.
+- [ ] Delete superseded remote branches (majors are reviewed manually).
+
+## Verification before shipping
+
+```bash
+cd web
+pnpm exec tsc --noEmit
+pnpm run lint
+pnpm run test
+cd ..
+pnpm run format:check
+```
+
+Deploy only from a committed/tagged ref with a clean worktree:
+
+```bash
+git tag prod-live-$(date -u +%Y%m%dT%H%M%S)
+sudo deploy/blog/verify-host.sh
+git switch --detach <tag>
+sudo deploy/blog/deploy.sh <tag>
+curl -fsS http://127.0.0.1:3010/api/health
+```

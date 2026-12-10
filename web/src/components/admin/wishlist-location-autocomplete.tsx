@@ -16,7 +16,9 @@ interface WishlistLocationAutocompleteProps {
   defaultLocationName?: string;
 }
 
-export function WishlistLocationAutocomplete({ defaultLocationName = "" }: WishlistLocationAutocompleteProps) {
+export function WishlistLocationAutocomplete({
+  defaultLocationName = "",
+}: WishlistLocationAutocompleteProps) {
   const [value, setValue] = useState(defaultLocationName);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -30,7 +32,9 @@ export function WishlistLocationAutocomplete({ defaultLocationName = "" }: Wishl
     setError(null);
 
     try {
-      const res = await fetch(`/api/admin/location-autocomplete?q=${encodeURIComponent(query)}`);
+      const res = await fetch(
+        `/api/admin/location-autocomplete?q=${encodeURIComponent(query)}`,
+      );
 
       if (!res.ok) {
         setError("Failed to load suggestions. Please try again.");
@@ -80,7 +84,10 @@ export function WishlistLocationAutocomplete({ defaultLocationName = "" }: Wishl
   // Close on outside click
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+      if (
+        wrapperRef.current &&
+        !wrapperRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     }
@@ -92,7 +99,9 @@ export function WishlistLocationAutocomplete({ defaultLocationName = "" }: Wishl
   return (
     <div ref={wrapperRef} className="relative">
       <label className="block text-sm text-[var(--text-secondary)]">
-        <span className="mb-1 block font-medium text-[var(--text-primary)]">Location label</span>
+        <span className="mb-1 block font-medium text-[var(--text-primary)]">
+          Location label
+        </span>
         <input
           className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
           name="locationName"
@@ -102,12 +111,17 @@ export function WishlistLocationAutocomplete({ defaultLocationName = "" }: Wishl
           value={value}
         />
         {loading && (
-          <span className="mt-1 block text-xs text-[var(--text-secondary)]">Loading…</span>
+          <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+            Loading…
+          </span>
         )}
       </label>
 
       {error && (
-        <p className="mt-1 text-xs text-red-400" data-testid="autocomplete-error">
+        <p
+          className="mt-1 text-xs text-red-400"
+          data-testid="autocomplete-error"
+        >
           {error}
         </p>
       )}

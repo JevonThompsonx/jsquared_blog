@@ -36,7 +36,10 @@ describe("adminCategoryCreateFormSchema", () => {
   });
 
   it("rejects a slug that cannot be slugified to a valid kebab-case string", () => {
-    const result = adminCategoryCreateFormSchema.safeParse({ name: "Roads", slug: "!!!" });
+    const result = adminCategoryCreateFormSchema.safeParse({
+      name: "Roads",
+      slug: "!!!",
+    });
     expect(result.success).toBe(false);
   });
 
@@ -67,7 +70,10 @@ describe("adminCategoryUpdateFormSchema", () => {
   });
 
   it("rejects an empty id", () => {
-    const result = adminCategoryUpdateFormSchema.safeParse({ id: "  ", name: "Roads" });
+    const result = adminCategoryUpdateFormSchema.safeParse({
+      id: "  ",
+      name: "Roads",
+    });
     expect(result.success).toBe(false);
   });
 });

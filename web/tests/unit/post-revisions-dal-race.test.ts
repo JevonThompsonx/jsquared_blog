@@ -61,11 +61,19 @@ vi.mock("drizzle-orm", () => ({
   count: vi.fn(() => ({ kind: "count" })),
   desc: vi.fn((col: unknown) => ({ kind: "desc", col })),
   eq: vi.fn((col: unknown, val: unknown) => ({ kind: "eq", col, val })),
-  inArray: vi.fn((col: unknown, vals: unknown) => ({ kind: "inArray", col, vals })),
+  inArray: vi.fn((col: unknown, vals: unknown) => ({
+    kind: "inArray",
+    col,
+    vals,
+  })),
   max: vi.fn((col: unknown) => ({ kind: "max", col })),
   or: vi.fn((...args: unknown[]) => ({ kind: "or", args })),
   sql: Object.assign(
-    vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({ kind: "sql", strings, values })),
+    vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({
+      kind: "sql",
+      strings,
+      values,
+    })),
     { raw: vi.fn((s: string) => ({ kind: "sql-raw", value: s })) },
   ),
 }));
@@ -95,7 +103,10 @@ vi.mock("@/drizzle/schema", () => ({
   },
 }));
 
-import { createPostRevision, restorePostRevisionAtomically } from "@/server/dal/post-revisions";
+import {
+  createPostRevision,
+  restorePostRevisionAtomically,
+} from "@/server/dal/post-revisions";
 
 function makeInsertChain(returning: { revisionNum: number }) {
   const chain = {
@@ -149,16 +160,24 @@ describe("createPostRevision", () => {
     // The subquery for next revision_num must be a SQL template, not a plain
     // number. The subquery computes MAX+1 atomically with the INSERT.
     expect(sqlSpy).toHaveBeenCalled();
-    const sqlCalls = sqlSpy.mock.calls as Array<[TemplateStringsArray, ...unknown[]]>;
+    const sqlCalls = sqlSpy.mock.calls as Array<
+      [TemplateStringsArray, ...unknown[]]
+    >;
     // At least one sql call must be a subquery computing MAX+1.
     // The template is split by the interpolations, so we check the
     // full template text and verify the pattern is present.
-    const hasSubquery = sqlCalls.some((call: [TemplateStringsArray, ...unknown[]]) => {
-      const strings = call[0];
-      if (!strings) return false;
-      const fullTemplate = strings.join("");
-      return fullTemplate.includes("MAX") && fullTemplate.includes("COALESCE") && fullTemplate.includes("+ 1");
-    });
+    const hasSubquery = sqlCalls.some(
+      (call: [TemplateStringsArray, ...unknown[]]) => {
+        const strings = call[0];
+        if (!strings) return false;
+        const fullTemplate = strings.join("");
+        return (
+          fullTemplate.includes("MAX") &&
+          fullTemplate.includes("COALESCE") &&
+          fullTemplate.includes("+ 1")
+        );
+      },
+    );
     expect(hasSubquery).toBe(true);
   });
 
@@ -217,8 +236,8 @@ describe("restorePostRevisionAtomically (C20: race fix)", () => {
     // Transaction runs the callback with our shared mock tx so that
     // `tx.select` / `tx.insert` / `tx.update` all hit the same mocks
     // we set up per-test.
-    mockTransaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) =>
-      cb(mockTx),
+    mockTransaction.mockImplementation(
+      async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx),
     );
   });
 
@@ -261,22 +280,24 @@ describe("restorePostRevisionAtomically (C20: race fix)", () => {
   };
 
   it("uses a single atomic INSERT for the new revision (no separate max read)", async () => {
-    mockSelect.mockReturnValue(makeSnapshotSelectChain({
-      title: "Current title",
-      slug: "current-slug",
-      contentJson: "{}",
-      excerpt: null,
-      layoutType: "standard",
-      categoryId: null,
-      featuredImageId: null,
-      locationName: null,
-      locationLat: null,
-      locationLng: null,
-      locationZoom: null,
-      songTitle: null,
-      songArtist: null,
-      songUrl: null,
-    }));
+    mockSelect.mockReturnValue(
+      makeSnapshotSelectChain({
+        title: "Current title",
+        slug: "current-slug",
+        contentJson: "{}",
+        excerpt: null,
+        layoutType: "standard",
+        categoryId: null,
+        featuredImageId: null,
+        locationName: null,
+        locationLat: null,
+        locationLng: null,
+        locationZoom: null,
+        songTitle: null,
+        songArtist: null,
+        songUrl: null,
+      }),
+    );
     mockInsert.mockReturnValue(makeRestoreInsertChain({ revisionNum: 3 }));
     mockUpdate.mockReturnValue(makeUpdateChain());
 
@@ -294,22 +315,24 @@ describe("restorePostRevisionAtomically (C20: race fix)", () => {
   });
 
   it("computes the new revision_num via a SQL subquery in the INSERT (atomic at SQL level)", async () => {
-    mockSelect.mockReturnValue(makeSnapshotSelectChain({
-      title: "Current title",
-      slug: "current-slug",
-      contentJson: "{}",
-      excerpt: null,
-      layoutType: "standard",
-      categoryId: null,
-      featuredImageId: null,
-      locationName: null,
-      locationLat: null,
-      locationLng: null,
-      locationZoom: null,
-      songTitle: null,
-      songArtist: null,
-      songUrl: null,
-    }));
+    mockSelect.mockReturnValue(
+      makeSnapshotSelectChain({
+        title: "Current title",
+        slug: "current-slug",
+        contentJson: "{}",
+        excerpt: null,
+        layoutType: "standard",
+        categoryId: null,
+        featuredImageId: null,
+        locationName: null,
+        locationLat: null,
+        locationLng: null,
+        locationZoom: null,
+        songTitle: null,
+        songArtist: null,
+        songUrl: null,
+      }),
+    );
     const valuesMock = vi.fn().mockReturnValue({
       returning: vi.fn().mockResolvedValue([{ revisionNum: 7 }]),
     });
@@ -323,13 +346,21 @@ describe("restorePostRevisionAtomically (C20: race fix)", () => {
 
     expect(sqlSpy).toHaveBeenCalled();
     // At least one sql call must be a subquery computing MAX+1.
-    const sqlCalls = sqlSpy.mock.calls as Array<[TemplateStringsArray, ...unknown[]]>;
-    const hasSubquery = sqlCalls.some((call: [TemplateStringsArray, ...unknown[]]) => {
-      const strings = call[0];
-      if (!strings) return false;
-      const fullTemplate = strings.join("");
-      return fullTemplate.includes("MAX") && fullTemplate.includes("COALESCE") && fullTemplate.includes("+ 1");
-    });
+    const sqlCalls = sqlSpy.mock.calls as Array<
+      [TemplateStringsArray, ...unknown[]]
+    >;
+    const hasSubquery = sqlCalls.some(
+      (call: [TemplateStringsArray, ...unknown[]]) => {
+        const strings = call[0];
+        if (!strings) return false;
+        const fullTemplate = strings.join("");
+        return (
+          fullTemplate.includes("MAX") &&
+          fullTemplate.includes("COALESCE") &&
+          fullTemplate.includes("+ 1")
+        );
+      },
+    );
     expect(hasSubquery).toBe(true);
   });
 

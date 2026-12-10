@@ -55,7 +55,9 @@ const globalsCss = readFileSync(
 
 describe("globals.css dark-mode filter for .world-map-canvas", () => {
   it("contains a dark-mode selector targeting .world-map-canvas (not .world-map-container)", () => {
-    expect(globalsCss).toMatch(/\[data-theme-mode="dark"\][^}]*\.world-map-canvas/);
+    expect(globalsCss).toMatch(
+      /\[data-theme-mode="dark"\][^}]*\.world-map-canvas/,
+    );
   });
 
   it("applies an invert or brightness/contrast filter in dark mode", () => {

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { PublicWishlistPlace } from "@/server/queries/wishlist";
 import { groupWishlistByLocation } from "@/lib/wishlist/grouping";
 
-function makePlace(overrides: Partial<PublicWishlistPlace> & { id: string; name: string; locationName: string }): PublicWishlistPlace {
+function makePlace(
+  overrides: Partial<PublicWishlistPlace> & {
+    id: string;
+    name: string;
+    locationName: string;
+  },
+): PublicWishlistPlace {
   return {
     itemType: "single" as const,
     detailLevel: "full_page" as const,
@@ -44,9 +50,17 @@ describe("groupWishlistByLocation", () => {
 
   it("produces one group per distinct locationName", () => {
     const places = [
-      makePlace({ id: "p1", name: "Olympic NP", locationName: "Port Angeles, WA" }),
+      makePlace({
+        id: "p1",
+        name: "Olympic NP",
+        locationName: "Port Angeles, WA",
+      }),
       makePlace({ id: "p2", name: "Banff NP", locationName: "Banff, AB" }),
-      makePlace({ id: "p3", name: "Glacier NP", locationName: "West Glacier, MT" }),
+      makePlace({
+        id: "p3",
+        name: "Glacier NP",
+        locationName: "West Glacier, MT",
+      }),
     ];
 
     const groups = groupWishlistByLocation(places);
@@ -61,9 +75,24 @@ describe("groupWishlistByLocation", () => {
 
   it("preserves the original place order within each group", () => {
     const places = [
-      makePlace({ id: "p1", name: "First", locationName: "Seattle, WA", sortOrder: 0 }),
-      makePlace({ id: "p2", name: "Second", locationName: "Seattle, WA", sortOrder: 1 }),
-      makePlace({ id: "p3", name: "Third", locationName: "Seattle, WA", sortOrder: 2 }),
+      makePlace({
+        id: "p1",
+        name: "First",
+        locationName: "Seattle, WA",
+        sortOrder: 0,
+      }),
+      makePlace({
+        id: "p2",
+        name: "Second",
+        locationName: "Seattle, WA",
+        sortOrder: 1,
+      }),
+      makePlace({
+        id: "p3",
+        name: "Third",
+        locationName: "Seattle, WA",
+        sortOrder: 2,
+      }),
     ];
 
     const [group] = groupWishlistByLocation(places);

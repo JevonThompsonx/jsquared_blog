@@ -17,7 +17,8 @@ export async function upsertSeasonAction(formData: FormData): Promise<void> {
   }
 
   const seasonKey = (formData.get("seasonKey") as string | null)?.trim() ?? "";
-  const displayName = (formData.get("displayName") as string | null)?.trim() ?? "";
+  const displayName =
+    (formData.get("displayName") as string | null)?.trim() ?? "";
 
   if (!seasonKey || !displayName || displayName.length > 100) {
     return;

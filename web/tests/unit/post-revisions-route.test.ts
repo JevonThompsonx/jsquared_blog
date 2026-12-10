@@ -2,9 +2,18 @@ import { NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/rate-limit", () => ({
-  checkRateLimit: vi.fn(() => Promise.resolve({ allowed: true, limit: 120, remaining: 119, resetAt: Date.now() + 60_000 })),
+  checkRateLimit: vi.fn(() =>
+    Promise.resolve({
+      allowed: true,
+      limit: 120,
+      remaining: 119,
+      resetAt: Date.now() + 60_000,
+    }),
+  ),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -20,7 +29,11 @@ vi.mock("@/server/dal/post-revisions", () => ({
 import { GET } from "@/app/api/admin/posts/[postId]/revisions/route";
 import { requireAdminSession } from "@/lib/auth/session";
 import { checkRateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { countPostRevisions, listPostRevisions, postExistsById } from "@/server/dal/post-revisions";
+import {
+  countPostRevisions,
+  listPostRevisions,
+  postExistsById,
+} from "@/server/dal/post-revisions";
 
 const MOCK_ADMIN_SESSION = {
   user: { id: "admin-1", email: "admin@example.com", name: "Admin" },
@@ -60,9 +73,12 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
   it("returns 401 when not authenticated", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(null);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/revisions"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/revisions"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
@@ -71,9 +87,12 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
   it("returns 400 for invalid post id", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts//revisions"), {
-      params: Promise.resolve({ postId: "" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts//revisions"),
+      {
+        params: Promise.resolve({ postId: "" }),
+      },
+    );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid post id" });
@@ -82,9 +101,12 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
   it("returns 400 for a whitespace-only post id", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/%20%20%20/revisions"), {
-      params: Promise.resolve({ postId: "   " }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/%20%20%20/revisions"),
+      {
+        params: Promise.resolve({ postId: "   " }),
+      },
+    );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid post id" });
@@ -92,13 +114,24 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
 
   it("returns the throttled response when rate limited", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
-    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, limit: 120, remaining: 0, resetAt: Date.now() + 60_000 });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: false,
+      limit: 120,
+      remaining: 0,
+      resetAt: Date.now() + 60_000,
+    });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/revisions"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/revisions"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response).toBe(throttled);
     expect(vi.mocked(postExistsById)).not.toHaveBeenCalled();
@@ -108,9 +141,12 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
     vi.mocked(postExistsById).mockResolvedValue(false);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/missing-post/revisions"), {
-      params: Promise.resolve({ postId: "missing-post" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/missing-post/revisions"),
+      {
+        params: Promise.resolve({ postId: "missing-post" }),
+      },
+    );
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Post not found" });
@@ -120,12 +156,17 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
     vi.mocked(postExistsById).mockRejectedValue(new Error("database offline"));
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/revisions"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/revisions"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to load revisions" });
+    expect(await response.json()).toEqual({
+      error: "Failed to load revisions",
+    });
   });
 
   it("returns 500 when revision listing fails unexpectedly", async () => {
@@ -134,12 +175,17 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(listPostRevisions).mockRejectedValue(new Error("query failed"));
     vi.mocked(countPostRevisions).mockResolvedValue(2);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/revisions"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/revisions"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to load revisions" });
+    expect(await response.json()).toEqual({
+      error: "Failed to load revisions",
+    });
   });
 
   it("returns paginated revisions for a valid post", async () => {
@@ -148,9 +194,12 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(listPostRevisions).mockResolvedValue(MOCK_REVISIONS);
     vi.mocked(countPostRevisions).mockResolvedValue(2);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/revisions"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/revisions"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -199,7 +248,9 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(countPostRevisions).mockResolvedValue(45);
 
     const response = await GET(
-      new Request("http://localhost/api/admin/posts/post-1/revisions?page=3&pageSize=10"),
+      new Request(
+        "http://localhost/api/admin/posts/post-1/revisions?page=3&pageSize=10",
+      ),
       { params: Promise.resolve({ postId: "post-1" }) },
     );
 
@@ -217,12 +268,16 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(postExistsById).mockResolvedValue(true);
 
     const response = await GET(
-      new Request("http://localhost/api/admin/posts/post-1/revisions?pageSize=999"),
+      new Request(
+        "http://localhost/api/admin/posts/post-1/revisions?pageSize=999",
+      ),
       { params: Promise.resolve({ postId: "post-1" }) },
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid pagination params" });
+    expect(await response.json()).toEqual({
+      error: "Invalid pagination params",
+    });
   });
 
   it("does not include contentJson in the response (bandwidth reduction)", async () => {
@@ -231,9 +286,12 @@ describe("GET /api/admin/posts/[postId]/revisions", () => {
     vi.mocked(listPostRevisions).mockResolvedValue([MOCK_REVISIONS[0]]);
     vi.mocked(countPostRevisions).mockResolvedValue(1);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/revisions"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/revisions"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(200);
     const body = await response.json();

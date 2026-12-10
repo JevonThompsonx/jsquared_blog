@@ -10,22 +10,22 @@ Operations guide: [`CLOUDFLARE-HOSTING.md`](./CLOUDFLARE-HOSTING.md).
 
 ## What moved
 
-| App | Before | After | Verified |
-|---|---|---|---|
-| jsquared_blog | Vercel + Vercel-managed Turso (`database-beige`) | Worker `jsquared-blog`, apex + www, DB `jsquared-blog` in Turso group `webdevjev` | yes |
-| WebDevBlog | Vercel + `database-yellow` | Worker `webdevblog`, DB `webdevblog` | yes |
-| farmers-market | Vercel + `database-sky` | code prepared, **not deployed** (missing Vercel-only credentials) | build only |
+| App            | Before                                           | After                                                                             | Verified   |
+| -------------- | ------------------------------------------------ | --------------------------------------------------------------------------------- | ---------- |
+| jsquared_blog  | Vercel + Vercel-managed Turso (`database-beige`) | Worker `jsquared-blog`, apex + www, DB `jsquared-blog` in Turso group `webdevjev` | yes        |
+| WebDevBlog     | Vercel + `database-yellow`                       | Worker `webdevblog`, DB `webdevblog`                                              | yes        |
+| farmers-market | Vercel + `database-sky`                          | code prepared, **not deployed** (missing Vercel-only credentials)                 | build only |
 
 Database copies were made with a schema-and-data copy (tables created in
 foreign-key order, rows inserted in batches, indexes/triggers after) and
 verified by comparing per-table row counts. FTS5 shadow tables are skipped and
 rebuilt by their virtual table.
 
-| Database | Rows copied | Row-count check |
-|---|---|---|
-| jsquared-blog | 151 across 13 tables | PASS |
-| farmers-market | 624 across 7 tables | PASS |
-| webdevblog | 9 across 2 tables | PASS |
+| Database       | Rows copied          | Row-count check |
+| -------------- | -------------------- | --------------- |
+| jsquared-blog  | 151 across 13 tables | PASS            |
+| farmers-market | 624 across 7 tables  | PASS            |
+| webdevblog     | 9 across 2 tables    | PASS            |
 
 The original Vercel-managed databases were **read only** in this migration and
 were not modified or deleted.
@@ -111,19 +111,19 @@ returns an empty project list even with a team key (projects 404 by ID). So
 these apps were already offline — the migration is restoring service, not just
 changing hosts.
 
-| Project | Kind | Vercel URL | Status |
-|---|---|---|---|
-| jsquared_blog | Next.js + Turso | jsquaredadventures.com | **migrated**, live |
-| WebDevBlogsite | Next.js + Turso | web-dev-blogsite.vercel.app | **migrated**, live |
-| TODO.tsx | Next.js + Turso | todo-tsx-eight.vercel.app | **migrated**, live |
-| Carolina | static HTML | carolina-two.vercel.app | **migrated**, live |
-| React-Tic-Tac-Toe | Vite | react-tic-tac-toe-gamma-six.vercel.app | **migrated**, live |
-| LinkTree-Clone | Vite | link-tree-clone-mu.vercel.app | **migrated**, live |
-| unit_converter_PWA | Vite PWA | unit-converter-pwa.vercel.app | **migrated**, live |
-| Business_standard_template.ts | Vite | business-standard-template-ts.vercel.app | **migrated**, live |
-| unit_converter (frontend) | Vite | unit-converter-frontend.vercel.app | **frontend migrated** |
-| farmers-market | Next.js + Turso | first-mongoose-express-app.vercel.app | prepared, **blocked on 3 credentials** |
-| WebDevBlogArchive | Express + Docker | web-dev-blog-archive.vercel.app | **not migrated** (needs a container) |
+| Project                       | Kind             | Vercel URL                               | Status                                 |
+| ----------------------------- | ---------------- | ---------------------------------------- | -------------------------------------- |
+| jsquared_blog                 | Next.js + Turso  | jsquaredadventures.com                   | **migrated**, live                     |
+| WebDevBlogsite                | Next.js + Turso  | web-dev-blogsite.vercel.app              | **migrated**, live                     |
+| TODO.tsx                      | Next.js + Turso  | todo-tsx-eight.vercel.app                | **migrated**, live                     |
+| Carolina                      | static HTML      | carolina-two.vercel.app                  | **migrated**, live                     |
+| React-Tic-Tac-Toe             | Vite             | react-tic-tac-toe-gamma-six.vercel.app   | **migrated**, live                     |
+| LinkTree-Clone                | Vite             | link-tree-clone-mu.vercel.app            | **migrated**, live                     |
+| unit_converter_PWA            | Vite PWA         | unit-converter-pwa.vercel.app            | **migrated**, live                     |
+| Business_standard_template.ts | Vite             | business-standard-template-ts.vercel.app | **migrated**, live                     |
+| unit_converter (frontend)     | Vite             | unit-converter-frontend.vercel.app       | **frontend migrated**                  |
+| farmers-market                | Next.js + Turso  | first-mongoose-express-app.vercel.app    | prepared, **blocked on 3 credentials** |
+| WebDevBlogArchive             | Express + Docker | web-dev-blog-archive.vercel.app          | **not migrated** (needs a container)   |
 
 New Cloudflare URLs (all `*.servicesorsubscriptions-natural894.workers.dev`):
 `carolina`, `react-tic-tac-toe`, `linktree-clone`, `unit-converter-pwa`,

@@ -10,7 +10,9 @@ type VercelConfig = {
 };
 
 function readVercelConfig(relativePath: string): VercelConfig {
-  return JSON.parse(readFileSync(new URL(relativePath, import.meta.url), "utf8")) as VercelConfig;
+  return JSON.parse(
+    readFileSync(new URL(relativePath, import.meta.url), "utf8"),
+  ) as VercelConfig;
 }
 
 describe("vercel cron config parity", () => {

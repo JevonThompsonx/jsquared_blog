@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -61,7 +63,10 @@ describe("POST /api/admin/posts/bulk-status", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
     const response = await POST(
@@ -95,7 +100,9 @@ describe("POST /api/admin/posts/bulk-status", () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid bulk update request" });
+    expect(await response.json()).toEqual({
+      error: "Invalid bulk update request",
+    });
   });
 
   it("rejects whitespace-only bulk post ids with a safe validation error", async () => {
@@ -116,7 +123,9 @@ describe("POST /api/admin/posts/bulk-status", () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid bulk update request" });
+    expect(await response.json()).toEqual({
+      error: "Invalid bulk update request",
+    });
     expect(vi.mocked(publishPosts)).not.toHaveBeenCalled();
     expect(vi.mocked(unpublishPosts)).not.toHaveBeenCalled();
   });
@@ -144,7 +153,10 @@ describe("POST /api/admin/posts/bulk-status", () => {
       new Request("http://localhost/api/admin/posts/bulk-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postIds: ["post-1", "post-2"], status: "published" }),
+        body: JSON.stringify({
+          postIds: ["post-1", "post-2"],
+          status: "published",
+        }),
       }),
     );
 
@@ -186,7 +198,10 @@ describe("POST /api/admin/posts/bulk-status", () => {
       new Request("http://localhost/api/admin/posts/bulk-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postIds: ["  post-1  ", "post-2"], status: "published" }),
+        body: JSON.stringify({
+          postIds: ["  post-1  ", "post-2"],
+          status: "published",
+        }),
       }),
     );
 

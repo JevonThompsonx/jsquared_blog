@@ -8,7 +8,11 @@ type Suggestion = {
   type: string;
 };
 
-export function LocationAutocomplete({ defaultValue }: { defaultValue?: string }) {
+export function LocationAutocomplete({
+  defaultValue,
+}: {
+  defaultValue?: string;
+}) {
   const [value, setValue] = useState(defaultValue ?? "");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -19,7 +23,11 @@ export function LocationAutocomplete({ defaultValue }: { defaultValue?: string }
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (containerRef.current && e.target instanceof Node && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        e.target instanceof Node &&
+        !containerRef.current.contains(e.target)
+      ) {
         setOpen(false);
       }
     }
@@ -50,13 +58,17 @@ export function LocationAutocomplete({ defaultValue }: { defaultValue?: string }
         if (res.ok) {
           const data: unknown = await res.json();
           if (Array.isArray(data)) {
-            const suggestions = data.filter((value): value is Suggestion => (
-              value !== null &&
-              typeof value === "object" &&
-              "place_id" in value && typeof value.place_id === "number" &&
-              "display_name" in value && typeof value.display_name === "string" &&
-              "type" in value && typeof value.type === "string"
-            ));
+            const suggestions = data.filter(
+              (value): value is Suggestion =>
+                value !== null &&
+                typeof value === "object" &&
+                "place_id" in value &&
+                typeof value.place_id === "number" &&
+                "display_name" in value &&
+                typeof value.display_name === "string" &&
+                "type" in value &&
+                typeof value.type === "string",
+            );
 
             setSuggestions(suggestions);
             setOpen(suggestions.length > 0);
@@ -65,12 +77,16 @@ export function LocationAutocomplete({ defaultValue }: { defaultValue?: string }
         } else {
           setSuggestions([]);
           setOpen(false);
-          setLookupError("Suggestions unavailable right now. You can still type a location manually.");
+          setLookupError(
+            "Suggestions unavailable right now. You can still type a location manually.",
+          );
         }
       } catch {
         setSuggestions([]);
         setOpen(false);
-        setLookupError("Suggestions unavailable right now. You can still type a location manually.");
+        setLookupError(
+          "Suggestions unavailable right now. You can still type a location manually.",
+        );
       } finally {
         setLoading(false);
       }
@@ -107,7 +123,10 @@ export function LocationAutocomplete({ defaultValue }: { defaultValue?: string }
       ) : null}
 
       {lookupError ? (
-        <p aria-live="polite" className="mt-2 text-xs text-[var(--color-warning-text)]">
+        <p
+          aria-live="polite"
+          className="mt-2 text-xs text-[var(--color-warning-text)]"
+        >
           {lookupError}
         </p>
       ) : null}

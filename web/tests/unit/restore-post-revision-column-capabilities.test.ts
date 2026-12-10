@@ -93,7 +93,9 @@ function setupMocks() {
   };
 
   mockDb = {
-    transaction: vi.fn(async (fn: (tx: typeof mockTx) => Promise<unknown>) => fn(mockTx)),
+    transaction: vi.fn(async (fn: (tx: typeof mockTx) => Promise<unknown>) =>
+      fn(mockTx),
+    ),
   };
 }
 
@@ -132,7 +134,11 @@ describe("restorePostRevisionAtomically column capability guards", () => {
 
   it("includes direct column refs in snapshot select and song values in update set when columns exist", async () => {
     mockExecute.mockResolvedValue({
-      rows: [{ name: "song_title" }, { name: "song_artist" }, { name: "song_url" }],
+      rows: [
+        { name: "song_title" },
+        { name: "song_artist" },
+        { name: "song_url" },
+      ],
     });
 
     const { restorePostRevisionAtomically } = await loadModule();

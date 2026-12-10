@@ -15,6 +15,7 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 ## Checklist
 
 ### 5.1 Category admin CRUD page
+
 - [x] Create `web/src/app/admin/categories/page.tsx`
 - [x] Display list of all categories (name, slug, post count, created/updated dates)
 - [x] Add "Create category" form (name, slug, description)
@@ -25,6 +26,7 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 - [x] Add to admin nav: `web/src/lib/admin/navigation.ts`
 
 **Files:**
+
 - `web/src/app/admin/categories/page.tsx` (new)
 - `web/src/app/admin/categories/actions.ts` (new)
 - `web/src/lib/admin/navigation.ts`
@@ -32,6 +34,7 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 ---
 
 ### 5.2 Tag create + delete
+
 - [x] Extend `web/src/app/admin/tags/page.tsx`
 - [x] Add "Create tag" form (name, slug, description)
 - [x] Add "Delete tag" button to existing tag list (with confirmation, prevent delete if posts exist)
@@ -40,6 +43,7 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 - [x] Add `createTag` and `deleteTag` to `web/src/server/dal/admin-tags.ts`
 
 **Files:**
+
 - `web/src/app/admin/tags/page.tsx`
 - `web/src/app/admin/tags/actions.ts` (extended)
 - `web/src/server/dal/admin-tags.ts`
@@ -47,6 +51,7 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 ---
 
 ### 5.3 Category DAL functions
+
 - [x] Create `web/src/server/dal/categories.ts`
 - [x] Add `listAllCategoriesWithCounts()` (returns categories + post counts)
 - [x] Add `createCategory(data)` (sets createdAt/updatedAt)
@@ -55,11 +60,13 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 - [x] Add `getCategoryBySlug(slug)` for admin lookup
 
 **Files:**
+
 - `web/src/server/dal/categories.ts` (new)
 
 ---
 
 ### 5.4 Add unit tests
+
 - [x] Test `createCategory()` sets timestamps correctly
 - [x] Test `updateCategory()` updates timestamp
 - [x] Test `deleteCategory()` prevents delete if posts exist
@@ -67,6 +74,7 @@ Add admin CRUD for categories and tag create/delete. Currently categories can on
 - [x] Test admin pages render with mock data
 
 **Files:**
+
 - `web/tests/unit/categories-dal.test.ts` (new)
 - `web/tests/unit/admin-tags-dal.test.ts` (new)
 - `web/tests/unit/admin-categories-actions.test.ts` (new)

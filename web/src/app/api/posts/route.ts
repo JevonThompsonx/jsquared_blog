@@ -3,7 +3,11 @@ import { z } from "zod";
 
 import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
 import { captureException } from "@/lib/sentry";
-import { listPublishedPosts, listPublishedPostsByCategory, listPublishedPostsByTagSlug } from "@/server/queries/posts";
+import {
+  listPublishedPosts,
+  listPublishedPostsByCategory,
+  listPublishedPostsByTagSlug,
+} from "@/server/queries/posts";
 
 // GET /api/posts
 // Query: limit (1–50, default 20), offset (>=0, default 0), search (string <=200),
@@ -43,7 +47,10 @@ export async function GET(request: Request): Promise<NextResponse> {
   });
 
   if (!parse.success) {
-    return NextResponse.json({ error: "Invalid query parameters" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid query parameters" },
+      { status: 400 },
+    );
   }
 
   const { limit, offset, search, category, tag } = parse.data;
@@ -67,6 +74,9 @@ export async function GET(request: Request): Promise<NextResponse> {
   } catch (error) {
     console.error("[posts] Failed to list posts", error);
     captureException(error, { route: "posts" });
-    return NextResponse.json({ error: "Failed to load posts" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to load posts" },
+      { status: 500 },
+    );
   }
 }

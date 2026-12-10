@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -60,7 +62,10 @@ describe("POST /api/admin/posts/warnings", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
     const response = await POST(
@@ -93,7 +98,9 @@ describe("POST /api/admin/posts/warnings", () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid warnings request" });
+    expect(await response.json()).toEqual({
+      error: "Invalid warnings request",
+    });
   });
 
   it("returns a safe 400 for invalid editor content after request validation", async () => {
@@ -117,7 +124,9 @@ describe("POST /api/admin/posts/warnings", () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid warnings request" });
+    expect(await response.json()).toEqual({
+      error: "Invalid warnings request",
+    });
   });
 
   it("returns derived warnings for valid requests", async () => {
@@ -188,6 +197,8 @@ describe("POST /api/admin/posts/warnings", () => {
     );
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to validate warnings" });
+    expect(await response.json()).toEqual({
+      error: "Failed to validate warnings",
+    });
   });
 });

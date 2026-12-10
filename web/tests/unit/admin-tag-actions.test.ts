@@ -35,7 +35,10 @@ const NON_ADMIN_SESSION: AdminSession = {
   expires: "2099-01-01T00:00:00.000Z",
 };
 
-function makeFormData(values: { tagId?: string; description?: string }): FormData {
+function makeFormData(values: {
+  tagId?: string;
+  description?: string;
+}): FormData {
   const formData = new FormData();
 
   if (values.tagId !== undefined) {
@@ -58,9 +61,11 @@ describe("updateTagDescriptionAction", () => {
   it("redirects unauthenticated callers to the admin sign-in gate", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(null);
 
-    await expect(updateTagDescriptionAction(makeFormData({ tagId: "tag-1", description: "Stories" }))).rejects.toThrow(
-      "NEXT_REDIRECT:/admin?error=AccessDenied",
-    );
+    await expect(
+      updateTagDescriptionAction(
+        makeFormData({ tagId: "tag-1", description: "Stories" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
 
     expect(vi.mocked(updateTagDescription)).not.toHaveBeenCalled();
   });
@@ -68,9 +73,11 @@ describe("updateTagDescriptionAction", () => {
   it("redirects non-admin callers to the admin sign-in gate", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(NON_ADMIN_SESSION);
 
-    await expect(updateTagDescriptionAction(makeFormData({ tagId: "tag-1", description: "Stories" }))).rejects.toThrow(
-      "NEXT_REDIRECT:/admin?error=AccessDenied",
-    );
+    await expect(
+      updateTagDescriptionAction(
+        makeFormData({ tagId: "tag-1", description: "Stories" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin?error=AccessDenied");
 
     expect(vi.mocked(updateTagDescription)).not.toHaveBeenCalled();
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
@@ -88,7 +95,9 @@ describe("updateTagDescriptionAction", () => {
   it("rejects whitespace-only tag ids", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
-    await updateTagDescriptionAction(makeFormData({ tagId: "   ", description: "Stories" }));
+    await updateTagDescriptionAction(
+      makeFormData({ tagId: "   ", description: "Stories" }),
+    );
 
     expect(vi.mocked(updateTagDescription)).not.toHaveBeenCalled();
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
@@ -97,19 +106,29 @@ describe("updateTagDescriptionAction", () => {
   it("normalizes blank descriptions to null before persistence", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
-    await updateTagDescriptionAction(makeFormData({ tagId: "tag-1", description: "   " }));
+    await updateTagDescriptionAction(
+      makeFormData({ tagId: "tag-1", description: "   " }),
+    );
 
     expect(vi.mocked(updateTagDescription)).toHaveBeenCalledWith("tag-1", null);
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/tags");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/tag/[slug]", "page");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith(
+      "/tag/[slug]",
+      "page",
+    );
   });
 
   it("persists non-empty descriptions unchanged", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
-    await updateTagDescriptionAction(makeFormData({ tagId: "tag-1", description: "Short archive copy" }));
+    await updateTagDescriptionAction(
+      makeFormData({ tagId: "tag-1", description: "Short archive copy" }),
+    );
 
-    expect(vi.mocked(updateTagDescription)).toHaveBeenCalledWith("tag-1", "Short archive copy");
+    expect(vi.mocked(updateTagDescription)).toHaveBeenCalledWith(
+      "tag-1",
+      "Short archive copy",
+    );
   });
 
   it("does not fail the action when tag revalidation throws after a successful save", async () => {
@@ -119,21 +138,36 @@ describe("updateTagDescriptionAction", () => {
     });
 
     await expect(
-      updateTagDescriptionAction(makeFormData({ tagId: "tag-1", description: "Short archive copy" })),
+      updateTagDescriptionAction(
+        makeFormData({ tagId: "tag-1", description: "Short archive copy" }),
+      ),
     ).resolves.toBeUndefined();
 
-    expect(vi.mocked(updateTagDescription)).toHaveBeenCalledWith("tag-1", "Short archive copy");
+    expect(vi.mocked(updateTagDescription)).toHaveBeenCalledWith(
+      "tag-1",
+      "Short archive copy",
+    );
     expect(vi.mocked(revalidatePath)).toHaveBeenNthCalledWith(1, "/admin/tags");
-    expect(vi.mocked(revalidatePath)).toHaveBeenNthCalledWith(2, "/tag/[slug]", "page");
+    expect(vi.mocked(revalidatePath)).toHaveBeenNthCalledWith(
+      2,
+      "/tag/[slug]",
+      "page",
+    );
   });
 
   it("returns a generic save failure when tag persistence throws after validation", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(updateTagDescription).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(updateTagDescription).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
-      updateTagDescriptionAction(makeFormData({ tagId: "tag-1", description: "Short archive copy" })),
+      updateTagDescriptionAction(
+        makeFormData({ tagId: "tag-1", description: "Short archive copy" }),
+      ),
     ).rejects.toThrow("Failed to save tag description");
 
     expect(consoleErrorSpy).toHaveBeenCalledOnce();

@@ -10,7 +10,9 @@ export type WishlistLocationGroup = {
  * preserving the first-seen order of distinct locations and the
  * original order of places within each group.
  */
-export function groupWishlistByLocation(places: PublicWishlistPlace[]): WishlistLocationGroup[] {
+export function groupWishlistByLocation(
+  places: PublicWishlistPlace[],
+): WishlistLocationGroup[] {
   const order: string[] = [];
   const map = new Map<string, PublicWishlistPlace[]>();
 

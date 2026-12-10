@@ -10,6 +10,7 @@
 ## What changed
 
 **Local service**
+
 - New unprivileged gaia LXC `152` (`listmonk`), `192.168.50.152` / `10.50.2.152`, 2 vCPU / 2 GiB / 20 GiB.
 - Docker Compose: `listmonk/listmonk` 6.2.0 + `postgres:17-alpine`; data on a named Postgres volume; Listmonk uploads volume.
 - Cloudflare Tunnel (gaia `b02bdabc-…`) → `http://10.50.2.152:9000`.
@@ -20,6 +21,7 @@
 - List: `J² Adventures`, public, **double opt-in**, UUID `05c12689-41c6-472e-9b9f-2b3e935ec75c`.
 
 **Blog**
+
 - `web/src/lib/email/listmonk.ts`: server-only client for `POST /api/public/subscription`; Access service-token headers; 8 s abort; accepts `{data:{has_optin:true}}`; typed errors.
 - `web/src/server/services/newsletter.ts`: Listmonk-only; returns `subscribed` or `skipped`.
 - `web/src/app/api/newsletter/route.ts`: keeps Zod + rate limit; 201 subscribed / 202 skipped / 400 invalid / 429 throttled.
@@ -29,6 +31,7 @@
 - Local backup: `web/scripts/backup-blog-data.mjs` (Turso SQL dump + image mirror) and `backup:data` script.
 
 **Backups/monitoring**
+
 - CT152 added to `pbs-gaia-guests` (PBS 02:00).
 - Daily `pg_dump` systemd timer on CT152, 01:30, 14-day retention; first dump 72 KiB.
 - User systemd timer `jsquared-backup.timer` on templetonBak, 01:30, runs the Turso/image backup.
@@ -37,31 +40,31 @@
 
 ## Live verification
 
-| Check | Result |
-|---|---|
-| `POST /api/newsletter` live, valid email | **201** `{"status":"subscribed"}` |
-| Invalid email | **400** `{"error":"Invalid newsletter signup request"}` |
-| Listmonk subscriber/list state | `j2adventurez@gmail.com` → `J² Adventures` → `unconfirmed` |
-| Confirmation page `GET /subscription/optin/<uuid>` | **200**, title “Confirm subscription - J² Adventures” |
-| Confirmation POST `confirm=true` | **200**, title “Confirmed - J² Adventures”; DB status **confirmed** |
-| Unsubscribe page + POST `blocklist=true` | **200**, title “Unsubscribed - J² Adventures”; DB status **unsubscribed** |
-| Repeat signup for an already-confirmed/blocked address | **201** `{"status":"subscribed"}` (uniform, no enum) |
-| `/admin` anonymous | **302** → Cloudflare Access |
-| `/api/lists` anonymous | **302** → Access |
-| `/` (Listmonk public root) | **403** (WAF blocks the secondary signup page) |
-| `/subscription/form` | **302** → Access (the blog API is the signup path) |
-| `/subscription/optin/<uuid>` | **200** public |
-| `/archive` | **404** (public archive disabled) |
-| `/api/public/subscription` with service token | **200** `{"data":{"has_optin":true}}` |
-| `/api/public/subscription` without token | **302** → Access |
-| Privacy page | contains “Listmonk (self-hosted)” and “double opt-in” |
-| Existing tunnel hostnames (`cloud.`, `seafile.`) | unchanged (302) |
-| `*.workers.dev` | 404 |
-| Backup service | `status=0/SUCCESS`; `/var/backups/listmonk/listmonk-2026-11-24.dump` |
-| Local backup timer | first run success; `/home/hermes/backups/jsquared_blog/2026-11-24` (153 rows, 8/9 images, 0 critical failures) |
-| Backup flag regression | `--prune 90` no longer becomes the output dir; no `web/--prune`; dated set written under the backup root |
-| Host compose pin | `/opt/listmonk/docker-compose.yml` replaced with the repo digest-pinned file; app recreated on `listmonk/listmonk:v6.2.0` |
-| Worker list binding | live blog signup created `j2adventurez@gmail.com` on `J² Adventures` `unconfirmed` (test row deleted afterward) |
+| Check                                                  | Result                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/newsletter` live, valid email               | **201** `{"status":"subscribed"}`                                                                                         |
+| Invalid email                                          | **400** `{"error":"Invalid newsletter signup request"}`                                                                   |
+| Listmonk subscriber/list state                         | `j2adventurez@gmail.com` → `J² Adventures` → `unconfirmed`                                                                |
+| Confirmation page `GET /subscription/optin/<uuid>`     | **200**, title “Confirm subscription - J² Adventures”                                                                     |
+| Confirmation POST `confirm=true`                       | **200**, title “Confirmed - J² Adventures”; DB status **confirmed**                                                       |
+| Unsubscribe page + POST `blocklist=true`               | **200**, title “Unsubscribed - J² Adventures”; DB status **unsubscribed**                                                 |
+| Repeat signup for an already-confirmed/blocked address | **201** `{"status":"subscribed"}` (uniform, no enum)                                                                      |
+| `/admin` anonymous                                     | **302** → Cloudflare Access                                                                                               |
+| `/api/lists` anonymous                                 | **302** → Access                                                                                                          |
+| `/` (Listmonk public root)                             | **403** (WAF blocks the secondary signup page)                                                                            |
+| `/subscription/form`                                   | **302** → Access (the blog API is the signup path)                                                                        |
+| `/subscription/optin/<uuid>`                           | **200** public                                                                                                            |
+| `/archive`                                             | **404** (public archive disabled)                                                                                         |
+| `/api/public/subscription` with service token          | **200** `{"data":{"has_optin":true}}`                                                                                     |
+| `/api/public/subscription` without token               | **302** → Access                                                                                                          |
+| Privacy page                                           | contains “Listmonk (self-hosted)” and “double opt-in”                                                                     |
+| Existing tunnel hostnames (`cloud.`, `seafile.`)       | unchanged (302)                                                                                                           |
+| `*.workers.dev`                                        | 404                                                                                                                       |
+| Backup service                                         | `status=0/SUCCESS`; `/var/backups/listmonk/listmonk-2026-11-24.dump`                                                      |
+| Local backup timer                                     | first run success; `/home/hermes/backups/jsquared_blog/2026-11-24` (153 rows, 8/9 images, 0 critical failures)            |
+| Backup flag regression                                 | `--prune 90` no longer becomes the output dir; no `web/--prune`; dated set written under the backup root                  |
+| Host compose pin                                       | `/opt/listmonk/docker-compose.yml` replaced with the repo digest-pinned file; app recreated on `listmonk/listmonk:v6.2.0` |
+| Worker list binding                                    | live blog signup created `j2adventurez@gmail.com` on `J² Adventures` `unconfirmed` (test row deleted afterward)           |
 
 **Gates:** typecheck PASS, lint 0 errors, 173 files / 1348 tests PASS, Next build PASS, vinext build PASS, deploy health `/api/posts` 200, 28 Worker secrets verified.
 

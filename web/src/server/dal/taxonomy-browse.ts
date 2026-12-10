@@ -72,7 +72,9 @@ export async function listAllTagsForBrowse(): Promise<TagWithCount[]> {
   }));
 }
 
-export async function listAllCategoriesForBrowse(): Promise<CategoryWithCount[]> {
+export async function listAllCategoriesForBrowse(): Promise<
+  CategoryWithCount[]
+> {
   const db = getDb();
   const publishedPostCount = sql<number>`COUNT(CASE WHEN ${posts.status} = 'published' THEN ${posts.id} END)`;
 

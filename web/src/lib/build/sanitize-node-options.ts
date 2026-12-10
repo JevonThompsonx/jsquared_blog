@@ -1,10 +1,18 @@
-const INSPECTOR_FLAGS = new Set(["--inspect", "--inspect-brk", "--inspect-port"]);
+const INSPECTOR_FLAGS = new Set([
+  "--inspect",
+  "--inspect-brk",
+  "--inspect-port",
+]);
 
 function isInspectorFlag(token: string): boolean {
-  return [...INSPECTOR_FLAGS].some((flag) => token === flag || token.startsWith(`${flag}=`));
+  return [...INSPECTOR_FLAGS].some(
+    (flag) => token === flag || token.startsWith(`${flag}=`),
+  );
 }
 
-export function sanitizeNodeOptionsForBuild(nodeOptions?: string): string | undefined {
+export function sanitizeNodeOptionsForBuild(
+  nodeOptions?: string,
+): string | undefined {
   if (!nodeOptions) {
     return undefined;
   }
@@ -16,7 +24,11 @@ export function sanitizeNodeOptionsForBuild(nodeOptions?: string): string | unde
     const token = tokens[index];
 
     if (isInspectorFlag(token)) {
-      if (INSPECTOR_FLAGS.has(token) && index + 1 < tokens.length && !tokens[index + 1]?.startsWith("--")) {
+      if (
+        INSPECTOR_FLAGS.has(token) &&
+        index + 1 < tokens.length &&
+        !tokens[index + 1]?.startsWith("--")
+      ) {
         index += 1;
       }
       continue;

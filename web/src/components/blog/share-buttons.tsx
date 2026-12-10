@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 
 function isAbortError(error: unknown): boolean {
-  return (error instanceof DOMException || error instanceof Error) && error.name === "AbortError";
+  return (
+    (error instanceof DOMException || error instanceof Error) &&
+    error.name === "AbortError"
+  );
 }
 
 function ShareIcon() {
@@ -16,9 +19,24 @@ function ShareIcon() {
       strokeWidth="2"
       viewBox="0 0 24 24"
     >
-      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" strokeLinecap="round" strokeLinejoin="round" />
-      <polyline points="16 6 12 2 8 6" strokeLinecap="round" strokeLinejoin="round" />
-      <line x1="12" x2="12" y1="2" y2="15" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polyline
+        points="16 6 12 2 8 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <line
+        x1="12"
+        x2="12"
+        y1="2"
+        y2="15"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -33,7 +51,11 @@ function CheckIcon() {
       strokeWidth="2.5"
       viewBox="0 0 24 24"
     >
-      <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline
+        points="20 6 9 17 4 12"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -50,13 +72,19 @@ function ErrorIcon() {
     >
       <path d="M12 8v5" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="12" cy="16.5" r="0.75" fill="currentColor" stroke="none" />
-      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.72 3h16.92a2 2 0 0 0 1.72-3L13.71 3.86a2 2 0 0 0-3.42 0Z" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M10.29 3.86 1.82 18a2 2 0 0 0 1.72 3h16.92a2 2 0 0 0 1.72-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
 export function ShareButtons({ url, title }: { url: string; title: string }) {
-  const [status, setStatus] = useState<"idle" | "shared" | "copied" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "shared" | "copied" | "error">(
+    "idle",
+  );
   const resetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -110,9 +138,21 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
         onClick={() => void handleShare()}
         type="button"
       >
-        {status === "idle" ? <ShareIcon /> : status === "error" ? <ErrorIcon /> : <CheckIcon />}
+        {status === "idle" ? (
+          <ShareIcon />
+        ) : status === "error" ? (
+          <ErrorIcon />
+        ) : (
+          <CheckIcon />
+        )}
         <span className="hidden sm:inline">
-          {status === "shared" ? "Shared!" : status === "copied" ? "Copied!" : status === "error" ? "Share failed" : "Share"}
+          {status === "shared"
+            ? "Shared!"
+            : status === "copied"
+              ? "Copied!"
+              : status === "error"
+                ? "Share failed"
+                : "Share"}
         </span>
       </button>
       <span aria-live="polite" className="sr-only">

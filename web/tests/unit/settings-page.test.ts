@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const redirectError = new Error("NEXT_REDIRECT");
 
 vi.mock("next/navigation", () => ({
-  redirect: vi.fn(() => { throw redirectError; }),
+  redirect: vi.fn(() => {
+    throw redirectError;
+  }),
 }));
 
 import SettingsPage from "@/app/settings/page";

@@ -4,9 +4,16 @@ import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
 import { requireAdminSession } from "@/lib/auth/session";
 import { captureException } from "@/lib/sentry";
-import { listAllCategoriesWithCounts, type AdminCategoryRecord } from "@/server/dal/categories";
+import {
+  listAllCategoriesWithCounts,
+  type AdminCategoryRecord,
+} from "@/server/dal/categories";
 
-import { createCategoryAction, deleteCategoryAction, updateCategoryAction } from "./actions";
+import {
+  createCategoryAction,
+  deleteCategoryAction,
+  updateCategoryAction,
+} from "./actions";
 
 function formatDate(date: Date): string {
   return date.toLocaleString("en-US", {
@@ -76,11 +83,15 @@ export default async function AdminCategoriesPage({
       <section className="container mx-auto max-w-[min(92rem,calc(100vw-2rem))]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">Admin</p>
-            <h1 className="mt-1 text-3xl font-bold text-[var(--text-primary)]">Manage Categories</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+              Admin
+            </p>
+            <h1 className="mt-1 text-3xl font-bold text-[var(--text-primary)]">
+              Manage Categories
+            </h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">
-              Curate the section names used to group stories. Categories with posts cannot be deleted — reassign or
-              delete the posts first.
+              Curate the section names used to group stories. Categories with
+              posts cannot be deleted — reassign or delete the posts first.
             </p>
           </div>
           <Link
@@ -107,10 +118,14 @@ export default async function AdminCategoriesPage({
             className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
             data-testid="admin-categories-create-form"
           >
-            <h2 className="text-xl font-semibold text-[var(--text-primary)]">Create category</h2>
+            <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+              Create category
+            </h2>
             <div className="mt-5 space-y-4">
               <label className="block text-sm text-[var(--text-secondary)]">
-                <span className="mb-1 block font-medium text-[var(--text-primary)]">Name</span>
+                <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                  Name
+                </span>
                 <input
                   className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
                   maxLength={120}
@@ -121,7 +136,10 @@ export default async function AdminCategoriesPage({
               </label>
               <label className="block text-sm text-[var(--text-secondary)]">
                 <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                  Slug <span className="font-normal text-[var(--text-secondary)]">(optional — auto-generated from name)</span>
+                  Slug{" "}
+                  <span className="font-normal text-[var(--text-secondary)]">
+                    (optional — auto-generated from name)
+                  </span>
                 </span>
                 <input
                   className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
@@ -134,7 +152,10 @@ export default async function AdminCategoriesPage({
               </label>
               <label className="block text-sm text-[var(--text-secondary)]">
                 <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                  Description <span className="font-normal text-[var(--text-secondary)]">(optional, max 500 chars)</span>
+                  Description{" "}
+                  <span className="font-normal text-[var(--text-secondary)]">
+                    (optional, max 500 chars)
+                  </span>
                 </span>
                 <textarea
                   className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
@@ -158,14 +179,22 @@ export default async function AdminCategoriesPage({
                 className="px-6 py-10 text-center text-sm text-[var(--text-secondary)]"
                 data-testid="admin-categories-load-failed"
               >
-                Category data is temporarily unavailable. Please try again later.
+                Category data is temporarily unavailable. Please try again
+                later.
               </p>
             ) : categoriesList.length === 0 ? (
-              <p className="px-6 py-10 text-center text-sm text-[var(--text-secondary)]" data-testid="admin-categories-empty">
-                No categories yet. Create the first one using the form on the left.
+              <p
+                className="px-6 py-10 text-center text-sm text-[var(--text-secondary)]"
+                data-testid="admin-categories-empty"
+              >
+                No categories yet. Create the first one using the form on the
+                left.
               </p>
             ) : (
-              <ul className="divide-y divide-[var(--border)]" data-testid="admin-categories-list">
+              <ul
+                className="divide-y divide-[var(--border)]"
+                data-testid="admin-categories-list"
+              >
                 {categoriesList.map((category) => (
                   <li
                     key={category.id}
@@ -176,11 +205,16 @@ export default async function AdminCategoriesPage({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 xl:gap-3">
-                          <span className="font-semibold text-[var(--text-primary)]">{category.name}</span>
-                          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--accent)]">
-                            {category.postCount} {category.postCount === 1 ? "post" : "posts"}
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {category.name}
                           </span>
-                          <span className="text-xs text-[var(--text-secondary)]">/category/{category.slug}</span>
+                          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--accent)]">
+                            {category.postCount}{" "}
+                            {category.postCount === 1 ? "post" : "posts"}
+                          </span>
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            /category/{category.slug}
+                          </span>
                         </div>
                         {category.description ? (
                           <p className="mt-2 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">
@@ -188,11 +222,16 @@ export default async function AdminCategoriesPage({
                           </p>
                         ) : null}
                         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                          Created {formatDate(category.createdAt)} · Updated {formatDate(category.updatedAt)}
+                          Created {formatDate(category.createdAt)} · Updated{" "}
+                          {formatDate(category.updatedAt)}
                         </p>
                       </div>
 
-                      <form action={deleteCategoryAction} className="flex" data-testid="admin-category-delete-form">
+                      <form
+                        action={deleteCategoryAction}
+                        className="flex"
+                        data-testid="admin-category-delete-form"
+                      >
                         <input name="id" type="hidden" value={category.id} />
                         <button
                           aria-label={`Delete category ${category.name}`}
@@ -218,7 +257,9 @@ export default async function AdminCategoriesPage({
                       <input name="id" type="hidden" value={category.id} />
                       <div className="grid gap-4 md:grid-cols-2">
                         <label className="block text-sm text-[var(--text-secondary)]">
-                          <span className="mb-1 block font-medium text-[var(--text-primary)]">Name</span>
+                          <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                            Name
+                          </span>
                           <input
                             className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
                             defaultValue={category.name}
@@ -229,7 +270,9 @@ export default async function AdminCategoriesPage({
                           />
                         </label>
                         <label className="block text-sm text-[var(--text-secondary)]">
-                          <span className="mb-1 block font-medium text-[var(--text-primary)]">Slug</span>
+                          <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                            Slug
+                          </span>
                           <input
                             className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
                             defaultValue={category.slug}
@@ -242,7 +285,10 @@ export default async function AdminCategoriesPage({
                       </div>
                       <label className="block text-sm text-[var(--text-secondary)]">
                         <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                          Description <span className="font-normal text-[var(--text-secondary)]">(optional, max 500 chars)</span>
+                          Description{" "}
+                          <span className="font-normal text-[var(--text-secondary)]">
+                            (optional, max 500 chars)
+                          </span>
                         </span>
                         <textarea
                           className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"

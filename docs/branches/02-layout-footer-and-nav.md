@@ -15,6 +15,7 @@ Add layout-level UX improvements: a site footer, a back-to-top button, and dark-
 ## Checklist
 
 ### 2.1 Create site footer component
+
 - [x] Create `web/src/components/layout/site-footer.tsx`
 - [x] Add sections:
   - **Brand:** Site name, tagline, copyright
@@ -27,10 +28,12 @@ Add layout-level UX improvements: a site footer, a back-to-top button, and dark-
 - [x] Add to `web/src/app/layout.tsx` below `{children}`
 
 **Files:**
+
 - `web/src/components/layout/site-footer.tsx` (new)
 - `web/src/app/layout.tsx`
 
 **Test:**
+
 - [x] View homepage, scroll to bottom, verify footer renders
 - [x] View post page, verify footer renders
 - [x] Toggle dark mode, verify footer respects theme
@@ -39,6 +42,7 @@ Add layout-level UX improvements: a site footer, a back-to-top button, and dark-
 ---
 
 ### 2.2 Add back-to-top floating button
+
 - [x] Create `web/src/components/ui/back-to-top.tsx`
 - [x] Client component using `useState` + `useEffect` to track scroll position
 - [x] Appears after scrolling down 500px
@@ -49,10 +53,12 @@ Add layout-level UX improvements: a site footer, a back-to-top button, and dark-
 - [x] Add to `web/src/app/layout.tsx` (or selectively to long pages)
 
 **Files:**
+
 - `web/src/components/ui/back-to-top.tsx` (new)
 - `web/src/app/layout.tsx`
 
 **Test:**
+
 - [x] View long page, scroll down, verify button appears
 - [x] Click button, verify smooth scroll to top
 - [x] Test keyboard focus, verify accessible
@@ -61,6 +67,7 @@ Add layout-level UX improvements: a site footer, a back-to-top button, and dark-
 ---
 
 ### 2.3 Global error respects dark mode
+
 - [x] Edit `web/src/app/global-error.tsx`
 - [x] Replace hardcoded colors with CSS custom properties or `@media (prefers-color-scheme: dark)` block
 - [x] Add dark palette: `background: #111812`, `color: #f4efe5`, `border: #2a3a2a`, etc.
@@ -68,9 +75,11 @@ Add layout-level UX improvements: a site footer, a back-to-top button, and dark-
 - [x] Or: use CSS custom properties with fallback (simpler, works without JS)
 
 **Files:**
+
 - `web/src/app/global-error.tsx`
 
 **Test:**
+
 - [x] Trigger global error (e.g., throw in root layout)
 - [x] Verify error page renders in light mode (default)
 - [x] Toggle OS to dark mode, verify error page renders dark
@@ -97,6 +106,7 @@ fix: make global error page respect dark mode
 ```
 
 **Actual commits (3 total):**
+
 - `5b8b0f6` feat: add site footer with navigation, social links, and newsletter CTA
 - `1d1da91` (squashed with footer) feat: add back-to-top floating button
 - `1d1da91` fix: make global error page respect dark mode
@@ -111,11 +121,13 @@ fix: make global error page respect dark mode
 Adds layout-level UX improvements: a site footer, a back-to-top button, and dark-mode support for the global error page.
 
 ### Changes
+
 - Site footer with brand, navigation, discovery, newsletter, social
 - Back-to-top floating button
 - Global error respects dark mode
 
 ### Testing
+
 - [x] All 881 unit tests pass (13 new)
 - [x] TypeScript type check passes
 - [x] ESLint clean

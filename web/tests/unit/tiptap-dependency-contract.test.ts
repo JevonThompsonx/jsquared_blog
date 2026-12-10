@@ -29,7 +29,9 @@ describe("tiptap direct dependency contract", () => {
   it("keeps direct tiptap packages on one shared version", () => {
     const packageJson = readWebPackageJson();
     const dependencies = packageJson.dependencies ?? {};
-    const directTiptapVersions = DIRECT_TIPTAP_DEPENDENCIES.map((dependencyName) => dependencies[dependencyName]);
+    const directTiptapVersions = DIRECT_TIPTAP_DEPENDENCIES.map(
+      (dependencyName) => dependencies[dependencyName],
+    );
 
     expect(new Set(directTiptapVersions).size).toBe(1);
     expect(directTiptapVersions[0]).toBeTruthy();

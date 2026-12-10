@@ -11,7 +11,9 @@ export function SeriesNav({ nav }: { nav: SeriesNavResult }) {
       {/* Series header */}
       <div className="flex items-center justify-between gap-4 px-5 py-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">Part {order} of {totalParts}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
+            Part {order} of {totalParts}
+          </p>
           <Link
             className="mt-0.5 block text-base font-bold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline"
             href={getSeriesHref(series.slug)}
@@ -32,7 +34,10 @@ export function SeriesNav({ nav }: { nav: SeriesNavResult }) {
         <div className="grid grid-cols-2 border-t border-[var(--border)]">
           <div className="border-r border-[var(--border)] p-4">
             {prevPost ? (
-              <Link className="group flex flex-col gap-1" href={getPostHref(prevPost)}>
+              <Link
+                className="group flex flex-col gap-1"
+                href={getPostHref(prevPost)}
+              >
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] group-hover:text-[var(--accent)]">
                   ← Previous
                 </span>
@@ -41,12 +46,17 @@ export function SeriesNav({ nav }: { nav: SeriesNavResult }) {
                 </span>
               </Link>
             ) : (
-              <span className="text-xs text-[var(--text-secondary)]">First in series</span>
+              <span className="text-xs text-[var(--text-secondary)]">
+                First in series
+              </span>
             )}
           </div>
           <div className="p-4 text-right">
             {nextPost ? (
-              <Link className="group flex flex-col items-end gap-1" href={getPostHref(nextPost)}>
+              <Link
+                className="group flex flex-col items-end gap-1"
+                href={getPostHref(nextPost)}
+              >
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] group-hover:text-[var(--accent)]">
                   Next →
                 </span>
@@ -55,7 +65,9 @@ export function SeriesNav({ nav }: { nav: SeriesNavResult }) {
                 </span>
               </Link>
             ) : (
-              <span className="text-xs text-[var(--text-secondary)]">Last in series</span>
+              <span className="text-xs text-[var(--text-secondary)]">
+                Last in series
+              </span>
             )}
           </div>
         </div>

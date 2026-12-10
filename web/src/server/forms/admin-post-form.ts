@@ -6,11 +6,21 @@ export const adminPostFormSchema = z
   .object({
     title: z.string().trim().min(1, "Title is required"),
     slug: z.string().trim().optional().default(""),
-    excerpt: z.string().trim().max(280, "Excerpt must be 280 characters or fewer").optional().default(""),
+    excerpt: z
+      .string()
+      .trim()
+      .max(280, "Excerpt must be 280 characters or fewer")
+      .optional()
+      .default(""),
     categoryName: z.string().trim().optional().default(""),
     tagNames: z.string().trim().optional().default(""),
     status: z.enum(["draft", "published", "scheduled"]),
-    layoutType: z.enum(["standard", "split-horizontal", "split-vertical", "hover"]),
+    layoutType: z.enum([
+      "standard",
+      "split-horizontal",
+      "split-vertical",
+      "hover",
+    ]),
     scheduledPublishTime: z.string().trim().optional().default(""),
     scheduledPublishOffsetMinutes: z.string().trim().optional().default(""),
     featuredImageUrl: z.string().trim().optional().default(""),

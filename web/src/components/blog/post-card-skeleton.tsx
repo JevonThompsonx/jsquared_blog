@@ -1,5 +1,7 @@
 export function PostCardSkeleton({ wide = false }: { wide?: boolean }) {
-  const gridClass = wide ? "col-span-1 md:col-span-2 lg:col-span-2 xl:col-span-2" : "col-span-1";
+  const gridClass = wide
+    ? "col-span-1 md:col-span-2 lg:col-span-2 xl:col-span-2"
+    : "col-span-1";
   return (
     <div className={`${gridClass} animate-pulse`}>
       <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card-bg)] shadow-lg">

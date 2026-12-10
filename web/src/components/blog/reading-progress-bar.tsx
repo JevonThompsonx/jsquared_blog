@@ -26,7 +26,8 @@ export function ReadingProgressBar() {
 
   useEffect(() => {
     function handleScroll() {
-      const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+      const { scrollTop, scrollHeight, clientHeight } =
+        document.documentElement;
       const scrollable = scrollHeight - clientHeight;
       setProgress(scrollable > 0 ? scrollTop / scrollable : 0);
     }

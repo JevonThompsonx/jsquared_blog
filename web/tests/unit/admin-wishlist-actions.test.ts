@@ -66,7 +66,9 @@ const NON_ADMIN_SESSION: AdminSession = {
   expires: "2099-01-01T00:00:00.000Z",
 };
 
-function makeFormData(values: Record<string, string | boolean | undefined>): FormData {
+function makeFormData(
+  values: Record<string, string | boolean | undefined>,
+): FormData {
   const formData = new FormData();
 
   for (const [key, value] of Object.entries(values)) {
@@ -98,7 +100,11 @@ describe("wishlist admin actions", () => {
     vi.mocked(createAdminWishlistPlace).mockResolvedValue(undefined);
     vi.mocked(updateAdminWishlistPlace).mockResolvedValue(undefined);
     vi.mocked(deleteAdminWishlistPlace).mockResolvedValue(undefined);
-    vi.mocked(geocodeLocation).mockResolvedValue({ lat: 48.7596, lng: -113.787, zoom: 8 });
+    vi.mocked(geocodeLocation).mockResolvedValue({
+      lat: 48.7596,
+      lng: -113.787,
+      zoom: 8,
+    });
   });
 
   it("redirects unauthenticated callers to the admin sign-in gate", async () => {
@@ -164,7 +170,9 @@ describe("wishlist admin actions", () => {
       }),
     );
 
-    expect(vi.mocked(geocodeLocation)).toHaveBeenCalledWith("West Glacier, Montana");
+    expect(vi.mocked(geocodeLocation)).toHaveBeenCalledWith(
+      "West Glacier, Montana",
+    );
     expect(vi.mocked(createAdminWishlistPlace)).toHaveBeenCalledWith({
       name: "Glacier National Park",
       locationName: "West Glacier, Montana",
@@ -189,10 +197,14 @@ describe("wishlist admin actions", () => {
   });
 
   it("returns a generic save failure when wishlist creation throws after validation", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(createAdminWishlistPlace).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(createAdminWishlistPlace).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
       createWishlistPlaceAction(
@@ -207,7 +219,9 @@ describe("wishlist admin actions", () => {
   });
 
   it("does not fail a successful wishlist creation when revalidation throws", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(revalidatePath).mockImplementation(() => {
@@ -247,7 +261,9 @@ describe("wishlist admin actions", () => {
       }),
     );
 
-    expect(vi.mocked(geocodeLocation)).toHaveBeenCalledWith("West Glacier, Montana");
+    expect(vi.mocked(geocodeLocation)).toHaveBeenCalledWith(
+      "West Glacier, Montana",
+    );
     expect(vi.mocked(updateAdminWishlistPlace)).toHaveBeenCalledWith({
       id: "550e8400-e29b-41d4-a716-446655440000",
       name: "Glacier National Park",
@@ -304,10 +320,14 @@ describe("wishlist admin actions", () => {
   });
 
   it("returns a generic save failure when wishlist updates throw after validation", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(updateAdminWishlistPlace).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(updateAdminWishlistPlace).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
       updateWishlistPlaceAction(
@@ -324,7 +344,9 @@ describe("wishlist admin actions", () => {
   });
 
   it("does not fail a successful wishlist update when revalidation throws", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(revalidatePath).mockImplementation(() => {
@@ -369,7 +391,9 @@ describe("wishlist admin actions", () => {
       }),
     );
 
-    expect(vi.mocked(deleteAdminWishlistPlace)).toHaveBeenCalledWith("550e8400-e29b-41d4-a716-446655440000");
+    expect(vi.mocked(deleteAdminWishlistPlace)).toHaveBeenCalledWith(
+      "550e8400-e29b-41d4-a716-446655440000",
+    );
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/wishlist");
   });
 
@@ -402,10 +426,14 @@ describe("wishlist admin actions", () => {
   });
 
   it("returns a generic delete failure when wishlist deletion throws after validation", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(deleteAdminWishlistPlace).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(deleteAdminWishlistPlace).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
       deleteWishlistPlaceAction(
@@ -420,7 +448,9 @@ describe("wishlist admin actions", () => {
   });
 
   it("does not fail a successful wishlist deletion when revalidation throws", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
     vi.mocked(revalidatePath).mockImplementation(() => {
@@ -457,7 +487,9 @@ describe("wishlist admin actions", () => {
     vi.mocked(geocodeLocation).mockResolvedValue(null);
 
     await expect(
-      createWishlistPlaceAction(makeFormData({ ...makeValidWishlistPlaceFields() })),
+      createWishlistPlaceAction(
+        makeFormData({ ...makeValidWishlistPlaceFields() }),
+      ),
     ).rejects.toThrow("Could not geocode location");
 
     expect(vi.mocked(createAdminWishlistPlace)).not.toHaveBeenCalled();
@@ -471,7 +503,9 @@ describe("wishlist admin actions", () => {
     await expect(
       updateWishlistPlaceAction(
         makeFormData({
-          ...makeValidWishlistPlaceFields({ id: "550e8400-e29b-41d4-a716-446655440000" }),
+          ...makeValidWishlistPlaceFields({
+            id: "550e8400-e29b-41d4-a716-446655440000",
+          }),
         }),
       ),
     ).rejects.toThrow("Could not geocode location");
@@ -554,7 +588,10 @@ describe("checkOffWishlistPlaceAction", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
     await checkOffWishlistPlaceAction(
-      makeFormData({ id: "", linkedPostId: "22222222-2222-4222-8222-222222222222" }),
+      makeFormData({
+        id: "",
+        linkedPostId: "22222222-2222-4222-8222-222222222222",
+      }),
     );
 
     expect(vi.mocked(setWishlistPlaceLinkedPost)).not.toHaveBeenCalled();
@@ -564,7 +601,10 @@ describe("checkOffWishlistPlaceAction", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
     await checkOffWishlistPlaceAction(
-      makeFormData({ id: "not-a-uuid", linkedPostId: "22222222-2222-4222-8222-222222222222" }),
+      makeFormData({
+        id: "not-a-uuid",
+        linkedPostId: "22222222-2222-4222-8222-222222222222",
+      }),
     );
 
     expect(vi.mocked(setWishlistPlaceLinkedPost)).not.toHaveBeenCalled();
@@ -574,7 +614,10 @@ describe("checkOffWishlistPlaceAction", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
     await checkOffWishlistPlaceAction(
-      makeFormData({ id: "11111111-1111-4111-8111-111111111111", linkedPostId: "not-a-uuid" }),
+      makeFormData({
+        id: "11111111-1111-4111-8111-111111111111",
+        linkedPostId: "not-a-uuid",
+      }),
     );
 
     expect(vi.mocked(setWishlistPlaceLinkedPost)).not.toHaveBeenCalled();

@@ -4,11 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import { AdminCommentCard } from "./admin-comment-card";
-import type { CommentModerationAction, CommentVisibility } from "@/server/forms/comments";
+import type {
+  CommentModerationAction,
+  CommentVisibility,
+} from "@/server/forms/comments";
 
 export type AdminCommentSortOption = "likes" | "newest" | "oldest";
 
-const ADMIN_COMMENT_SORT_OPTIONS: AdminCommentSortOption[] = ["newest", "oldest", "likes"];
+const ADMIN_COMMENT_SORT_OPTIONS: AdminCommentSortOption[] = [
+  "newest",
+  "oldest",
+  "likes",
+];
 
 export type AdminCommentDTO = {
   id: string;
@@ -72,7 +79,9 @@ const ModerateResponseSchema = z.object({
   ),
 });
 
-export type AdminCommentThread = AdminCommentDTO & { replies: AdminCommentDTO[] };
+export type AdminCommentThread = AdminCommentDTO & {
+  replies: AdminCommentDTO[];
+};
 
 type CommentSummaryStat = {
   label: string;
@@ -103,7 +112,10 @@ function getOptimisticComment(
   return { ...comment, isFlagged: false };
 }
 
-function buildThreads(flat: AdminCommentDTO[], sortBy: AdminCommentSortOption): AdminCommentThread[] {
+function buildThreads(
+  flat: AdminCommentDTO[],
+  sortBy: AdminCommentSortOption,
+): AdminCommentThread[] {
   const topLevel = flat.filter((c) => !c.parentId);
   const replyMap = new Map<string, AdminCommentDTO[]>();
 
@@ -116,7 +128,13 @@ function buildThreads(flat: AdminCommentDTO[], sortBy: AdminCommentSortOption): 
 
   // Sort replies oldest-first always — create sorted copies in place
   for (const [parentId, replies] of replyMap) {
-    replyMap.set(parentId, [...replies].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
+    replyMap.set(
+      parentId,
+      [...replies].sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      ),
+    );
   }
 
   // Sort top-level by the selected option
@@ -127,10 +145,16 @@ function buildThreads(flat: AdminCommentDTO[], sortBy: AdminCommentSortOption): 
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   } else if (sortBy === "oldest") {
-    sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    sorted.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
   } else {
     // newest
-    sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    sorted.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
   }
 
   return sorted.map((c) => ({ ...c, replies: replyMap.get(c.id) ?? [] }));
@@ -144,39 +168,48 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
   const [error, setError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
 
-  const fetchComments = useCallback(async (preserveExisting: boolean) => {
-    if (preserveExisting) {
-      setIsRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-
-    setError(null);
-
-    try {
-      const searchParams = new URLSearchParams({ sort: sortBy });
-      const resp = await fetch(`/api/admin/posts/${encodeURIComponent(postId)}/comments?${searchParams.toString()}`);
-      if (!resp.ok) {
-        throw new Error("Failed to load admin comments");
+  const fetchComments = useCallback(
+    async (preserveExisting: boolean) => {
+      if (preserveExisting) {
+        setIsRefreshing(true);
+      } else {
+        setLoading(true);
       }
-      const json = await resp.json();
-      const data = CommentsResponseSchema.parse(json);
-      setComments(data.comments);
-    } catch {
-      setError("Failed to load comments.");
-    } finally {
-      setLoading(false);
-      setIsRefreshing(false);
-      hasLoadedRef.current = true;
-    }
-  }, [postId, sortBy]);
+
+      setError(null);
+
+      try {
+        const searchParams = new URLSearchParams({ sort: sortBy });
+        const resp = await fetch(
+          `/api/admin/posts/${encodeURIComponent(postId)}/comments?${searchParams.toString()}`,
+        );
+        if (!resp.ok) {
+          throw new Error("Failed to load admin comments");
+        }
+        const json = await resp.json();
+        const data = CommentsResponseSchema.parse(json);
+        setComments(data.comments);
+      } catch {
+        setError("Failed to load comments.");
+      } finally {
+        setLoading(false);
+        setIsRefreshing(false);
+        hasLoadedRef.current = true;
+      }
+    },
+    [postId, sortBy],
+  );
 
   useEffect(() => {
     void fetchComments(hasLoadedRef.current);
   }, [fetchComments]);
 
-  const handleModerate = async (commentId: string, action: CommentModerationAction) => {
-    const previousComment = comments.find((comment) => comment.id === commentId) ?? null;
+  const handleModerate = async (
+    commentId: string,
+    action: CommentModerationAction,
+  ) => {
+    const previousComment =
+      comments.find((comment) => comment.id === commentId) ?? null;
 
     if (!previousComment) {
       throw new Error("Comment not found");
@@ -210,7 +243,9 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
         throw new Error("Comment no longer exists");
       }
 
-      const updatedComment = result.comments.find((comment) => comment.commentId === commentId);
+      const updatedComment = result.comments.find(
+        (comment) => comment.commentId === commentId,
+      );
       if (!updatedComment) {
         throw new Error("Moderation response was incomplete");
       }
@@ -244,11 +279,20 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
     }
   };
 
-  const threads = useMemo(() => buildThreads(comments, sortBy), [comments, sortBy]);
+  const threads = useMemo(
+    () => buildThreads(comments, sortBy),
+    [comments, sortBy],
+  );
   const summaryStats = useMemo<CommentSummaryStat[]>(() => {
-    const topLevelCount = comments.filter((comment) => comment.parentId === null).length;
-    const hiddenCount = comments.filter((comment) => comment.visibility === "hidden").length;
-    const deletedCount = comments.filter((comment) => comment.visibility === "deleted").length;
+    const topLevelCount = comments.filter(
+      (comment) => comment.parentId === null,
+    ).length;
+    const hiddenCount = comments.filter(
+      (comment) => comment.visibility === "hidden",
+    ).length;
+    const deletedCount = comments.filter(
+      (comment) => comment.visibility === "deleted",
+    ).length;
     const flaggedCount = comments.filter((comment) => comment.isFlagged).length;
 
     return [
@@ -267,7 +311,10 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
           <div className="h-4 w-28 rounded-full bg-[var(--accent-soft)]" />
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 xl:grid-cols-5">
             {[0, 1, 2, 3, 4].map((item) => (
-              <div key={item} className="rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3">
+              <div
+                key={item}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3"
+              >
                 <div className="h-3 w-16 rounded-full bg-[var(--surface-strong)]" />
                 <div className="mt-3 h-7 w-10 rounded-full bg-[var(--surface-strong)]" />
               </div>
@@ -276,7 +323,10 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
         </div>
 
         {[0, 1, 2].map((item) => (
-          <div key={item} className="animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 sm:p-6">
+          <div
+            key={item}
+            className="animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 sm:p-6"
+          >
             <div className="flex flex-wrap items-center gap-3">
               <div className="h-4 w-28 rounded-full bg-[var(--surface-strong)]" />
               <div className="h-4 w-20 rounded-full bg-[var(--surface-strong)]" />
@@ -303,9 +353,13 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Thread review</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+              Thread review
+            </p>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-secondary)]">
-              Review the full conversation in place. Hidden and deleted comments stay visible here so moderation decisions keep their original context.
+              Review the full conversation in place. Hidden and deleted comments
+              stay visible here so moderation decisions keep their original
+              context.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -333,8 +387,13 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
                       : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]";
 
               return (
-                <div key={stat.label} className={`rounded-2xl border px-4 py-3 ${toneClasses}`}>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-80">{stat.label}</p>
+                <div
+                  key={stat.label}
+                  className={`rounded-2xl border px-4 py-3 ${toneClasses}`}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-80">
+                    {stat.label}
+                  </p>
                   <p className="mt-2 text-2xl font-semibold">{stat.value}</p>
                 </div>
               );

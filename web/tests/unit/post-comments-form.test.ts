@@ -8,7 +8,9 @@ import {
 
 describe("comment form schemas", () => {
   it("accepts text ids for post params and moderation payloads", () => {
-    expect(postCommentsParamsSchema.parse({ postId: "post_123" })).toEqual({ postId: "post_123" });
+    expect(postCommentsParamsSchema.parse({ postId: "post_123" })).toEqual({
+      postId: "post_123",
+    });
     expect(
       moderateCommentsSchema.parse({
         commentIds: ["comment_123", "comment-456"],
@@ -21,7 +23,9 @@ describe("comment form schemas", () => {
   });
 
   it("rejects invalid text ids", () => {
-    expect(postCommentsParamsSchema.safeParse({ postId: "" }).success).toBe(false);
+    expect(postCommentsParamsSchema.safeParse({ postId: "" }).success).toBe(
+      false,
+    );
     expect(
       moderateCommentsSchema.safeParse({
         commentIds: ["bad id with spaces"],

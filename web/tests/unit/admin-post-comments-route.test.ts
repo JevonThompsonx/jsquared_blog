@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -55,7 +57,9 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
       remaining: 119,
       resetAt: Date.now() + 60_000,
     });
-    vi.mocked(tooManyRequests).mockImplementation(() => NextResponse.json({ error: "Too many requests" }, { status: 429 }));
+    vi.mocked(tooManyRequests).mockImplementation(() =>
+      NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+    );
   });
 
   afterEach(() => {
@@ -65,9 +69,12 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
   it("returns 401 when not authenticated", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(null);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/comments"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/comments"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
@@ -75,13 +82,24 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
 
   it("returns the throttled response when rate limited", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
-    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, limit: 120, remaining: 0, resetAt: Date.now() + 60_000 });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: false,
+      limit: 120,
+      remaining: 0,
+      resetAt: Date.now() + 60_000,
+    });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/comments"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/comments"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response).toBe(throttled);
     expect(vi.mocked(listCommentsForAdmin)).not.toHaveBeenCalled();
@@ -90,9 +108,12 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
   it("returns 400 for whitespace-only post ids", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/%20%20%20/comments"), {
-      params: Promise.resolve({ postId: "   " }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/%20%20%20/comments"),
+      {
+        params: Promise.resolve({ postId: "   " }),
+      },
+    );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid post id" });
@@ -101,9 +122,12 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
   it("returns 400 for invalid sort options", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/comments?sort=bad"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts/post-1/comments?sort=bad"),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid sort option" });
@@ -111,11 +135,18 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
 
   it("returns 500 for unexpected lookup failures", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
-    vi.mocked(listCommentsForAdmin).mockRejectedValue(new Error("database offline"));
+    vi.mocked(listCommentsForAdmin).mockRejectedValue(
+      new Error("database offline"),
+    );
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/comments?sort=likes"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request(
+        "http://localhost/api/admin/posts/post-1/comments?sort=likes",
+      ),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Failed to load comments" });
@@ -125,12 +156,20 @@ describe("GET /api/admin/posts/[postId]/comments", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
     vi.mocked(listCommentsForAdmin).mockResolvedValue(MOCK_COMMENTS);
 
-    const response = await GET(new Request("http://localhost/api/admin/posts/post-1/comments?sort=oldest"), {
-      params: Promise.resolve({ postId: "post-1" }),
-    });
+    const response = await GET(
+      new Request(
+        "http://localhost/api/admin/posts/post-1/comments?sort=oldest",
+      ),
+      {
+        params: Promise.resolve({ postId: "post-1" }),
+      },
+    );
 
     expect(response.status).toBe(200);
-    expect(vi.mocked(listCommentsForAdmin)).toHaveBeenCalledWith("post-1", "oldest");
+    expect(vi.mocked(listCommentsForAdmin)).toHaveBeenCalledWith(
+      "post-1",
+      "oldest",
+    );
     expect(await response.json()).toEqual({
       comments: [
         {

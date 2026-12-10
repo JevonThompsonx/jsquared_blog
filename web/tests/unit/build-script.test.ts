@@ -43,10 +43,13 @@ function prepareBuildScript({
 
   if (platform) {
     vi.doMock("node:process", async () => {
-      const actual = (await vi.importActual("node:process")) as typeof import("node:process") & {
+      const actual = (await vi.importActual(
+        "node:process",
+      )) as typeof import("node:process") & {
         default?: typeof process;
       };
-      const actualProcess = actual.default ?? (actual as unknown as typeof process);
+      const actualProcess =
+        actual.default ?? (actual as unknown as typeof process);
 
       return {
         ...actual,
@@ -59,7 +62,9 @@ function prepareBuildScript({
     });
   }
 
-  const exitSpy = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+  const exitSpy = vi
+    .spyOn(process, "exit")
+    .mockImplementation((() => undefined) as never);
 
   if (nodeOptions === undefined) {
     delete process.env.NODE_OPTIONS;
@@ -95,7 +100,8 @@ describe("web/scripts/build.ts", () => {
 
   it("sanitizes NODE_OPTIONS before spawning next build", async () => {
     const { loadPromise, spawnSync, exitSpy } = prepareBuildScript({
-      nodeOptions: "--enable-source-maps --inspect=127.0.0.1:9229 --max-old-space-size=2048",
+      nodeOptions:
+        "--enable-source-maps --inspect=127.0.0.1:9229 --max-old-space-size=2048",
       extraEnv: { BUILD_SCRIPT_TEST_ENV: "keep-me" },
     });
 
@@ -150,7 +156,9 @@ describe("web/scripts/build.ts", () => {
 
     await loadPromise;
 
-    const buildCallIndex = rmSync.mock.calls.findIndex(([target]) => /[\\/]\.next[\\/]build$/.test(String(target)));
+    const buildCallIndex = rmSync.mock.calls.findIndex(([target]) =>
+      /[\\/]\.next[\\/]build$/.test(String(target)),
+    );
 
     expect(buildCallIndex).toBeGreaterThanOrEqual(0);
     expect(rmSync.mock.calls[buildCallIndex]).toEqual([
@@ -160,7 +168,9 @@ describe("web/scripts/build.ts", () => {
         recursive: true,
       },
     ]);
-    expect(rmSync.mock.invocationCallOrder[buildCallIndex]).toBeLessThan(spawnSync.mock.invocationCallOrder[0]);
+    expect(rmSync.mock.invocationCallOrder[buildCallIndex]).toBeLessThan(
+      spawnSync.mock.invocationCallOrder[0],
+    );
   });
 
   it("throws the child process error instead of swallowing it", async () => {
@@ -179,7 +189,9 @@ describe("web/scripts/build.ts", () => {
 
     await loadPromise;
 
-    const staticCallIndex = rmSync.mock.calls.findIndex(([target]) => /[\\/]\.next[\\/]static$/.test(String(target)));
+    const staticCallIndex = rmSync.mock.calls.findIndex(([target]) =>
+      /[\\/]\.next[\\/]static$/.test(String(target)),
+    );
 
     expect(staticCallIndex).toBeGreaterThanOrEqual(0);
     expect(rmSync.mock.calls[staticCallIndex]).toEqual([
@@ -189,7 +201,9 @@ describe("web/scripts/build.ts", () => {
         recursive: true,
       },
     ]);
-    expect(rmSync.mock.invocationCallOrder[staticCallIndex]).toBeLessThan(spawnSync.mock.invocationCallOrder[0]);
+    expect(rmSync.mock.invocationCallOrder[staticCallIndex]).toBeLessThan(
+      spawnSync.mock.invocationCallOrder[0],
+    );
   });
 
   it("retries one transient Windows EPERM cleanup failure before building", async () => {

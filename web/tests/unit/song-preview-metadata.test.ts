@@ -32,7 +32,8 @@ describe("getSongPreviewMetadata", () => {
       spotify: {
         kind: "album",
         canonicalUrl: "https://open.spotify.com/album/1ATL5GLyefJaxhQzSPVrLX",
-        embedUrl: "https://open.spotify.com/embed/album/1ATL5GLyefJaxhQzSPVrLX?utm_source=generator&theme=0",
+        embedUrl:
+          "https://open.spotify.com/embed/album/1ATL5GLyefJaxhQzSPVrLX?utm_source=generator&theme=0",
         height: 352,
       },
     });

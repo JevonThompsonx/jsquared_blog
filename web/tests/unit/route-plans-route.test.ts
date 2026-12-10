@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
-const { checkRateLimitMock, getClientIpMock, tooManyRequestsMock } = vi.hoisted(() => ({
-  checkRateLimitMock: vi.fn(),
-  getClientIpMock: vi.fn(() => "203.0.113.5"),
-  tooManyRequestsMock: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
-}));
+const { checkRateLimitMock, getClientIpMock, tooManyRequestsMock } = vi.hoisted(
+  () => ({
+    checkRateLimitMock: vi.fn(),
+    getClientIpMock: vi.fn(() => "203.0.113.5"),
+    tooManyRequestsMock: vi.fn(() =>
+      NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+    ),
+  }),
+);
 
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: checkRateLimitMock,
@@ -26,7 +30,8 @@ function seedRequiredServerEnv() {
   process.env.SUPABASE_ANON_KEY ??= "test-supabase-key";
 }
 
-let routeModulePromise: Promise<typeof import("@/app/api/route-plans/route")> | undefined;
+let routeModulePromise:
+  Promise<typeof import("@/app/api/route-plans/route")> | undefined;
 
 async function loadRouteModule() {
   seedRequiredServerEnv();
@@ -84,7 +89,11 @@ describe("POST /api/route-plans", () => {
       new Request("http://localhost/api/route-plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: "public-wishlist", origin: "", destination: "Banff, AB" }),
+        body: JSON.stringify({
+          source: "public-wishlist",
+          origin: "",
+          destination: "Banff, AB",
+        }),
       }),
     );
 

@@ -10,9 +10,12 @@ vi.mock("@/server/queries/posts", () => ({
 
 vi.mock("@/server/feeds/rss", () => ({
   buildRssXml: vi.fn(() => "<rss />"),
-  createRssResponse: vi.fn((xml: string) => new Response(xml, {
-    headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
-  })),
+  createRssResponse: vi.fn(
+    (xml: string) =>
+      new Response(xml, {
+        headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
+      }),
+  ),
 }));
 
 import { GET } from "@/app/(blog)/tag/[slug]/feed.xml/route";
@@ -26,9 +29,12 @@ describe("GET /tag/[slug]/feed.xml", () => {
   });
 
   it("returns 400 for whitespace-only tag slugs before tag lookup", async () => {
-    const response = await GET(new Request("http://localhost/tag/%20%20/feed.xml"), {
-      params: Promise.resolve({ slug: "   " }),
-    });
+    const response = await GET(
+      new Request("http://localhost/tag/%20%20/feed.xml"),
+      {
+        params: Promise.resolve({ slug: "   " }),
+      },
+    );
 
     expect(response.status).toBe(400);
     expect(await response.text()).toBe("Invalid tag");
@@ -45,18 +51,27 @@ describe("GET /tag/[slug]/feed.xml", () => {
     });
     vi.mocked(listPublishedPostsByTagSlug).mockResolvedValue([]);
 
-    const response = await GET(new Request("http://localhost/tag/waterfalls/feed.xml"), {
-      params: Promise.resolve({ slug: "  waterfalls  " }),
-    });
+    const response = await GET(
+      new Request("http://localhost/tag/waterfalls/feed.xml"),
+      {
+        params: Promise.resolve({ slug: "  waterfalls  " }),
+      },
+    );
 
     expect(response.status).toBe(200);
     expect(vi.mocked(getTagBySlug)).toHaveBeenCalledWith("waterfalls");
-    expect(vi.mocked(listPublishedPostsByTagSlug)).toHaveBeenCalledWith("waterfalls", 100, 0);
-    expect(vi.mocked(buildRssXml)).toHaveBeenCalledWith(expect.objectContaining({
-      title: "Waterfalls - J²Adventures",
-      selfUrl: "https://jsquaredadventures.com/tag/waterfalls/feed.xml",
-      siteUrl: "https://jsquaredadventures.com/tag/waterfalls",
-    }));
+    expect(vi.mocked(listPublishedPostsByTagSlug)).toHaveBeenCalledWith(
+      "waterfalls",
+      100,
+      0,
+    );
+    expect(vi.mocked(buildRssXml)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Waterfalls - J²Adventures",
+        selfUrl: "https://jsquaredadventures.com/tag/waterfalls/feed.xml",
+        siteUrl: "https://jsquaredadventures.com/tag/waterfalls",
+      }),
+    );
     expect(vi.mocked(createRssResponse)).toHaveBeenCalled();
   });
 });

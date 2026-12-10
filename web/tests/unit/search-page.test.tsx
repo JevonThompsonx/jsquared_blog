@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header shell"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header shell"),
 }));
 
 vi.mock("@/components/blog/filtered-feed", () => ({
@@ -86,7 +87,9 @@ describe("SearchPage", () => {
   it("keeps the route dynamic and renders the empty-query prompt with search input", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([samplePost]);
 
-    const markup = renderToStaticMarkup(await SearchPage({ searchParams: Promise.resolve({}) }));
+    const markup = renderToStaticMarkup(
+      await SearchPage({ searchParams: Promise.resolve({}) }),
+    );
 
     expect(dynamic).toBe("force-dynamic");
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "");
@@ -97,39 +100,47 @@ describe("SearchPage", () => {
     expect(markup).toContain('data-placeholder="Search stories… (⌘K)"');
     expect(markup).toContain('data-suggestions="true"');
     expect(markup).toContain('data-testid="filtered-feed"');
-    expect(markup).toContain("data-search=\"\"");
+    expect(markup).toContain('data-search=""');
   });
 
   it("renders the search input pre-filled with the q param and forwards to FilteredFeed", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([samplePost]);
 
-    const markup = renderToStaticMarkup(await SearchPage({ searchParams: Promise.resolve({ q: "Sierra" }) }));
+    const markup = renderToStaticMarkup(
+      await SearchPage({ searchParams: Promise.resolve({ q: "Sierra" }) }),
+    );
 
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "Sierra");
     expect(markup).toContain("Results for “Sierra”");
     expect(markup).toContain('data-value="Sierra"');
-    expect(markup).toContain("data-search=\"Sierra\"");
+    expect(markup).toContain('data-search="Sierra"');
   });
 
   it("trims whitespace-only q params to an empty query and shows the start-search empty state", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([]);
 
-    const markup = renderToStaticMarkup(await SearchPage({ searchParams: Promise.resolve({ q: "   " }) }));
+    const markup = renderToStaticMarkup(
+      await SearchPage({ searchParams: Promise.resolve({ q: "   " }) }),
+    );
 
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "");
     expect(markup).toContain('data-value=""');
-    expect(markup).toContain("data-search=\"\"");
+    expect(markup).toContain('data-search=""');
   });
 
   it("renders the no-results empty state when results are empty for a non-empty query", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([]);
 
     const markup = renderToStaticMarkup(
-      await SearchPage({ searchParams: Promise.resolve({ q: "NowhereVille" }) }),
+      await SearchPage({
+        searchParams: Promise.resolve({ q: "NowhereVille" }),
+      }),
     );
 
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "NowhereVille");
     expect(markup).toContain("No results for “NowhereVille”");
-    expect(markup).toContain("Try a place name, a season, or a road-trip keyword");
+    expect(markup).toContain(
+      "Try a place name, a season, or a road-trip keyword",
+    );
   });
 });

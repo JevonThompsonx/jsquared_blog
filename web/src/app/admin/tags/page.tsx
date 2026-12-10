@@ -4,9 +4,16 @@ import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
 import { requireAdminSession } from "@/lib/auth/session";
 import { captureException } from "@/lib/sentry";
-import { listAllTagsWithCounts, type AdminTagRecord } from "@/server/dal/admin-tags";
+import {
+  listAllTagsWithCounts,
+  type AdminTagRecord,
+} from "@/server/dal/admin-tags";
 
-import { createTagAction, deleteTagAction, updateTagDescriptionAction } from "./actions";
+import {
+  createTagAction,
+  deleteTagAction,
+  updateTagDescriptionAction,
+} from "./actions";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -58,16 +65,25 @@ export default async function AdminTagsPage({
   }
 
   return (
-    <main id="main-content" className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8" style={{ background: "var(--background)" }}>
+    <main
+      id="main-content"
+      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      style={{ background: "var(--background)" }}
+    >
       <SiteHeader />
 
       <section className="container mx-auto max-w-[min(92rem,calc(100vw-2rem))]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">Admin</p>
-            <h1 className="mt-1 text-3xl font-bold text-[var(--text-primary)]">Manage Tags</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+              Admin
+            </p>
+            <h1 className="mt-1 text-3xl font-bold text-[var(--text-primary)]">
+              Manage Tags
+            </h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">
-              Keep tag descriptions crisp and browse-friendly so archive pages feel curated instead of auto-generated.
+              Keep tag descriptions crisp and browse-friendly so archive pages
+              feel curated instead of auto-generated.
             </p>
           </div>
           <Link
@@ -94,10 +110,14 @@ export default async function AdminTagsPage({
             className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
             data-testid="admin-tags-create-form"
           >
-            <h2 className="text-xl font-semibold text-[var(--text-primary)]">Create tag</h2>
+            <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+              Create tag
+            </h2>
             <div className="mt-5 space-y-4">
               <label className="block text-sm text-[var(--text-secondary)]">
-                <span className="mb-1 block font-medium text-[var(--text-primary)]">Name</span>
+                <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                  Name
+                </span>
                 <input
                   className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
                   maxLength={120}
@@ -108,7 +128,10 @@ export default async function AdminTagsPage({
               </label>
               <label className="block text-sm text-[var(--text-secondary)]">
                 <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                  Slug <span className="font-normal text-[var(--text-secondary)]">(optional — auto-generated from name)</span>
+                  Slug{" "}
+                  <span className="font-normal text-[var(--text-secondary)]">
+                    (optional — auto-generated from name)
+                  </span>
                 </span>
                 <input
                   className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
@@ -121,7 +144,10 @@ export default async function AdminTagsPage({
               </label>
               <label className="block text-sm text-[var(--text-secondary)]">
                 <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                  Description <span className="font-normal text-[var(--text-secondary)]">(optional, max 500 chars)</span>
+                  Description{" "}
+                  <span className="font-normal text-[var(--text-secondary)]">
+                    (optional, max 500 chars)
+                  </span>
                 </span>
                 <textarea
                   className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
@@ -148,12 +174,18 @@ export default async function AdminTagsPage({
                 Tag data is temporarily unavailable. Please try again later.
               </p>
             ) : tagsList.length === 0 ? (
-              <p className="px-6 py-10 text-center text-sm text-[var(--text-secondary)]" data-testid="admin-tags-empty">
-                No tags yet. Use the form on the left to create the first one — they will also appear here
-                automatically when added to posts.
+              <p
+                className="px-6 py-10 text-center text-sm text-[var(--text-secondary)]"
+                data-testid="admin-tags-empty"
+              >
+                No tags yet. Use the form on the left to create the first one —
+                they will also appear here automatically when added to posts.
               </p>
             ) : (
-              <ul className="divide-y divide-[var(--border)]" data-testid="admin-tags-list">
+              <ul
+                className="divide-y divide-[var(--border)]"
+                data-testid="admin-tags-list"
+              >
                 {tagsList.map((tag) => (
                   <li
                     key={tag.id}
@@ -165,14 +197,21 @@ export default async function AdminTagsPage({
                       <div className="grid w-full gap-4 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start xl:gap-6">
                         <div>
                           <div className="flex flex-wrap items-center gap-2 xl:gap-3">
-                            <span className="font-semibold text-[var(--text-primary)]">{tag.name}</span>
-                            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--accent)]">
-                              {tag.postCount} {tag.postCount === 1 ? "post" : "posts"}
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {tag.name}
                             </span>
-                            <span className="text-xs text-[var(--text-secondary)]">/tag/{tag.slug}</span>
+                            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--accent)]">
+                              {tag.postCount}{" "}
+                              {tag.postCount === 1 ? "post" : "posts"}
+                            </span>
+                            <span className="text-xs text-[var(--text-secondary)]">
+                              /tag/{tag.slug}
+                            </span>
                           </div>
                           <p className="mt-3 max-w-sm text-sm leading-7 text-[var(--text-secondary)]">
-                            This copy appears in the tag header and should help readers understand what kind of stories they will find in the archive.
+                            This copy appears in the tag header and should help
+                            readers understand what kind of stories they will
+                            find in the archive.
                           </p>
                         </div>
 
@@ -199,7 +238,11 @@ export default async function AdminTagsPage({
                               Save
                             </button>
                           </form>
-                          <form action={deleteTagAction} className="flex" data-testid="admin-tag-delete-form">
+                          <form
+                            action={deleteTagAction}
+                            className="flex"
+                            data-testid="admin-tag-delete-form"
+                          >
                             <input name="id" type="hidden" value={tag.id} />
                             <button
                               aria-label={`Delete tag ${tag.name}`}

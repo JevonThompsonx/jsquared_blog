@@ -2,9 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
 vi.mock("@/lib/rate-limit", () => ({
-  checkRateLimit: vi.fn(() => Promise.resolve({ allowed: true, limit: 30, remaining: 29, resetAt: Date.now() + 60_000 })),
+  checkRateLimit: vi.fn(() =>
+    Promise.resolve({
+      allowed: true,
+      limit: 30,
+      remaining: 29,
+      resetAt: Date.now() + 60_000,
+    }),
+  ),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("next/cache", () => ({
@@ -44,11 +53,21 @@ describe("GET /api/cron/publish-scheduled", () => {
   it("returns throttled response when rate limited", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("CRON_SECRET", "");
-    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, limit: 30, remaining: 0, resetAt: Date.now() + 60_000 });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: false,
+      limit: 30,
+      remaining: 0,
+      resetAt: Date.now() + 60_000,
+    });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
-    const response = await GET(new Request("http://localhost/api/cron/publish-scheduled"));
+    const response = await GET(
+      new Request("http://localhost/api/cron/publish-scheduled"),
+    );
 
     expect(response).toBe(throttled);
     expect(vi.mocked(publishDueScheduledPosts)).not.toHaveBeenCalled();
@@ -74,7 +93,9 @@ describe("GET /api/cron/publish-scheduled", () => {
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("CRON_SECRET", "");
 
-    const response = await GET(new Request("http://localhost/api/cron/publish-scheduled"));
+    const response = await GET(
+      new Request("http://localhost/api/cron/publish-scheduled"),
+    );
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Internal error" });
@@ -92,7 +113,9 @@ describe("GET /api/cron/publish-scheduled", () => {
       nowIso: "2026-03-29T21:00:00.000Z",
     });
 
-    const response = await GET(new Request("http://localhost/api/cron/publish-scheduled"));
+    const response = await GET(
+      new Request("http://localhost/api/cron/publish-scheduled"),
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -198,7 +221,8 @@ describe("GET /api/cron/publish-scheduled", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CRON_SECRET", "very-secret-token");
 
-    const { deactivateLinkedWishlistPlaces } = await import("@/server/dal/admin-wishlist-places");
+    const { deactivateLinkedWishlistPlaces } =
+      await import("@/server/dal/admin-wishlist-places");
 
     vi.mocked(publishDueScheduledPosts).mockResolvedValue({
       scannedCount: 3,
@@ -209,7 +233,9 @@ describe("GET /api/cron/publish-scheduled", () => {
     vi.mocked(revalidatePath).mockImplementationOnce(() => {
       throw new Error("cache backend unavailable");
     });
-    vi.mocked(deactivateLinkedWishlistPlaces).mockRejectedValueOnce(new Error("wishlist offline"));
+    vi.mocked(deactivateLinkedWishlistPlaces).mockRejectedValueOnce(
+      new Error("wishlist offline"),
+    );
 
     const response = await GET(
       new Request("http://localhost/api/cron/publish-scheduled", {

@@ -49,15 +49,15 @@ credential account, and `email_verified=0`; they cannot sign in. Backfilled
 
 ## Flows
 
-| Flow | Behavior |
-|---|---|
-| Signup | name/email/password (12–128); creates user, credential account, profile; sends 24 h verification email |
-| Verify | `/verify-email` button posts the token; page load does not consume it |
-| Login | generic invalid-credentials error; unverified accounts get a resend action |
-| Forgot/reset | always generic “if an account exists”; 1 h token; reset revokes all sessions |
-| Change password | requires current password; revokes other sessions |
-| Change email | disabled in v1; account email is read-only |
-| Logout | deletes the session row and clears cookies |
+| Flow            | Behavior                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Signup          | name/email/password (12–128); creates user, credential account, profile; sends 24 h verification email |
+| Verify          | `/verify-email` button posts the token; page load does not consume it                                  |
+| Login           | generic invalid-credentials error; unverified accounts get a resend action                             |
+| Forgot/reset    | always generic “if an account exists”; 1 h token; reset revokes all sessions                           |
+| Change password | requires current password; revokes other sessions                                                      |
+| Change email    | disabled in v1; account email is read-only                                                             |
+| Logout          | deletes the session row and clears cookies                                                             |
 
 ## Verified evidence
 
@@ -100,15 +100,15 @@ Production (apex through Cloudflare, release `20261124T1620`):
 
 ## Gates
 
-| Check | Result |
-|---|---|
-| typecheck | PASS |
-| lint | PASS (0 errors; 4 pre-existing warnings) |
-| unit tests | 1335/1335 PASS (173 files) |
-| `build:node` + package | PASS |
+| Check                  | Result                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| typecheck              | PASS                                                                         |
+| lint                   | PASS (0 errors; 4 pre-existing warnings)                                     |
+| unit tests             | 1335/1335 PASS (173 files)                                                   |
+| `build:node` + package | PASS                                                                         |
 | local auth integration | PASS (signup, verification, unverified block, reset, old-password rejection) |
-| production HTTP smoke | PASS (above) |
-| production DB | 8 users, 0 comments, 0 bookmarks, 19 migrations, auth tables present |
+| production HTTP smoke  | PASS (above)                                                                 |
+| production DB          | 8 users, 0 comments, 0 bookmarks, 19 migrations, auth tables present         |
 
 ## Residual risks / not verified
 

@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminSession } from "@/lib/auth/session";
-import { ADMIN_FLASH_COOKIE_NAME, getAdminFlashCookieOptions } from "@/lib/admin-flash";
+import {
+  ADMIN_FLASH_COOKIE_NAME,
+  getAdminFlashCookieOptions,
+} from "@/lib/admin-flash";
 
-export async function GET(_request: Request, context: { params: Promise<{ postId: string }> }) {
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ postId: string }> },
+) {
   const session = await requireAdminSession();
   const requestUrl = new URL(_request.url);
 
@@ -13,10 +19,17 @@ export async function GET(_request: Request, context: { params: Promise<{ postId
 
   const { postId } = await context.params;
   const response = NextResponse.redirect(
-    new URL(`/admin?postId=${encodeURIComponent(postId)}&editRemoved=1`, requestUrl),
+    new URL(
+      `/admin?postId=${encodeURIComponent(postId)}&editRemoved=1`,
+      requestUrl,
+    ),
   );
 
-  response.cookies.set(ADMIN_FLASH_COOKIE_NAME, "editRemoved", getAdminFlashCookieOptions(requestUrl.protocol === "https:"));
+  response.cookies.set(
+    ADMIN_FLASH_COOKIE_NAME,
+    "editRemoved",
+    getAdminFlashCookieOptions(requestUrl.protocol === "https:"),
+  );
 
   return response;
 }

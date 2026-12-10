@@ -6,10 +6,11 @@ vi.mock("@/server/queries/posts", () => ({
 
 vi.mock("@/server/feeds/rss", () => ({
   buildRssXml: vi.fn(() => "<rss />"),
-  createRssResponse: vi.fn((xml: string) =>
-    new Response(xml, {
-      headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
-    }),
+  createRssResponse: vi.fn(
+    (xml: string) =>
+      new Response(xml, {
+        headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
+      }),
   ),
 }));
 

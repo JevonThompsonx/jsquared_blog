@@ -94,7 +94,10 @@ describe("createTag", () => {
     makeSelectWhere([]);
     makeInsertChain();
 
-    const result = await createTag({ name: "Overlanding", description: "Stories from the trail" });
+    const result = await createTag({
+      name: "Overlanding",
+      description: "Stories from the trail",
+    });
 
     expect(result.id).toBe("tag-overlanding");
     expect(result.createdAt).toBeInstanceOf(Date);
@@ -112,13 +115,17 @@ describe("createTag", () => {
   });
 
   it("rejects blank tag names", async () => {
-    await expect(createTag({ name: "" })).rejects.toThrow("Tag name is required");
+    await expect(createTag({ name: "" })).rejects.toThrow(
+      "Tag name is required",
+    );
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
   it("throws TagSlugConflictError when slug is taken", async () => {
     makeSelectWhere([{ id: "tag-overlanding" }]);
-    await expect(createTag({ name: "Overlanding" })).rejects.toBeInstanceOf(TagSlugConflictError);
+    await expect(createTag({ name: "Overlanding" })).rejects.toBeInstanceOf(
+      TagSlugConflictError,
+    );
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
@@ -126,7 +133,10 @@ describe("createTag", () => {
     makeSelectWhere([]);
     makeInsertChain();
 
-    const result = await createTag({ name: "Overlanding", slug: "  off-road  " });
+    const result = await createTag({
+      name: "Overlanding",
+      slug: "  off-road  ",
+    });
 
     expect(result.id).toBe("tag-off-road");
     const insertArgs = mockValues.mock.calls[0]![0] as Record<string, unknown>;
@@ -153,7 +163,10 @@ describe("updateTag", () => {
     makeUpdateChain();
 
     const before = Date.now();
-    const result = await updateTag({ id: "tag-1", description: "Updated copy" });
+    const result = await updateTag({
+      id: "tag-1",
+      description: "Updated copy",
+    });
     const after = Date.now();
 
     expect(result.id).toBe("tag-1");
@@ -168,9 +181,9 @@ describe("updateTag", () => {
 
   it("updates the name and slug and detects slug conflict", async () => {
     makeSelectWhere([{ id: "tag-2" }]);
-    await expect(updateTag({ id: "tag-1", name: "Overland", slug: "overland" })).rejects.toBeInstanceOf(
-      TagSlugConflictError,
-    );
+    await expect(
+      updateTag({ id: "tag-1", name: "Overland", slug: "overland" }),
+    ).rejects.toBeInstanceOf(TagSlugConflictError);
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -186,12 +199,16 @@ describe("updateTag", () => {
   });
 
   it("rejects empty id", async () => {
-    await expect(updateTag({ id: "", name: "x" })).rejects.toThrow("Tag id is required");
+    await expect(updateTag({ id: "", name: "x" })).rejects.toThrow(
+      "Tag id is required",
+    );
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it("rejects empty name when provided", async () => {
-    await expect(updateTag({ id: "tag-1", name: "   " })).rejects.toThrow("Tag name is required");
+    await expect(updateTag({ id: "tag-1", name: "   " })).rejects.toThrow(
+      "Tag name is required",
+    );
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 

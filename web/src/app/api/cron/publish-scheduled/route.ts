@@ -29,7 +29,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     return authError;
   }
 
-  const rl = await checkRateLimit(`cron-publish-scheduled:${getClientIp(request)}`, 30, 60_000);
+  const rl = await checkRateLimit(
+    `cron-publish-scheduled:${getClientIp(request)}`,
+    30,
+    60_000,
+  );
   if (!rl.allowed) {
     return tooManyRequests(rl);
   }
@@ -55,7 +59,10 @@ export async function GET(request: Request): Promise<NextResponse> {
     revalidatePath("/admin");
   } catch (error) {
     errors += 1;
-    console.error("[cron] publish-scheduled revalidation failed for /admin:", error);
+    console.error(
+      "[cron] publish-scheduled revalidation failed for /admin:",
+      error,
+    );
   }
 
   if (result.updatedPostIds.length > 0) {

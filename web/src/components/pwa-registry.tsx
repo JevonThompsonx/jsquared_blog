@@ -1,22 +1,21 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
+import { useEffect } from "react";
 
 export function ServiceWorkerRegistry() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== "production") {
       return;
     }
 
     if (
-      'serviceWorker' in navigator &&
-      (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
+      "serviceWorker" in navigator &&
+      (window.location.protocol === "https:" ||
+        window.location.hostname === "localhost")
     ) {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .catch((error: unknown) => {
-          console.error('Service Worker registration failed:', error);
-        });
+      navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+        console.error("Service Worker registration failed:", error);
+      });
     }
   }, []);
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { adminWishlistPlaceFormSchema, adminWishlistPlaceUpdateFormSchema } from "@/server/forms/admin-wishlist-place";
+import {
+  adminWishlistPlaceFormSchema,
+  adminWishlistPlaceUpdateFormSchema,
+} from "@/server/forms/admin-wishlist-place";
 
 describe("adminWishlistPlaceFormSchema", () => {
   it("accepts a valid create payload and normalizes defaults", () => {

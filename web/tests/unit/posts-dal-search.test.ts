@@ -58,7 +58,11 @@ vi.mock("drizzle-orm", () => ({
   eq: vi.fn((col: unknown, val: unknown) => ({ kind: "eq", col, val })),
   or: vi.fn((...args: unknown[]) => ({ kind: "or", args })),
   sql: Object.assign(
-    vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({ kind: "sql", strings, values })),
+    vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({
+      kind: "sql",
+      strings,
+      values,
+    })),
     { raw: vi.fn((s: string) => ({ kind: "sql-raw", value: s })) },
   ),
 }));
@@ -170,7 +174,10 @@ describe("searchPublishedPostRecords", () => {
     expect(whereArgs.kind).toBe("and");
     expect(whereArgs.args).toHaveLength(2);
     // The second clause is the OR (for search)
-    const searchClause = whereArgs.args[1] as { kind: string; args: Array<{ kind: string }> };
+    const searchClause = whereArgs.args[1] as {
+      kind: string;
+      args: Array<{ kind: string }>;
+    };
     expect(searchClause.kind).toBe("or");
     // 5 search conditions: title, excerpt, contentPlainText, categories.name, tags.name
     expect(searchClause.args).toHaveLength(5);
@@ -182,7 +189,9 @@ describe("searchPublishedPostRecords", () => {
     await searchPublishedPostRecords("Sierra", 10, 0);
 
     // All 5 search conditions are sql() tagged templates
-    const sqlMock = (await import("drizzle-orm")).sql as unknown as ReturnType<typeof vi.fn>;
+    const sqlMock = (await import("drizzle-orm")).sql as unknown as ReturnType<
+      typeof vi.fn
+    >;
     expect(sqlMock).toHaveBeenCalled();
   });
 
@@ -191,12 +200,16 @@ describe("searchPublishedPostRecords", () => {
 
     await searchPublishedPostRecords("VAN LIFE", 10, 0);
 
-    const sqlMock = (await import("drizzle-orm")).sql as unknown as ReturnType<typeof vi.fn>;
+    const sqlMock = (await import("drizzle-orm")).sql as unknown as ReturnType<
+      typeof vi.fn
+    >;
     expect(sqlMock).toHaveBeenCalled();
     // Walk all calls; at least one value should be the lowercased pattern.
     const allCalls = sqlMock.mock.calls;
     const flattenedValues = allCalls.flatMap((c) => (c as unknown[]).slice(1));
-    const patternUsed = flattenedValues.find((v) => typeof v === "string" && v === "%van life%");
+    const patternUsed = flattenedValues.find(
+      (v) => typeof v === "string" && v === "%van life%",
+    );
     expect(patternUsed).toBeDefined();
   });
 
@@ -205,10 +218,16 @@ describe("searchPublishedPostRecords", () => {
 
     await searchPublishedPostRecords("100%_safe", 10, 0);
 
-    const sqlMock = (await import("drizzle-orm")).sql as unknown as ReturnType<typeof vi.fn>;
+    const sqlMock = (await import("drizzle-orm")).sql as unknown as ReturnType<
+      typeof vi.fn
+    >;
     // The pattern should contain escaped backslash-prefixed wildcards.
-    const flattenedValues = sqlMock.mock.calls.flatMap((c) => (c as unknown[]).slice(1));
-    const patternUsed = flattenedValues.find((v) => typeof v === "string" && v.startsWith("%"));
+    const flattenedValues = sqlMock.mock.calls.flatMap((c) =>
+      (c as unknown[]).slice(1),
+    );
+    const patternUsed = flattenedValues.find(
+      (v) => typeof v === "string" && v.startsWith("%"),
+    );
     expect(patternUsed).toBe("%100\\%\\_safe%");
   });
 

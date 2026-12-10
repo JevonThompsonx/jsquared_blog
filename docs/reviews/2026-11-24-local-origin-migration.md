@@ -17,17 +17,17 @@ Stadia/OSM external where self-hosting would add disproportionate risk.
 
 ## Decisions
 
-| Area | Decision | Rationale |
-|---|---|---|
-| Origin | Next 16 standalone on CT153, systemd | One process, native journald, symlink rollback; no Docker layer needed |
-| Database | SQLite `file:` at `/srv/blog/shared/blog.db` | 432 KiB; libSQL file mode is a drop-in for the existing Drizzle schema |
-| Media | Content-addressed WebP + `sharp` + Next optimizer | Removes Cloudinary/Cloudflare Images; `/media` stays same-origin and immutable |
-| Rate limit | `RATE_LIMIT_DRIVER=memory` | Single Node process makes in-process state globally consistent |
-| Cron | systemd timers | Replaces Worker cron; no duplicate publisher |
-| Auth | Supabase Auth stays external | Password hashes are not exportable; migration forces password resets |
-| Analytics / errors | Plausible + Sentry stay external | Free tiers, removable, not migration blockers |
-| Maps | Stadia + OSM stay external | Self-hosting tiles/geocoding is 100 GB+ and high maintenance |
-| Email | Listmonk (CT152) + Resend | Already local/verified; self-hosted MTA would hurt deliverability |
+| Area               | Decision                                          | Rationale                                                                      |
+| ------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Origin             | Next 16 standalone on CT153, systemd              | One process, native journald, symlink rollback; no Docker layer needed         |
+| Database           | SQLite `file:` at `/srv/blog/shared/blog.db`      | 432 KiB; libSQL file mode is a drop-in for the existing Drizzle schema         |
+| Media              | Content-addressed WebP + `sharp` + Next optimizer | Removes Cloudinary/Cloudflare Images; `/media` stays same-origin and immutable |
+| Rate limit         | `RATE_LIMIT_DRIVER=memory`                        | Single Node process makes in-process state globally consistent                 |
+| Cron               | systemd timers                                    | Replaces Worker cron; no duplicate publisher                                   |
+| Auth               | Supabase Auth stays external                      | Password hashes are not exportable; migration forces password resets           |
+| Analytics / errors | Plausible + Sentry stay external                  | Free tiers, removable, not migration blockers                                  |
+| Maps               | Stadia + OSM stay external                        | Self-hosting tiles/geocoding is 100 GB+ and high maintenance                   |
+| Email              | Listmonk (CT152) + Resend                         | Already local/verified; self-hosted MTA would hurt deliverability              |
 
 ## Code changes (commit `897d23b`)
 
@@ -81,24 +81,24 @@ Stadia/OSM external where self-hosting would add disproportionate risk.
 
 ## Verification evidence
 
-| Check | Result |
-|---|---|
-| typecheck | PASS |
-| lint | PASS (0 errors; 4 pre-existing warnings) |
-| unit tests | 1383/1383 PASS |
-| `next build` + standalone package | PASS |
-| `/api/health` (origin + apex) | 200 `{database:true, media:true}` |
-| `/`, `/posts/first-adventure` | 200 |
-| Missing post/tag/category/series (human + Googlebot) | 404 |
-| `/sitemap.xml`, `/feed.xml`, `/robots.txt` | 200 |
-| `/media/...webp` | 200, `image/webp`, immutable |
-| `/_next/image?w=640` | 200, 92 KB vs 686 KB original |
-| `/api/og-image/...` | 200 `image/jpeg` 1200×630 |
-| `/admin`, `/api/admin/*` | 302 to Cloudflare Access |
-| comment/bookmark unauthenticated POST | 401 |
-| newsletter invalid email | 400 |
-| cron publish (manual + timer) | 200 `{scanned:0,published:0}` |
-| SQLite backup | created, opens, integrity `ok` |
+| Check                                                | Result                                   |
+| ---------------------------------------------------- | ---------------------------------------- |
+| typecheck                                            | PASS                                     |
+| lint                                                 | PASS (0 errors; 4 pre-existing warnings) |
+| unit tests                                           | 1383/1383 PASS                           |
+| `next build` + standalone package                    | PASS                                     |
+| `/api/health` (origin + apex)                        | 200 `{database:true, media:true}`        |
+| `/`, `/posts/first-adventure`                        | 200                                      |
+| Missing post/tag/category/series (human + Googlebot) | 404                                      |
+| `/sitemap.xml`, `/feed.xml`, `/robots.txt`           | 200                                      |
+| `/media/...webp`                                     | 200, `image/webp`, immutable             |
+| `/_next/image?w=640`                                 | 200, 92 KB vs 686 KB original            |
+| `/api/og-image/...`                                  | 200 `image/jpeg` 1200×630                |
+| `/admin`, `/api/admin/*`                             | 302 to Cloudflare Access                 |
+| comment/bookmark unauthenticated POST                | 401                                      |
+| newsletter invalid email                             | 400                                      |
+| cron publish (manual + timer)                        | 200 `{scanned:0,published:0}`            |
+| SQLite backup                                        | created, opens, integrity `ok`           |
 
 ## Incident during cutover
 

@@ -8,7 +8,10 @@ import { sanitizeNodeOptionsForBuild } from "../src/lib/build/sanitize-node-opti
 const WINDOWS_NEXT_STATIC_DIR = path.join(process.cwd(), ".next", "static");
 const NEXT_BUILD_OUTPUT_DIR = path.join(process.cwd(), ".next", "build");
 
-function removeBuildOutput(targetPath: string, { retryEperm = false }: { retryEperm?: boolean } = {}) {
+function removeBuildOutput(
+  targetPath: string,
+  { retryEperm = false }: { retryEperm?: boolean } = {},
+) {
   let attempts = 0;
 
   while (attempts < 2) {
@@ -22,12 +25,12 @@ function removeBuildOutput(targetPath: string, { retryEperm = false }: { retryEp
       attempts += 1;
 
       if (
-        attempts < 2
-        && retryEperm
-        && error
-        && typeof error === "object"
-        && "code" in error
-        && error.code === "EPERM"
+        attempts < 2 &&
+        retryEperm &&
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "EPERM"
       ) {
         continue;
       }

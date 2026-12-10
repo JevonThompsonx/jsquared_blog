@@ -29,7 +29,10 @@ const SOURCE_POST = {
 
 const mockOrderBy = vi.fn().mockResolvedValue([]);
 const mockInsertValues = vi.fn().mockResolvedValue(undefined);
-const mockInsert = vi.fn(() => ({ values: mockInsertValues, onConflictDoNothing: vi.fn() }));
+const mockInsert = vi.fn(() => ({
+  values: mockInsertValues,
+  onConflictDoNothing: vi.fn(),
+}));
 
 // Dispatch on the fields argument:
 //   "title" in fields  → source post SELECT  → .from().where().limit(1)  → [SOURCE_POST]
@@ -69,7 +72,9 @@ const mockTx = {
 
 const mockDb = {
   select: mockSelect,
-  transaction: vi.fn(async (callback: (tx: typeof mockTx) => Promise<void>) => callback(mockTx)),
+  transaction: vi.fn(async (callback: (tx: typeof mockTx) => Promise<void>) =>
+    callback(mockTx),
+  ),
 };
 
 vi.mock("@/lib/db", () => ({

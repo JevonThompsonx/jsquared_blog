@@ -11,15 +11,22 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/image", () => ({
-  default: ({ alt, src }: { alt: string; src: string }) => createElement("img", { alt, src }),
+  default: ({ alt, src }: { alt: string; src: string }) =>
+    createElement("img", { alt, src }),
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header shell"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header shell"),
 }));
 
 vi.mock("@/components/blog/post-date", () => ({
-  PostDate: ({ dateString }: { dateString: string }) => createElement("time", { "data-testid": "post-date", dateTime: dateString }, dateString),
+  PostDate: ({ dateString }: { dateString: string }) =>
+    createElement(
+      "time",
+      { "data-testid": "post-date", dateTime: dateString },
+      dateString,
+    ),
 }));
 
 vi.mock("@/server/dal/series", () => ({
@@ -27,8 +34,14 @@ vi.mock("@/server/dal/series", () => ({
   listPublishedPostsInSeries: vi.fn(),
 }));
 
-import SeriesPage, { dynamic, generateMetadata } from "@/app/(blog)/series/[slug]/page";
-import { getSeriesBySlug, listPublishedPostsInSeries } from "@/server/dal/series";
+import SeriesPage, {
+  dynamic,
+  generateMetadata,
+} from "@/app/(blog)/series/[slug]/page";
+import {
+  getSeriesBySlug,
+  listPublishedPostsInSeries,
+} from "@/server/dal/series";
 import { notFound } from "next/navigation";
 
 const seriesRecord = {
@@ -50,7 +63,9 @@ describe("SeriesPage", () => {
   it("keeps the route dynamic and builds series metadata", async () => {
     vi.mocked(getSeriesBySlug).mockResolvedValue(seriesRecord);
 
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "pacific-northwest" }) });
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "pacific-northwest" }),
+    });
 
     expect(dynamic).toBe("force-dynamic");
     expect(metadata.title).toBe("Pacific Northwest");
@@ -61,7 +76,11 @@ describe("SeriesPage", () => {
     vi.mocked(getSeriesBySlug).mockResolvedValue(seriesRecord);
     vi.mocked(listPublishedPostsInSeries).mockResolvedValue([]);
 
-    const markup = renderToStaticMarkup(await SeriesPage({ params: Promise.resolve({ slug: "pacific-northwest" }) }));
+    const markup = renderToStaticMarkup(
+      await SeriesPage({
+        params: Promise.resolve({ slug: "pacific-northwest" }),
+      }),
+    );
 
     expect(getSeriesBySlug).toHaveBeenCalledWith("pacific-northwest");
     expect(listPublishedPostsInSeries).toHaveBeenCalledWith("series-1");
@@ -75,12 +94,16 @@ describe("SeriesPage", () => {
   it("notFounds when the series does not exist", async () => {
     vi.mocked(getSeriesBySlug).mockResolvedValue(null);
 
-    await expect(SeriesPage({ params: Promise.resolve({ slug: "missing-series" }) })).rejects.toThrow(notFoundError);
+    await expect(
+      SeriesPage({ params: Promise.resolve({ slug: "missing-series" }) }),
+    ).rejects.toThrow(notFoundError);
     expect(notFound).toHaveBeenCalled();
   });
 
   it("fails closed on whitespace-only series slugs before series lookup", async () => {
-    await expect(SeriesPage({ params: Promise.resolve({ slug: "   " }) })).rejects.toThrow(notFoundError);
+    await expect(
+      SeriesPage({ params: Promise.resolve({ slug: "   " }) }),
+    ).rejects.toThrow(notFoundError);
 
     expect(notFound).toHaveBeenCalled();
     expect(getSeriesBySlug).not.toHaveBeenCalled();
@@ -91,8 +114,14 @@ describe("SeriesPage", () => {
     vi.mocked(getSeriesBySlug).mockResolvedValue(seriesRecord);
     vi.mocked(listPublishedPostsInSeries).mockResolvedValue([]);
 
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "  pacific-northwest  " }) });
-    const markup = renderToStaticMarkup(await SeriesPage({ params: Promise.resolve({ slug: "  pacific-northwest  " }) }));
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "  pacific-northwest  " }),
+    });
+    const markup = renderToStaticMarkup(
+      await SeriesPage({
+        params: Promise.resolve({ slug: "  pacific-northwest  " }),
+      }),
+    );
 
     expect(metadata.title).toBe("Pacific Northwest");
     expect(getSeriesBySlug).toHaveBeenNthCalledWith(1, "pacific-northwest");
@@ -116,7 +145,11 @@ describe("SeriesPage", () => {
       },
     ]);
 
-    const markup = renderToStaticMarkup(await SeriesPage({ params: Promise.resolve({ slug: "pacific-northwest" }) }));
+    const markup = renderToStaticMarkup(
+      await SeriesPage({
+        params: Promise.resolve({ slug: "pacific-northwest" }),
+      }),
+    );
 
     expect(markup).toContain("1 part");
     expect(markup).toContain("Rainy Start");

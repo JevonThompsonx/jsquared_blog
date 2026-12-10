@@ -117,7 +117,11 @@ vi.mock("drizzle-orm", () => {
     count: vi.fn(() => ({ op: "count_star" })),
     desc: vi.fn((col: unknown) => ({ op: "desc", col })),
     eq,
-    inArray: vi.fn((col: unknown, vals: unknown) => ({ op: "inArray", col, vals })),
+    inArray: vi.fn((col: unknown, vals: unknown) => ({
+      op: "inArray",
+      col,
+      vals,
+    })),
     ne: vi.fn((col: unknown, val: unknown) => ({ op: "ne", col, val })),
     sql: Object.assign(
       vi.fn((strings: TemplateStringsArray) => ({ op: "sql", strings })),

@@ -14,14 +14,14 @@
 
 Improve the live blog across six dimensions, with evidence:
 
-| # | Dimension | What "better" means |
-|---|---|---|
-| 1 | Security | No auth bypass, no injection/XSS/CSRF/SSRF/IDOR path, secrets stay server-side, edge + app headers coherent |
-| 2 | Access | Cloudflare Access is the only admin path for the correct people; no bypass via `workers.dev` or preview; admin APIs covered |
-| 3 | Privacy | Minimal PII in Sentry/analytics, explicit cookie/analytics posture, no EXIF location leaks, third parties documented |
-| 4 | SEO | Correct canonicals/titles/descriptions, complete sitemap, valid structured data, crawlable pagination, feed correctness |
-| 5 | Performance / Lighthouse | Lower LCP/TBT/CLS, cached HTML where safe, smaller initial JS, correct image/font delivery, cache headers |
-| 6 | Ease of use / nice-to-haves | Accessible, mobile-safe, clear admin/public flows, search/navigation polish, PWA/manifest correctness |
+| #   | Dimension                   | What "better" means                                                                                                         |
+| --- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Security                    | No auth bypass, no injection/XSS/CSRF/SSRF/IDOR path, secrets stay server-side, edge + app headers coherent                 |
+| 2   | Access                      | Cloudflare Access is the only admin path for the correct people; no bypass via `workers.dev` or preview; admin APIs covered |
+| 3   | Privacy                     | Minimal PII in Sentry/analytics, explicit cookie/analytics posture, no EXIF location leaks, third parties documented        |
+| 4   | SEO                         | Correct canonicals/titles/descriptions, complete sitemap, valid structured data, crawlable pagination, feed correctness     |
+| 5   | Performance / Lighthouse    | Lower LCP/TBT/CLS, cached HTML where safe, smaller initial JS, correct image/font delivery, cache headers                   |
+| 6   | Ease of use / nice-to-haves | Accessible, mobile-safe, clear admin/public flows, search/navigation polish, PWA/manifest correctness                       |
 
 **Non-goals (this pass):** new social-media features (repo policy), dark patterns/growth hacks, Auth.js v5 migration, full `'use cache'` rendering-model migration, infrastructure moves.
 
@@ -49,7 +49,9 @@ Improve the live blog across six dimensions, with evidence:
 Each workstream ships only changes that are in scope, tested, and reversible. Shared files are coordinated to avoid two writers at once.
 
 ### WS-A — Security hardening (owner: security builder)
+
 **Acceptance**
+
 - Every `/api/admin/*` handler calls `requireAdminSession()` before any data access; no handler trusts a client header for identity.
 - Every public write endpoint has Zod validation + rate limiting; no unbounded request bodies.
 - CSP contains a real per-request style nonce (no literal `${nonce}`), and script/style directives are test-covered.
@@ -57,7 +59,9 @@ Each workstream ships only changes that are in scope, tested, and reversible. Sh
 - Dependency audit (`pnpm audit --prod`) has no high/critical, or each is documented with a compensating control.
 
 ### WS-B — Cloudflare access & edge posture (owner: me, API)
+
 **Acceptance**
+
 - Access app covers `/admin`, `/api/admin`, and any admin-adjacent route (e.g. `/settings` only if it exposes admin data) on apex + `www`.
 - Policy includes both owner addresses actually used for Jess/Jevon; removing an address is explicit.
 - Preview Worker cannot reach production data as an admin: either its secrets point at a preview DB, or Access covers it, or it is deleted.
@@ -65,7 +69,9 @@ Each workstream ships only changes that are in scope, tested, and reversible. Sh
 - No change that can break origin TLS/cert; rollback values recorded before change.
 
 ### WS-C — Privacy (owner: privacy builder)
+
 **Acceptance**
+
 - A public privacy page explains analytics, cookies, auth, comments, newsletter, Sentry, and third parties, linked in the footer.
 - Analytics is cookieless/consent-free (Plausible) and documented; no ad/retargeting scripts.
 - Sentry: `sendDefaultPii=false`, replay masks text/inputs, and no IP/cookie capture in any config.
@@ -73,7 +79,9 @@ Each workstream ships only changes that are in scope, tested, and reversible. Sh
 - Newsletter and comments state what is stored and how to delete it; no email is used for anything else.
 
 ### WS-D — SEO (owner: SEO builder)
+
 **Acceptance**
+
 - Every indexable route has a unique title + meta description + canonical; no duplicate canonical between `/posts/x` and aliases.
 - Sitemap includes **all** published posts (paginated query, not first 100), correct `lastModified` from `updatedAt`.
 - `robots.ts` blocks private routes and references sitemap; Cloudflare-managed robots content does not conflict.
@@ -82,7 +90,9 @@ Each workstream ships only changes that are in scope, tested, and reversible. Sh
 - 404/410 behavior for missing or unpublished posts is intentional (not soft-404).
 
 ### WS-E — Performance / Lighthouse (owner: perf builder)
+
 **Acceptance**
+
 - Public pages that can be cached are cached at the edge/worker (no blanket `private, no-store` on anonymous HTML); admin/auth remain no-store.
 - Homepage/post pages either use ISR/`unstable_cache` effectively or are proven dynamic for a reason; TTFB measured before/after.
 - `next/image` used with width/height or sized `fill`; LCP image is `priority` + preloaded; no CLS from images.
@@ -91,7 +101,9 @@ Each workstream ships only changes that are in scope, tested, and reversible. Sh
 - Lighthouse mobile + desktop run against production (or preview) shows measurable improvement or a documented floor; no regression in a11y/SEO categories.
 
 ### WS-F — UX / accessibility / nice-to-haves (owner: UX builder)
+
 **Acceptance**
+
 - Keyboard-only pass on home, post, search, login, admin login; visible focus, skip link, landmark order.
 - All interactive targets ≥ 24×24 CSS px; forms have labels and inline errors; reduced-motion respected.
 - Mobile 320/375 px: no horizontal scroll, no clipped admin actions, TOC/search usable.

@@ -20,9 +20,10 @@ export declare function preflightNormalizedEmailUniqueness(
   migrationsFolder?: string,
 ): Promise<{ checked: boolean; duplicates: number }>;
 
-export declare function resolveDatabaseConfig(
-  env?: NodeJS.ProcessEnv,
-): { url: string; authToken?: string };
+export declare function resolveDatabaseConfig(env?: NodeJS.ProcessEnv): {
+  url: string;
+  authToken?: string;
+};
 
 export declare function runMigrations(options?: {
   client?: Client;

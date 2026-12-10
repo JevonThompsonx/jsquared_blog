@@ -30,8 +30,10 @@ export async function listAllSeasons(): Promise<SeasonRecord[]> {
 
     return rows.map((row) => ({
       ...row,
-      createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
-      updatedAt: row.updatedAt instanceof Date ? row.updatedAt : new Date(row.updatedAt),
+      createdAt:
+        row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
+      updatedAt:
+        row.updatedAt instanceof Date ? row.updatedAt : new Date(row.updatedAt),
     }));
   } catch (error) {
     console.error("[seasons dal] listAllSeasons failed", error);

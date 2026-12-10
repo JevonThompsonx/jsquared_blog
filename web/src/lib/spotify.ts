@@ -8,20 +8,31 @@ export type SpotifyEmbedInfo = {
 };
 
 const SPOTIFY_HOSTNAME = "open.spotify.com";
-const SPOTIFY_ALLOWED_KINDS: ReadonlySet<SpotifyEmbedKind> = new Set(["track", "playlist", "album"]);
+const SPOTIFY_ALLOWED_KINDS: ReadonlySet<SpotifyEmbedKind> = new Set([
+  "track",
+  "playlist",
+  "album",
+]);
 
 function isValidSpotifyId(value: string): boolean {
   return /^[A-Za-z0-9]{1,64}$/.test(value);
 }
 
-export function parseSpotifyEmbedUrl(url: string | null | undefined): SpotifyEmbedInfo | null {
+export function parseSpotifyEmbedUrl(
+  url: string | null | undefined,
+): SpotifyEmbedInfo | null {
   if (typeof url !== "string") {
     return null;
   }
 
   try {
     const parsed = new URL(url.trim());
-    if (parsed.protocol !== "https:" || parsed.hostname !== SPOTIFY_HOSTNAME || parsed.username || parsed.password) {
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.hostname !== SPOTIFY_HOSTNAME ||
+      parsed.username ||
+      parsed.password
+    ) {
       return null;
     }
 

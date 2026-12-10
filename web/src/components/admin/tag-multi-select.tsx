@@ -58,8 +58,19 @@ export function TagMultiSelect({
               type="button"
             >
               {name}
-              <svg aria-hidden="true" className="h-3 w-3 opacity-80" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+              <svg
+                aria-hidden="true"
+                className="h-3 w-3 opacity-80"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M6 18L18 6M6 6l12 12"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             </button>
           ))}
@@ -115,7 +126,9 @@ export function TagMultiSelect({
       {newCustomTags.length > 0 ? (
         <p className="text-xs text-[var(--text-secondary)]">
           New tags (will be created on save):{" "}
-          <span className="font-medium text-[var(--text-primary)]">{newCustomTags.join(", ")}</span>
+          <span className="font-medium text-[var(--text-primary)]">
+            {newCustomTags.join(", ")}
+          </span>
         </p>
       ) : null}
 

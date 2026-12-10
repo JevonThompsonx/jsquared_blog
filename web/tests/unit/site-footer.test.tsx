@@ -5,8 +5,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a href={typeof href === "string" ? href : "#"} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -45,12 +51,16 @@ describe("SiteFooter", () => {
   it("renders the site brand and tagline", () => {
     render();
     expect(container.textContent).toContain("J²Adventures");
-    expect(container.textContent).toContain("Travel stories, maps, and photo-led field notes");
+    expect(container.textContent).toContain(
+      "Travel stories, maps, and photo-led field notes",
+    );
   });
 
   it("renders navigation links to public pages", () => {
     render();
-    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const hrefs = Array.from(container.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
     expect(hrefs).toContain("/");
     expect(hrefs).toContain("/map");
     expect(hrefs).toContain("/about");
@@ -59,7 +69,9 @@ describe("SiteFooter", () => {
 
   it("renders discovery links to taxonomy and feed", () => {
     render();
-    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const hrefs = Array.from(container.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
     expect(hrefs).toContain("/tags");
     expect(hrefs).toContain("/categories");
     expect(hrefs).toContain("/series");
@@ -69,8 +81,12 @@ describe("SiteFooter", () => {
   it("renders the newsletter signup form with the 'Stay on the trail' heading", () => {
     render();
     expect(container.textContent).toContain("Stay on the trail");
-    expect(container.textContent).toContain("Get notified when we post new stories");
-    expect(container.querySelector("[data-testid='newsletter-form']")).toBeTruthy();
+    expect(container.textContent).toContain(
+      "Get notified when we post new stories",
+    );
+    expect(
+      container.querySelector("[data-testid='newsletter-form']"),
+    ).toBeTruthy();
   });
 
   it("renders a back-to-top link that anchors to main content", () => {
@@ -95,10 +111,16 @@ describe("SiteFooter", () => {
 
   it("exposes an accessibility statement link in the footer", () => {
     render();
-    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const hrefs = Array.from(container.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
     expect(hrefs).toContain("/accessibility");
-    const accessibilityLink = container.querySelector('a[href="/accessibility"]');
-    expect(accessibilityLink?.textContent?.toLowerCase()).toContain("accessibility");
+    const accessibilityLink = container.querySelector(
+      'a[href="/accessibility"]',
+    );
+    expect(accessibilityLink?.textContent?.toLowerCase()).toContain(
+      "accessibility",
+    );
   });
 
   it("uses mt-16 (not mt-20) to tighten the gap between page content and footer", () => {

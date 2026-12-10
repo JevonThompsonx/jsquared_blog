@@ -6,10 +6,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReadingProgressBar } from "@/components/blog/reading-progress-bar";
 
-function setScrollMetrics({ scrollTop, scrollHeight, clientHeight }: { scrollTop: number; scrollHeight: number; clientHeight: number }) {
-  Object.defineProperty(document.documentElement, "scrollTop", { configurable: true, value: scrollTop });
-  Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: scrollHeight });
-  Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: clientHeight });
+function setScrollMetrics({
+  scrollTop,
+  scrollHeight,
+  clientHeight,
+}: {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+}) {
+  Object.defineProperty(document.documentElement, "scrollTop", {
+    configurable: true,
+    value: scrollTop,
+  });
+  Object.defineProperty(document.documentElement, "scrollHeight", {
+    configurable: true,
+    value: scrollHeight,
+  });
+  Object.defineProperty(document.documentElement, "clientHeight", {
+    configurable: true,
+    value: clientHeight,
+  });
   act(() => {
     window.dispatchEvent(new Event("scroll"));
   });

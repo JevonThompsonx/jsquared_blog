@@ -16,7 +16,11 @@ type MultiSiteNavProps = {
   currentName: string;
 };
 
-export function MultiSiteNav({ siblings, currentId, currentName }: MultiSiteNavProps) {
+export function MultiSiteNav({
+  siblings,
+  currentId,
+  currentName,
+}: MultiSiteNavProps) {
   const router = useRouter();
 
   const handleSelectChange = useCallback(
@@ -29,7 +33,8 @@ export function MultiSiteNav({ siblings, currentId, currentName }: MultiSiteNavP
     [router],
   );
 
-  const currentSlug = siblings.find((s) => s.id === currentId)?.detailSlug ?? "";
+  const currentSlug =
+    siblings.find((s) => s.id === currentId)?.detailSlug ?? "";
 
   if (siblings.length === 0) {
     return null;
@@ -74,7 +79,10 @@ export function MultiSiteNav({ siblings, currentId, currentName }: MultiSiteNavP
 
       {/* Mobile dropdown */}
       <div className="md:hidden" data-testid="multi-site-dropdown">
-        <label className="mb-1 block text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]" htmlFor="multi-site-select">
+        <label
+          className="mb-1 block text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]"
+          htmlFor="multi-site-select"
+        >
           Switch destination
         </label>
         <select

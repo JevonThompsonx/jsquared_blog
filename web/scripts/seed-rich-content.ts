@@ -249,15 +249,18 @@ const SLUGS_TO_UPDATE = [
 const CONTENT_MAP: Record<string, { html: string; excerpt: string }> = {
   "exploring-hidden-waterfalls": {
     html: waterfallsHtml,
-    excerpt: "A napkin map from a gas-station attendant leads us into the Olympic Peninsula's old-growth forest in search of a waterfall that doesn't appear on any official map.",
+    excerpt:
+      "A napkin map from a gas-station attendant leads us into the Olympic Peninsula's old-growth forest in search of a waterfall that doesn't appear on any official map.",
   },
   "mountain-peak-sunrise": {
     html: sunriseHtml,
-    excerpt: "The alarm goes off at 3:15 a.m. Here is everything honest about chasing alpenglow from a mountain summit — the dark approach, the cold, and the fifteen minutes that make it worth it.",
+    excerpt:
+      "The alarm goes off at 3:15 a.m. Here is everything honest about chasing alpenglow from a mountain summit — the dark approach, the cold, and the fifteen minutes that make it worth it.",
   },
   "stargazing-in-the-desert": {
     html: stargazingHtml,
-    excerpt: "A Class 2 Bortle sky in the Utah desert — Milky Way bright enough to cast shadows, Saturn through binoculars, and a lesson in the value of staying until 2 a.m.",
+    excerpt:
+      "A Class 2 Bortle sky in the Utah desert — Milky Way bright enough to cast shadows, Saturn through binoculars, and a lesson in the value of staying until 2 a.m.",
   },
 };
 
@@ -273,8 +276,13 @@ async function main() {
     // Match on slug field containing the target slug (case-insensitive, partial)
     const match = allPosts.find(
       (p) =>
-        p.slug.toLowerCase().includes(targetSlug.replace(/-/g, " ").split(" ")[1]) ||
-        p.title.toLowerCase().replace(/\s+/g, "-").includes(targetSlug.replace(/^[a-z]+-/, "")) ||
+        p.slug
+          .toLowerCase()
+          .includes(targetSlug.replace(/-/g, " ").split(" ")[1]) ||
+        p.title
+          .toLowerCase()
+          .replace(/\s+/g, "-")
+          .includes(targetSlug.replace(/^[a-z]+-/, "")) ||
         p.slug === targetSlug,
     );
 
@@ -295,7 +303,9 @@ async function main() {
     console.log(`  ✓ Updated "${match.title}" (${match.slug})`);
   }
 
-  console.log("\nDone. Open one of the updated posts in the blog to preview the styling.");
+  console.log(
+    "\nDone. Open one of the updated posts in the blog to preview the styling.",
+  );
 }
 
 void main().catch((err) => {
