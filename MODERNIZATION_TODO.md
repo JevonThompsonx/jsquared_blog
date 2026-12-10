@@ -95,10 +95,13 @@
 - [ ] **Slim root providers** (`web/src/components/providers/app-providers.tsx`):
       auth/session, theme, Sentry replay and legacy Supabase client currently
       ship to anonymous readers.
-- [ ] **Server-render the initial feed cards**; keep only load-more as a client
-      island (`home-feed.tsx`, `filtered-feed.tsx`). Plan first: season
-      grouping, pull-to-refresh and infinite scroll share state today, and the
-      owner asked for server-side refresh (`router.refresh()`).
+- [x] **Server-render the initial feed cards** (`home-feed.tsx` is now a server
+      component). Load-more is a client sentinel that advances `?limit=` (max
+      100), and pull-to-refresh calls `router.refresh()`. `HomePostCard` is a
+      server component; only `CdnImage` and `PostDate` remain client islands.
+      The infinite-feed e2e spec was rewritten for the URL contract.
+      `filtered-feed.tsx` (tag/category/search) still uses the `/api/posts`
+      client path.
 - [x] **Granular `<Suspense>` on the post page** for related posts (done); map
       and comments are already client islands, so they do not block the shell.
 - [x] **Prose inline images**: `.prose-image-frame` reserves a 3/2 box for

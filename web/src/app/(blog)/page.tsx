@@ -37,8 +37,30 @@ function getSeasonalHero(): SeasonalHero {
   };
 }
 
-export default async function HomePage() {
-  const posts = await listPublishedPosts(20, 0);
+const POSTS_PER_PAGE = 20;
+const MAX_FEED_POSTS = 100;
+
+/** Clamp `?limit=` to whole pages between one page and the feed cap. */
+export function parseFeedLimit(raw: string | undefined): number {
+  const parsed = Number.parseInt(raw ?? "", 10);
+  if (!Number.isFinite(parsed)) {
+    return POSTS_PER_PAGE;
+  }
+
+  const rounded = Math.ceil(parsed / POSTS_PER_PAGE) * POSTS_PER_PAGE;
+  return Math.min(Math.max(rounded, POSTS_PER_PAGE), MAX_FEED_POSTS);
+}
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ limit?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const limit = parseFeedLimit(resolvedSearchParams?.limit);
+  const posts = await listPublishedPosts(limit, 0);
+  const hasMore = posts.length >= limit && limit < MAX_FEED_POSTS;
+  const nextLimit = Math.min(limit + POSTS_PER_PAGE, MAX_FEED_POSTS);
 
   // Fetch season overrides (graceful — table may not exist yet)
   let seasonOverrides: Record<string, string> = {};
@@ -133,8 +155,9 @@ export default async function HomePage() {
         </div>
         <HomeFeed
           key="feed:home"
-          initialPosts={posts}
-          initialSearch=""
+          hasMore={hasMore}
+          nextLimit={nextLimit}
+          posts={posts}
           seasonOverrides={seasonOverrides}
         />
 

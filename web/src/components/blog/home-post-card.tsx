@@ -1,6 +1,4 @@
-"use client";
-
-import Image from "next/image";
+import { CdnImage } from "@/components/blog/cdn-image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -12,11 +10,7 @@ import {
   htmlToPlainText,
 } from "@/lib/utils";
 import { PostDate } from "@/components/blog/post-date";
-import {
-  cdnBlurDataUrl,
-  cdnImageLoader,
-  cdnImageUrl,
-} from "@/lib/cloudinary/transform";
+import { cdnBlurDataUrl, cdnImageUrl } from "@/lib/cloudinary/transform";
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -133,11 +127,10 @@ export function HomePostCard({
           className="card-overlay relative block h-full min-h-[22rem] overflow-hidden rounded-lg shadow-lg bg-[var(--accent-soft)] sm:min-h-[24rem]"
           data-overlay-density={overlayDensity}
         >
-          <Image
+          <CdnImage
             alt={post.title}
             className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-105"
             fill
-            loader={cdnImageLoader}
             loading={priority ? undefined : "lazy"}
             priority={priority}
             src={cardImage}
@@ -248,11 +241,10 @@ export function HomePostCard({
             </div>
           ) : null}
           <div className="relative h-64 overflow-hidden md:h-auto md:min-h-[240px] md:w-1/2 bg-[var(--accent-soft)]">
-            <Image
+            <CdnImage
               alt={post.title}
               className="object-cover transition-transform duration-300 group-hover:scale-105"
               fill
-              loader={cdnImageLoader}
               loading={priority ? undefined : "lazy"}
               priority={priority}
               src={cardImage}
@@ -358,11 +350,10 @@ export function HomePostCard({
           </div>
         ) : null}
         <div className="relative h-56 overflow-hidden sm:h-60 bg-[var(--accent-soft)]">
-          <Image
+          <CdnImage
             alt={post.title}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             fill
-            loader={cdnImageLoader}
             loading={priority ? undefined : "lazy"}
             priority={priority}
             src={cardImage}

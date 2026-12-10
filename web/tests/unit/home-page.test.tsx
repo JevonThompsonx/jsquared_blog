@@ -14,22 +14,25 @@ vi.mock("@/components/layout/site-header", () => ({
 
 vi.mock("@/components/blog/home-feed", () => ({
   HomeFeed: ({
-    initialPosts,
-    initialSearch,
+    posts,
+    hasMore,
+    nextLimit,
     seasonOverrides,
   }: {
-    initialPosts: Array<{ id: string }>;
-    initialSearch?: string;
+    posts: Array<{ id: string }>;
+    hasMore: boolean;
+    nextLimit: number;
     seasonOverrides?: Record<string, string>;
   }) =>
     createElement(
       "div",
       {
         "data-testid": "home-feed",
-        "data-search": initialSearch ?? "",
+        "data-has-more": String(hasMore),
+        "data-next-limit": String(nextLimit),
         "data-overrides": JSON.stringify(seasonOverrides ?? {}),
       },
-      `Feed posts: ${initialPosts.length}`,
+      `Feed posts: ${posts.length}`,
     ),
 }));
 
@@ -59,7 +62,7 @@ vi.mock("@/server/dal/seasons", () => ({
   listAllSeasons: vi.fn(),
 }));
 
-import HomePage, { dynamic } from "@/app/(blog)/page";
+import HomePage, { dynamic, parseFeedLimit } from "@/app/(blog)/page";
 import { listAllSeasons } from "@/server/dal/seasons";
 import { listPublishedPosts } from "@/server/queries/posts";
 
@@ -96,7 +99,7 @@ describe("HomePage", () => {
   it("keeps the route dynamic and renders the landing shell", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([homePost]);
 
-    const markup = renderToStaticMarkup(await HomePage());
+    const markup = renderToStaticMarkup(await HomePage({}));
 
     expect(dynamic).toBe("force-dynamic");
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0);
@@ -111,10 +114,35 @@ describe("HomePage", () => {
     expect(markup).toContain("Feed posts: 1");
   });
 
+  it("requests the next page of posts from ?limit= and exposes the sentinel", async () => {
+    const fortyPosts = Array.from({ length: 40 }, (_, index) => ({
+      ...homePost,
+      id: `post-${index}`,
+    }));
+    vi.mocked(listPublishedPosts).mockResolvedValue(fortyPosts);
+
+    const markup = renderToStaticMarkup(
+      await HomePage({ searchParams: Promise.resolve({ limit: "40" }) }),
+    );
+
+    expect(listPublishedPosts).toHaveBeenCalledWith(40, 0);
+    expect(markup).toContain('data-has-more="true"');
+    expect(markup).toContain('data-next-limit="60"');
+    expect(markup).toContain("Feed posts: 40");
+  });
+
+  it("clamps ?limit= to whole pages within the feed cap", () => {
+    expect(parseFeedLimit(undefined)).toBe(20);
+    expect(parseFeedLimit("abc")).toBe(20);
+    expect(parseFeedLimit("7")).toBe(20);
+    expect(parseFeedLimit("21")).toBe(40);
+    expect(parseFeedLimit("999")).toBe(100);
+  });
+
   it("adds bottom padding to the 'Next up' section so the footer gap is consistent", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([homePost]);
 
-    const markup = renderToStaticMarkup(await HomePage());
+    const markup = renderToStaticMarkup(await HomePage({}));
 
     // The "Next up" section container must have bottom padding (pb-8) to
     // prevent the footer from feeling visually detached. Either `pb-8` or
@@ -135,7 +163,7 @@ describe("HomePage", () => {
       },
     ]);
 
-    const markup = renderToStaticMarkup(await HomePage());
+    const markup = renderToStaticMarkup(await HomePage({}));
 
     expect(listAllSeasons).toHaveBeenCalled();
     expect(markup).toContain("Feed posts: 1");
