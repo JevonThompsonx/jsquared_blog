@@ -1,5 +1,7 @@
 "use client";
 
+import "./admin-dashboard.css";
+
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";

@@ -1,5 +1,7 @@
 "use client";
 
+import "./world-map.css";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";

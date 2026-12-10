@@ -3,6 +3,9 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import type { BlogPost } from "@/types/blog";
 
 import { AuthorCard } from "@/components/blog/author-card";
 import { BookmarkButton } from "@/components/blog/bookmark-button";
@@ -147,8 +150,7 @@ export default async function PostPage({ params }: PostPageProps) {
   const { html: safeDescription, headings } = processHeadings(sanitized);
   const readingTime = Math.max(1, post.readingTimeMinutes ?? 0);
   const { NEXT_PUBLIC_STADIA_MAPS_API_KEY } = getPublicEnv();
-  const [relatedPosts, seriesNav, authorProfile] = await Promise.all([
-    getRelatedPosts(post, 3),
+  const [seriesNav, authorProfile] = await Promise.all([
     getSeriesNavForPost(post.id),
     post.authorId
       ? getPublicAuthorProfileById(post.authorId)
@@ -388,91 +390,116 @@ export default async function PostPage({ params }: PostPageProps) {
         </article>
       </div>
 
-      {/* Related posts */}
-      {relatedPosts.length > 0 ? (
-        <section className="container mx-auto mt-12 max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-6 flex items-end justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
-                Related stories
-              </p>
-              <h2 className="mt-1 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
-                Keep the trail going
-              </h2>
-            </div>
-            <Link
-              className="text-sm font-semibold text-[var(--accent)] hover:underline"
-              href="/"
-            >
-              All stories →
-            </Link>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {relatedPosts.map((relatedPost) => (
-              <Link
-                key={relatedPost.id}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
-                href={getPostHref(relatedPost)}
-              >
-                {relatedPost.imageUrl ? (
-                  <div className="relative aspect-[5/3] w-full overflow-hidden">
-                    <CdnImage
-                      alt={relatedPost.title}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      fill
-                      loading="lazy"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      src={
-                        cdnImageUrl(relatedPost.imageUrl, 800) ??
-                        relatedPost.imageUrl
-                      }
-                    />
-                  </div>
-                ) : (
-                  <div className="aspect-[5/3] w-full bg-gradient-to-br from-[var(--accent-soft)] to-[var(--background)]" />
-                )}
-                <div className="flex flex-col p-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-                    {relatedPost.category ?? "Adventure"}
-                  </p>
-                  <h3 className="mt-2 text-balance text-base font-bold leading-snug text-[var(--text-primary)] sm:text-lg">
-                    {relatedPost.title}
-                  </h3>
-                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {htmlToPlainText(
-                      relatedPost.excerpt ?? relatedPost.description ?? "",
-                    ).slice(0, 120)}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <PostDate
-                      className="text-xs text-[var(--text-secondary)]"
-                      dateString={
-                        relatedPost.publishedAt ?? relatedPost.createdAt
-                      }
-                    />
-                    {relatedPost.readingTimeMinutes ? (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="text-xs text-[var(--text-secondary)] opacity-50"
-                        >
-                          ·
-                        </span>
-                        <span className="text-xs text-[var(--text-secondary)]">
-                          {relatedPost.readingTimeMinutes} min read
-                        </span>
-                      </>
-                    ) : null}
-                  </div>
-                  <span className="mt-3 text-xs font-bold uppercase tracking-[0.1em] text-[var(--accent)]">
-                    Read story →
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {/* Related posts stream in after the article shell. */}
+      <Suspense fallback={<RelatedPostsFallback />}>
+        <RelatedPosts post={post} />
+      </Suspense>
     </main>
+  );
+}
+
+export async function RelatedPosts({ post }: { post: BlogPost }) {
+  const relatedPosts = await getRelatedPosts(post, 3);
+
+  return relatedPosts.length > 0 ? (
+    <section className="container mx-auto mt-12 max-w-4xl px-4 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-end justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+            Related stories
+          </p>
+          <h2 className="mt-1 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+            Keep the trail going
+          </h2>
+        </div>
+        <Link
+          className="text-sm font-semibold text-[var(--accent)] hover:underline"
+          href="/"
+        >
+          All stories →
+        </Link>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {relatedPosts.map((relatedPost) => (
+          <Link
+            key={relatedPost.id}
+            className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+            href={getPostHref(relatedPost)}
+          >
+            {relatedPost.imageUrl ? (
+              <div className="relative aspect-[5/3] w-full overflow-hidden">
+                <CdnImage
+                  alt={relatedPost.title}
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  src={
+                    cdnImageUrl(relatedPost.imageUrl, 800) ??
+                    relatedPost.imageUrl
+                  }
+                />
+              </div>
+            ) : (
+              <div className="aspect-[5/3] w-full bg-gradient-to-br from-[var(--accent-soft)] to-[var(--background)]" />
+            )}
+            <div className="flex flex-col p-5">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
+                {relatedPost.category ?? "Adventure"}
+              </p>
+              <h3 className="mt-2 text-balance text-base font-bold leading-snug text-[var(--text-primary)] sm:text-lg">
+                {relatedPost.title}
+              </h3>
+              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {htmlToPlainText(
+                  relatedPost.excerpt ?? relatedPost.description ?? "",
+                ).slice(0, 120)}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <PostDate
+                  className="text-xs text-[var(--text-secondary)]"
+                  dateString={relatedPost.publishedAt ?? relatedPost.createdAt}
+                />
+                {relatedPost.readingTimeMinutes ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-[var(--text-secondary)] opacity-50"
+                    >
+                      ·
+                    </span>
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      {relatedPost.readingTimeMinutes} min read
+                    </span>
+                  </>
+                ) : null}
+              </div>
+              <span className="mt-3 text-xs font-bold uppercase tracking-[0.1em] text-[var(--accent)]">
+                Read story →
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  ) : null;
+}
+
+function RelatedPostsFallback() {
+  return (
+    <section
+      aria-hidden="true"
+      className="container mx-auto mt-12 max-w-4xl px-4 sm:px-6 lg:px-8"
+    >
+      <div className="mb-6 h-14" />
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((index) => (
+          <div
+            className="aspect-[5/3] animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--accent-soft)]"
+            key={index}
+          />
+        ))}
+      </div>
+    </section>
   );
 }

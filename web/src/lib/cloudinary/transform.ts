@@ -440,6 +440,12 @@ function ensureAttribute(tag: string, name: string, value: string): string {
     : addAttributes(tag, `${name}="${value}"`);
 }
 
+function hasImageDimensions(tag: string): boolean {
+  return (
+    /\swidth\s*=\s*["']?\d+/i.test(tag) && /\sheight\s*=\s*["']?\d+/i.test(tag)
+  );
+}
+
 function enhanceProseImageTag(tag: string): string {
   const srcMatch = SRC_ATTRIBUTE_PATTERN.exec(tag);
   if (!srcMatch) return tag;
@@ -495,5 +501,22 @@ export function enhanceProseImagesHtml(html: string): string {
     return html;
   }
 
-  return html.replace(IMG_TAG_PATTERN, enhanceProseImageTag);
+  return html.replace(
+    IMG_TAG_PATTERN,
+    (tag: string, offset: number, source: string) => {
+      const enhanced = enhanceProseImageTag(tag);
+      // Reserve layout space for images with no known aspect ratio. Images
+      // that already carry dimensions keep their natural flow.
+      if (hasImageDimensions(enhanced)) {
+        return enhanced;
+      }
+      const alreadyFramed = source
+        .slice(0, offset)
+        .trimEnd()
+        .endsWith('<span class="prose-image-frame">');
+      return alreadyFramed
+        ? enhanced
+        : `<span class="prose-image-frame">${enhanced}</span>`;
+    },
+  );
 }

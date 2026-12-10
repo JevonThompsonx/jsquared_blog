@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { Lora } from "next/font/google";
 import Script from "next/script";
 import { preconnect } from "react-dom";
@@ -69,13 +68,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // 6.S.1: Read nonce injected by middleware so the Plausible <Script> is whitelisted by CSP
-  const headersList = await headers();
-  const nonce = headersList.get("x-nonce") ?? undefined;
-
+  // Next.js applies the CSP nonce to its own scripts automatically. The
+  // Plausible script is external and allowed by its origin in script-src, so
+  // there is no need to read the per-request nonce here.
   // Warm the image CDN connection before the hero/card images are discovered.
   // Self-hosted media is served from this origin, so no third-party preconnect
   // is needed once legacy Cloudinary URLs are migrated.
@@ -100,7 +98,6 @@ export default async function RootLayout({
                 : "jsquaredadventures.com"
             }
             defer
-            nonce={nonce}
             src="https://plausible.io/js/script.js"
             strategy="afterInteractive"
           />

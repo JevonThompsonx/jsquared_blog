@@ -343,37 +343,56 @@ export async function getPostForPreview(id: string): Promise<BlogPost | null> {
   };
 }
 
+// Cached by stable identity fields only: `post.viewCount` changes on every
+// view, so keying on the whole post object would never hit the cache.
+const getRelatedCandidatePosts = unstable_cache(
+  async (
+    postId: string,
+    postSlug: string,
+    category: string | null,
+    currentTagSlugs: string[],
+  ): Promise<BlogPost[]> => {
+    const emptyRecordsPromise: Promise<PublishedPostRecord[]> = Promise.resolve(
+      [],
+    );
+    const [categoryRows, tagRows, recentRows] = await Promise.all([
+      category
+        ? listPublishedPostRecordsByCategory(category, 12, 0)
+        : emptyRecordsPromise,
+      currentTagSlugs.length > 0
+        ? listPublishedPostRecordsByTagSlugs(currentTagSlugs, 18, postId)
+        : emptyRecordsPromise,
+      listRecentPublishedPostRecords(18, postId),
+    ]);
+
+    const candidateRecordMap = new Map<string, PublishedPostRecord>();
+
+    for (const record of [...categoryRows, ...tagRows, ...recentRows]) {
+      if (
+        record.id !== postId &&
+        record.slug !== postSlug &&
+        !candidateRecordMap.has(record.id)
+      ) {
+        candidateRecordMap.set(record.id, record);
+      }
+    }
+
+    return withTags(Array.from(candidateRecordMap.values()));
+  },
+  ["getRelatedCandidatePosts"],
+  { revalidate: 3600, tags: ["posts"] },
+);
+
 export async function getRelatedPosts(
   post: BlogPost,
   limit = 3,
 ): Promise<BlogPost[]> {
-  const currentTagSlugs = post.tags.map((tag) => tag.slug);
-  const emptyRecordsPromise: Promise<PublishedPostRecord[]> = Promise.resolve(
-    [],
+  const candidates = await getRelatedCandidatePosts(
+    post.id,
+    post.slug,
+    post.category ?? null,
+    post.tags.map((tag) => tag.slug),
   );
-  const [categoryRows, tagRows, recentRows] = await Promise.all([
-    post.category
-      ? listPublishedPostRecordsByCategory(post.category, 12, 0)
-      : emptyRecordsPromise,
-    currentTagSlugs.length > 0
-      ? listPublishedPostRecordsByTagSlugs(currentTagSlugs, 18, post.id)
-      : emptyRecordsPromise,
-    listRecentPublishedPostRecords(18, post.id),
-  ]);
-
-  const candidateRecordMap = new Map<string, PublishedPostRecord>();
-
-  for (const record of [...categoryRows, ...tagRows, ...recentRows]) {
-    if (
-      record.id !== post.id &&
-      record.slug !== post.slug &&
-      !candidateRecordMap.has(record.id)
-    ) {
-      candidateRecordMap.set(record.id, record);
-    }
-  }
-
-  const candidates = await withTags(Array.from(candidateRecordMap.values()));
 
   return rankRelatedPosts(post, candidates, limit);
 }

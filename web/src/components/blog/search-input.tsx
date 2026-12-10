@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useId,
@@ -71,8 +71,6 @@ export function SearchInput({
   showSuggestions = true,
 }: SearchInputProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const inputId = useId();
   const [inputValue, setInputValue] = useState(initialValue);
@@ -83,23 +81,12 @@ export function SearchInput({
     value: string,
     mode: "push" | "replace" = "replace",
   ) => {
-    // The homepage reads `?search=`, while /search reads `?q=`. Stay on the
-    // current page so typing in the /search box doesn't bounce to the homepage.
-    const isSearchPage = pathname === "/search";
-    const paramName = isSearchPage ? "q" : "search";
-    const basePath: "/" | "/search" = isSearchPage ? "/search" : "/";
-    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    // Search always lives on /search (`?q=`); the homepage no longer reads
+    // `?search=`, so it stays statically renderable.
     const trimmed = value.trim();
-
-    if (trimmed) {
-      params.set(paramName, trimmed);
-    } else {
-      params.delete(paramName);
-    }
-
-    const query = params.toString();
-    const nextUrl = (query ? `${basePath}?${query}` : basePath) as
-      "/" | `/?${string}` | "/search" | `/search?${string}`;
+    const nextUrl: "/search" | `/search?${string}` = trimmed
+      ? `/search?q=${encodeURIComponent(trimmed)}`
+      : "/search";
 
     startTransition(() => {
       if (mode === "replace") {

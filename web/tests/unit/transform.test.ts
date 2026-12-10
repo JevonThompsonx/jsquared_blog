@@ -243,6 +243,23 @@ describe("enhanceProseImagesHtml", () => {
     expect(enhanced).toContain("<p>After</p>");
   });
 
+  it("reserves a stable frame for images without dimensions", () => {
+    const enhanced = enhanceProseImagesHtml(
+      '<img src="/images/local.jpg" alt="Local">',
+    );
+
+    expect(enhanced).toContain('<span class="prose-image-frame">');
+    expect(enhanced).toMatch(/<\/span>$/);
+  });
+
+  it("does not frame images that already carry dimensions", () => {
+    const enhanced = enhanceProseImagesHtml(
+      '<img src="/images/local.jpg" alt="Local" width="900" height="600">',
+    );
+
+    expect(enhanced).not.toContain("prose-image-frame");
+  });
+
   it("does not add button semantics to images outside the gallery", () => {
     const html = `<img src="${cloudinarySrc}" alt="Trail">`;
     const enhanced = enhanceProseImagesHtml(html);

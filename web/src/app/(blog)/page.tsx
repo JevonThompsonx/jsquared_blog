@@ -5,7 +5,6 @@ import Link from "next/link";
 
 import { CdnImage } from "@/components/blog/cdn-image";
 import { HomeFeed } from "@/components/blog/home-feed";
-import { SearchInput } from "@/components/blog/search-input";
 import { ScrollToStories } from "@/components/blog/scroll-to-stories";
 import { SiteHeader } from "@/components/layout/site-header";
 import { buildAlternates } from "@/lib/seo";
@@ -18,8 +17,6 @@ export const metadata: Metadata = {
     "Field notes, maps, and photo-led stories from the places we wander.",
   alternates: buildAlternates("/"),
 };
-
-const SEARCH_SUGGESTIONS = ["Sierra", "Winter", "Oregon", "Road trip"];
 
 type SeasonalHero = {
   backgroundImage: string;
@@ -40,14 +37,8 @@ function getSeasonalHero(): SeasonalHero {
   };
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ search?: string }>;
-}) {
-  const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  const search = resolvedSearchParams?.search?.trim() ?? "";
-  const posts = await listPublishedPosts(20, 0, search);
+export default async function HomePage() {
+  const posts = await listPublishedPosts(20, 0);
 
   // Fetch season overrides (graceful — table may not exist yet)
   let seasonOverrides: Record<string, string> = {};
@@ -58,53 +49,6 @@ export default async function HomePage({
     );
   } catch {
     // Degrade silently; auto-generated season names will be used
-  }
-
-  if (search) {
-    const hasMatches = posts.length > 0;
-
-    return (
-      <main
-        id="main-content"
-        style={{ background: "var(--background)" }}
-        tabIndex={-1}
-      >
-        <SiteHeader />
-        <section className="container mx-auto px-4 pb-2 pt-28 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl rounded-[2rem] border border-[var(--border)] bg-[var(--card-bg)]/80 p-6 shadow-[var(--shadow)] backdrop-blur-sm sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
-              Search results
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
-              {hasMatches
-                ? `Results for “${search}”`
-                : `No results for “${search}”`}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              {hasMatches
-                ? "Refine the phrase below or jump into a nearby trail of stories."
-                : "Try a place name, a season, or a road-trip keyword to widen the trail."}
-            </p>
-            <div className="mt-6">
-              <SearchInput
-                autoFocus
-                initialValue={search}
-                key={`search-input:${search.trim().toLowerCase()}`}
-                placeholder="Search stories, places, seasons, and tags…"
-                showSuggestions={!hasMatches}
-                suggestions={SEARCH_SUGGESTIONS}
-              />
-            </div>
-          </div>
-        </section>
-        <HomeFeed
-          key={`feed:${search.trim().toLowerCase()}`}
-          initialPosts={posts}
-          initialSearch={search}
-          seasonOverrides={seasonOverrides}
-        />
-      </main>
-    );
   }
 
   const seasonalHero = getSeasonalHero();

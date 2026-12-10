@@ -1,5 +1,7 @@
 "use client";
 
+import "./post-gallery.css";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import NextImage from "next/image";
 

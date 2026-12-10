@@ -40,6 +40,27 @@
 - Playwright output ignored, test artifact untracked, `prettier`/`lint-staged`
   declared in `web`, `.gitattributes` added, `forceConsistentCasingInFileNames`
   enabled.
+- `.forgejo/workflows/blog-gates.yml` now runs `pnpm run format:check`.
+- `web/package.json` declares the same Node `engines` floor as the root manifest
+  (`>=22.13`); `@types/node` 26.4.1 already matches the host runtime (26.4.0).
+- Related-post candidate queries are cached (`getRelatedCandidatePosts`,
+  tagged `posts`, 1h backstop) keyed by stable identity fields only, and the
+  related section streams inside `<Suspense>` instead of blocking the article.
+  The `eslint-disable` inventory (19 entries) was re-checked: each one carries
+  a reason, so none were removed without gate proof.
+- `globals.css` was split: map contrast, filter dropdown, admin delete button
+  and lightbox animation now live in `world-map.css`, `theme-select.css`,
+  `admin-dashboard.css` and `post-gallery.css`, imported by the components that
+  use them (1361 lines left in the global sheet).
+- Prose images without stored dimensions are wrapped in a `.prose-image-frame`
+  (3/2 reservation, `object-fit: contain`) so they no longer shift the text
+  below; images with width/height keep their natural flow.
+- The site header no longer calls `useSearchParams()` (it reads the query after
+  mount), and the home search box now navigates to `/search?q=`, which removes
+  the `?search=` branch from the home page.
+- The root layout no longer reads `headers()` for the CSP nonce; Next applies
+  the nonce to its own scripts and the Plausible script is external, so the
+  layout is free of that dynamic API.
 
 ## Next backlog (prioritized)
 
@@ -62,29 +83,38 @@
 
 ### P1 - performance / Lighthouse
 
-- [ ] **Remove `force-dynamic` from public routes** (26 files) and the root
-      layout's `headers()` nonce read (`web/src/app/layout.tsx`). This is the
-      biggest TTFB/LCP win but needs Suspense boundaries / PPR so the nonce and
-      admin-session reads do not force every page dynamic. Plan before editing.
+- [ ] **BLOCKED: nonce CSP vs static rendering.** Next.js documents that a
+      per-request nonce requires dynamic rendering, because static pages are
+      generated at build time with no request headers. The owner chose a
+      per-route split (nonce only on sensitive routes), but a second blocker was
+      proven by an actual build: prerendering executes each page's DB code, and
+      CI has no database or env, so `pnpm run build` fails at
+      `/(blog)/categories`. Static rendering needs a build-time DB/env (e.g. a
+      migrated file DB in CI) plus a post-deploy revalidation warm-up. Until
+      that infrastructure exists, the routes stay `force-dynamic`.
 - [ ] **Slim root providers** (`web/src/components/providers/app-providers.tsx`):
       auth/session, theme, Sentry replay and legacy Supabase client currently
       ship to anonymous readers.
 - [ ] **Server-render the initial feed cards**; keep only load-more as a client
-      island (`home-feed.tsx`, `filtered-feed.tsx`).
-- [ ] **Granular `<Suspense>` on the post page** for related posts, comments and
-      map so the hero/prose stream first.
-- [ ] **Prose inline images**: route through `cdnImageUrl` and emit
-      width/height (or an aspect-ratio wrapper) in `web/src/lib/content.ts`.
-- [ ] **Split `globals.css`** (1516 lines) into route-level imports (map,
-      lightbox, print).
+      island (`home-feed.tsx`, `filtered-feed.tsx`). Plan first: season
+      grouping, pull-to-refresh and infinite scroll share state today, and the
+      owner asked for server-side refresh (`router.refresh()`).
+- [x] **Granular `<Suspense>` on the post page** for related posts (done); map
+      and comments are already client islands, so they do not block the shell.
+- [x] **Prose inline images**: `.prose-image-frame` reserves a 3/2 box for
+      images without stored dimensions (done). Routing through `cdnImageUrl`
+      still happens in `enhanceProseImagesHtml`.
+- [x] **Split `globals.css`** into component-level imports (map, filter
+      dropdown, admin delete, lightbox), done.
 - [ ] Re-verify Turbopack dev/build once the above land.
 
 ### P2 - tooling / hygiene
 
-- [ ] Add `pnpm run format:check` to CI now that it passes.
-- [ ] Align `@types/node` with the runtime (and `web/package.json` `engines`).
-- [ ] Re-check the `eslint-disable` inventory; remove only with gate proof.
-- [ ] Delete superseded remote branches (majors are reviewed manually).
+- [x] Add `pnpm run format:check` to CI now that it passes (blog-gates).
+- [x] Align `@types/node` with the runtime and add `engines` to `web/package.json`.
+- [x] Re-check the `eslint-disable` inventory (19 entries, all justified).
+- [ ] Delete superseded remote branches (majors are reviewed manually). Needs
+      owner authorization before deleting anything on the remote.
 
 ## Verification before shipping
 

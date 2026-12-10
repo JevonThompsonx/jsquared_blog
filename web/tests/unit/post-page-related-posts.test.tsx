@@ -152,7 +152,7 @@ vi.mock("@/app/(blog)/posts/[slug]/head", () => ({
   default: () => createElement("div", { "data-testid": "post-head" }, "Head"),
 }));
 
-import PostPage from "@/app/(blog)/posts/[slug]/page";
+import PostPage, { RelatedPosts } from "@/app/(blog)/posts/[slug]/page";
 import {
   getPublishedPostBySlug,
   getRelatedPosts,
@@ -228,9 +228,7 @@ describe("PostPage related posts metadata", () => {
     vi.mocked(getPublicAuthorProfileById).mockResolvedValue(null);
     vi.mocked(getAdminServerSession).mockResolvedValue(null);
 
-    const markup = renderToStaticMarkup(
-      await PostPage({ params: Promise.resolve({ slug: "desert-sunrise" }) }),
-    );
+    const markup = renderToStaticMarkup(await RelatedPosts({ post: basePost }));
 
     const dateMatches = markup.match(/data-testid="post-date"/g) ?? [];
     expect(dateMatches.length).toBeGreaterThanOrEqual(2);
@@ -248,9 +246,7 @@ describe("PostPage related posts metadata", () => {
     vi.mocked(getPublicAuthorProfileById).mockResolvedValue(null);
     vi.mocked(getAdminServerSession).mockResolvedValue(null);
 
-    const markup = renderToStaticMarkup(
-      await PostPage({ params: Promise.resolve({ slug: "desert-sunrise" }) }),
-    );
+    const markup = renderToStaticMarkup(await RelatedPosts({ post: basePost }));
 
     expect(markup).toContain("Keep the trail going");
     expect(markup).not.toContain("0 min read");

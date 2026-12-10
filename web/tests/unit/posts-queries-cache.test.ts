@@ -61,7 +61,8 @@ vi.mock("@/server/dal/post-links", () => ({
   listLinksForPost: vi.fn(),
 }));
 
-import { listPublishedPosts } from "@/server/queries/posts";
+import { getRelatedPosts, listPublishedPosts } from "@/server/queries/posts";
+import * as postsDal from "@/server/dal/posts";
 
 const sampleRecord = {
   id: "post-1",
@@ -89,6 +90,14 @@ const sampleRecord = {
   songUrl: null,
   authorId: "admin-1",
 };
+
+// Capture registrations at module load: afterEach clears the mock call history.
+const relatedCandidateCacheCall = (
+  unstableCacheMock.mock.calls as unknown[]
+).find((call) => {
+  const keyParts = (call as unknown[])[1] as string[] | undefined;
+  return Array.isArray(keyParts) && keyParts[0] === "getRelatedCandidatePosts";
+});
 
 describe("listPublishedPosts caching", () => {
   afterEach(() => {
@@ -134,5 +143,30 @@ describe("listPublishedPosts caching", () => {
 
     expect(posts).toHaveLength(1);
     expect(posts[0]?.slug).toBe("patagonia");
+  });
+
+  it("caches related-post candidates by stable identity, tagged 'posts'", async () => {
+    listPublishedPostRecordsMock.mockResolvedValue([sampleRecord]);
+    vi.mocked(postsDal.listPublishedPostRecordsByCategory).mockResolvedValue(
+      [],
+    );
+    vi.mocked(postsDal.listPublishedPostRecordsByTagSlugs).mockResolvedValue(
+      [],
+    );
+    vi.mocked(postsDal.listRecentPublishedPostRecords).mockResolvedValue([]);
+
+    const [post] = await listPublishedPosts(12, 0);
+    await getRelatedPosts(post!, 3);
+
+    expect(relatedCandidateCacheCall).toBeDefined();
+    const [, keyParts, options] = relatedCandidateCacheCall as unknown as [
+      unknown,
+      string[],
+      { revalidate?: number; tags?: string[] },
+    ];
+    expect(keyParts).toEqual(["getRelatedCandidatePosts"]);
+    expect(options).toEqual(
+      expect.objectContaining({ tags: ["posts"], revalidate: 3600 }),
+    );
   });
 });

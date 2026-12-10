@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, type FormEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useNextTheme } from "@/components/theme/theme-provider";
 import { useAdminSession } from "@/lib/auth/use-admin-session";
@@ -87,24 +87,24 @@ export function SiteHeader() {
   const isAdminSignedIn = adminSession?.user.role === "admin";
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { user: publicUser } = useAuth();
   const searchDebounceRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const currentSearch = searchParams?.get("q") ?? "";
+  // Read the query after mount instead of useSearchParams(), which would force
+  // every route that renders the header into client-side rendering.
+  const [currentSearch, setCurrentSearch] = useState("");
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading location after mount keeps static routes free of useSearchParams()
+    setCurrentSearch(
+      new URLSearchParams(window.location.search).get("q") ?? "",
+    );
+  }, [pathname]);
 
   function navigateToSearch(value: string, mode: "push" | "replace") {
-    const params = new URLSearchParams(searchParams?.toString() ?? "");
     const trimmedValue = value.trim();
-
-    if (trimmedValue) {
-      params.set("q", trimmedValue);
-    } else {
-      params.delete("q");
-    }
-
-    const nextUrl: "/search" | `/search?${string}` = params.toString()
-      ? `/search?${params.toString()}`
+    const nextUrl: "/search" | `/search?${string}` = trimmedValue
+      ? `/search?q=${encodeURIComponent(trimmedValue)}`
       : "/search";
 
     if (mode === "replace") {

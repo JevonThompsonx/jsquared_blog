@@ -46,23 +46,21 @@ describe("world-map-container class — PostMap", () => {
 });
 
 // ---------------------------------------------------------------------------
-// globals.css dark-mode filter rule
+// world-map.css dark-mode filter rule
 // ---------------------------------------------------------------------------
-const globalsCss = readFileSync(
-  resolve(__dirname, "../../src/app/globals.css"),
+const mapCss = readFileSync(
+  resolve(__dirname, "../../src/components/blog/world-map.css"),
   "utf-8",
 );
 
-describe("globals.css dark-mode filter for .world-map-canvas", () => {
+describe("world-map.css dark-mode filter for .world-map-canvas", () => {
   it("contains a dark-mode selector targeting .world-map-canvas (not .world-map-container)", () => {
-    expect(globalsCss).toMatch(
-      /\[data-theme-mode="dark"\][^}]*\.world-map-canvas/,
-    );
+    expect(mapCss).toMatch(/\[data-theme-mode="dark"\][^}]*\.world-map-canvas/);
   });
 
   it("applies an invert or brightness/contrast filter in dark mode", () => {
     // The rule should contain some CSS filter value
-    const darkRuleMatch = globalsCss.match(
+    const darkRuleMatch = mapCss.match(
       /\[data-theme-mode="dark"\][^{]*\.world-map-canvas[^{]*\{([^}]+)\}/,
     );
     expect(darkRuleMatch).not.toBeNull();
@@ -71,8 +69,8 @@ describe("globals.css dark-mode filter for .world-map-canvas", () => {
   });
 
   it("restyles MapLibre popups and controls for dark mode legibility", () => {
-    expect(globalsCss).toMatch(/maplibregl-popup-content/);
-    expect(globalsCss).toMatch(/maplibregl-ctrl-group/);
-    expect(globalsCss).toMatch(/maplibregl-ctrl button/);
+    expect(mapCss).toMatch(/maplibregl-popup-content/);
+    expect(mapCss).toMatch(/maplibregl-ctrl-group/);
+    expect(mapCss).toMatch(/maplibregl-ctrl button/);
   });
 });
