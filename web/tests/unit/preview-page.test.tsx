@@ -10,14 +10,6 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: vi.fn() })),
-}));
-
-vi.mock("@/components/admin/preview-token-exchange", () => ({
-  PreviewTokenExchange: () => null,
-}));
-
 vi.mock("@/components/layout/site-header", () => ({
   SiteHeader: () =>
     createElement("div", { "data-testid": "site-header" }, "Header"),
@@ -99,7 +91,6 @@ vi.mock("@/server/dal/profiles", () => ({
 
 vi.mock("@/server/posts/preview", () => ({
   validatePostPreviewToken: vi.fn(),
-  getPreviewCookieName: (postId: string) => `j2_preview_${postId}`,
 }));
 
 vi.mock("@/server/queries/posts", () => ({
@@ -107,7 +98,6 @@ vi.mock("@/server/queries/posts", () => ({
 }));
 
 import PreviewPage from "@/app/(blog)/preview/[id]/page";
-import { cookies } from "next/headers";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
 import { getSeriesNavForPost } from "@/server/dal/series";
@@ -123,7 +113,6 @@ const previewPost = {
   excerpt: "Preview excerpt",
   imageUrl: null,
   category: "Travel",
-  categorySlug: "travel",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.000Z",
   publishedAt: null,
@@ -185,28 +174,5 @@ describe("PreviewPage", () => {
     expect(getPostForPreview).toHaveBeenCalledWith("post-123");
     expect(markup).toContain("Preview Mode");
     expect(markup).toContain("Preview Story");
-  });
-
-  it("accepts a preview token from the exchange cookie", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue(null);
-    vi.mocked(cookies).mockResolvedValueOnce({
-      get: () => ({ value: "cookie-token" }),
-    } as never);
-    vi.mocked(validatePostPreviewToken).mockResolvedValue(true);
-    vi.mocked(getPostForPreview).mockResolvedValue(previewPost);
-    vi.mocked(getSeriesNavForPost).mockResolvedValue(null);
-    vi.mocked(getPublicAuthorProfileById).mockResolvedValue(null);
-
-    renderToStaticMarkup(
-      await PreviewPage({
-        params: Promise.resolve({ id: "post-123" }),
-        searchParams: Promise.resolve({}),
-      }),
-    );
-
-    expect(validatePostPreviewToken).toHaveBeenCalledWith(
-      "post-123",
-      "cookie-token",
-    );
   });
 });

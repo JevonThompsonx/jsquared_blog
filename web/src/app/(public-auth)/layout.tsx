@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { NOINDEX_ROBOTS } from "@/lib/seo";
-
-export const metadata: Metadata = {
-  robots: NOINDEX_ROBOTS,
-};
 
 export default function PublicAuthLayout({
   children,

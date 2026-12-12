@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { SessionContext } from "next-auth/react";
-import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
-import type { Session } from "@supabase/supabase-js";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useNextTheme } from "@/components/theme/theme-provider";
+import { useAdminSession } from "@/lib/auth/use-admin-session";
 import { adminDashboardHref } from "@/lib/admin/navigation";
 
 function SunIcon() {
@@ -54,11 +54,6 @@ function SearchIcon() {
 
 import { MobileNav } from "./mobile-nav";
 
-function useOptionalAdminSession() {
-  const sessionContext = useContext(SessionContext);
-  return sessionContext?.data ?? null;
-}
-
 export function ThemeToggle() {
   const { mode, toggleMode } = useNextTheme();
 
@@ -88,32 +83,32 @@ export function ThemeToggle() {
 }
 
 export function SiteHeader() {
-  const adminSession = useOptionalAdminSession();
-  const isAdminSignedIn = adminSession?.user?.role === "admin";
+  const { session: adminSession } = useAdminSession();
+  const isAdminSignedIn = adminSession?.user.role === "admin";
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [publicSession, setPublicSession] = useState<Session | null>(null);
+  const { user: publicUser } = useAuth();
   const searchDebounceRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const currentSearch = searchParams?.get("q") ?? "";
+  // Read the query after mount instead of useSearchParams(), which would force
+  // every route that renders the header into client-side rendering.
+  const [currentSearch, setCurrentSearch] = useState("");
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading location after mount keeps static routes free of useSearchParams()
+    setCurrentSearch(
+      new URLSearchParams(window.location.search).get("q") ?? "",
+    );
+  }, [pathname]);
 
   // aria-current for the main nav: exact for the homepage, prefix otherwise.
   const isCurrentPath = (href: string) =>
     href === "/" ? pathname === "/" : Boolean(pathname?.startsWith(href));
 
   function navigateToSearch(value: string, mode: "push" | "replace") {
-    const params = new URLSearchParams(searchParams?.toString() ?? "");
     const trimmedValue = value.trim();
-
-    if (trimmedValue) {
-      params.set("q", trimmedValue);
-    } else {
-      params.delete("q");
-    }
-
-    const nextUrl: "/search" | `/search?${string}` = params.toString()
-      ? `/search?${params.toString()}`
+    const nextUrl: "/search" | `/search?${string}` = trimmedValue
+      ? `/search?q=${encodeURIComponent(trimmedValue)}`
       : "/search";
 
     if (mode === "replace") {
@@ -172,47 +167,7 @@ export function SiteHeader() {
 
   useEffect(() => clearPendingSearchNavigation, []);
 
-  // Supabase is loaded after hydration so the public shell does not ship it
-  // eagerly (T6.5); the header simply stays signed-out until it resolves.
-  useEffect(() => {
-    let active = true;
-    let unsubscribe: (() => void) | null = null;
-
-    void import("@/lib/supabase/client").then(
-      ({ getSupabaseBrowserClient }) => {
-        if (!active) {
-          return;
-        }
-
-        let supabase;
-        try {
-          supabase = getSupabaseBrowserClient();
-        } catch {
-          return;
-        }
-
-        void supabase.auth.getSession().then(({ data }) => {
-          if (active) {
-            setPublicSession(data.session ?? null);
-          }
-        });
-
-        const subscription = supabase.auth.onAuthStateChange(
-          (_event, nextSession) => {
-            setPublicSession(nextSession);
-          },
-        );
-        unsubscribe = () => subscription.data.subscription.unsubscribe();
-      },
-    );
-
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, []);
-
-  const isPublicSignedIn = Boolean(publicSession?.user);
+  const isPublicSignedIn = Boolean(publicUser);
 
   return (
     <header aria-label="Site header" className="navbar-landing">
@@ -329,7 +284,7 @@ export function SiteHeader() {
           key={pathname ?? "/"}
           onSearchChange={handleSearchChange}
           onSearchSubmit={handleSearchSubmit}
-          publicSession={publicSession}
+          publicUser={publicUser ? { email: publicUser.email } : null}
           ThemeToggle={ThemeToggle}
         />
       </div>

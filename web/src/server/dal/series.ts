@@ -118,16 +118,21 @@ export async function getSeriesNavForPost(
   if (!seriesInfo) return null;
 
   const currentIndex = seriesPosts.findIndex((p) => p.id === postId);
+  const isPublishedInSeries = currentIndex >= 0;
   const prevPost =
     currentIndex > 0 ? (seriesPosts[currentIndex - 1] ?? null) : null;
   const nextPost =
-    currentIndex < seriesPosts.length - 1
+    isPublishedInSeries && currentIndex < seriesPosts.length - 1
       ? (seriesPosts[currentIndex + 1] ?? null)
       : null;
 
   return {
     series: seriesInfo,
-    order: currentIndex + 1,
+    // A draft/scheduled preview is not in the published list: fall back to its
+    // stored part number instead of reporting "Part 0" and linking to part 1.
+    order: isPublishedInSeries
+      ? currentIndex + 1
+      : (postRow.seriesOrder ?? seriesPosts.length + 1),
     totalParts: seriesPosts.length,
     prevPost: prevPost
       ? { id: prevPost.id, title: prevPost.title, slug: prevPost.slug }
@@ -146,7 +151,6 @@ export async function listAllSeries(): Promise<SeriesRecord[]> {
       title: series.title,
       slug: series.slug,
       description: series.description,
-      updatedAt: series.updatedAt,
       postCount: count(posts.id),
     })
     .from(series)

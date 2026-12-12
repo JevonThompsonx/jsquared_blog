@@ -14,28 +14,25 @@ vi.mock("@/components/layout/site-header", () => ({
 
 vi.mock("@/components/blog/home-feed", () => ({
   HomeFeed: ({
-    initialPosts,
-    initialSearch,
-    initialOffset,
-    prioritizeFirstPost,
+    posts,
+    hasMore,
+    nextLimit,
     seasonOverrides,
   }: {
-    initialPosts: Array<{ id: string }>;
-    initialSearch?: string;
-    initialOffset?: number;
-    prioritizeFirstPost?: boolean;
+    posts: Array<{ id: string }>;
+    hasMore: boolean;
+    nextLimit: number;
     seasonOverrides?: Record<string, string>;
   }) =>
     createElement(
       "div",
       {
         "data-testid": "home-feed",
-        "data-search": initialSearch ?? "",
-        "data-offset": String(initialOffset ?? 0),
-        "data-priority": String(Boolean(prioritizeFirstPost)),
+        "data-has-more": String(hasMore),
+        "data-next-limit": String(nextLimit),
         "data-overrides": JSON.stringify(seasonOverrides ?? {}),
       },
-      `Feed posts: ${initialPosts.length}`,
+      `Feed posts: ${posts.length}`,
     ),
 }));
 
@@ -45,25 +42,6 @@ vi.mock("@/components/blog/newsletter-signup-form", () => ({
       "div",
       { "data-testid": "newsletter-signup", "data-source": source },
       "Newsletter shell",
-    ),
-}));
-
-vi.mock("@/components/blog/search-input", () => ({
-  SearchInput: ({
-    initialValue,
-    showSuggestions,
-  }: {
-    initialValue?: string;
-    showSuggestions?: boolean;
-  }) =>
-    createElement(
-      "div",
-      {
-        "data-testid": "search-input",
-        "data-value": initialValue ?? "",
-        "data-suggestions": String(Boolean(showSuggestions)),
-      },
-      "Search input shell",
     ),
 }));
 
@@ -84,7 +62,7 @@ vi.mock("@/server/dal/seasons", () => ({
   listAllSeasons: vi.fn(),
 }));
 
-import HomePage, { dynamic } from "@/app/(blog)/page";
+import HomePage, { dynamic, parseFeedLimit } from "@/app/(blog)/page";
 import { listAllSeasons } from "@/server/dal/seasons";
 import { listPublishedPosts } from "@/server/queries/posts";
 
@@ -96,7 +74,6 @@ const homePost = {
   excerpt: null,
   imageUrl: null,
   category: null,
-  categorySlug: null,
   createdAt: "2024-01-01T00:00:00.000Z",
   status: "published" as const,
   tags: [],
@@ -125,7 +102,7 @@ describe("HomePage", () => {
     const markup = renderToStaticMarkup(await HomePage({}));
 
     expect(dynamic).toBe("force-dynamic");
-    expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "");
+    expect(listPublishedPosts).toHaveBeenCalledWith(20, 0);
     expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("J²Adventures");
     expect(markup).toContain('data-testid="scroll-to-stories"');
@@ -135,54 +112,31 @@ describe("HomePage", () => {
     expect(markup).toContain("A few pins are still daydreams");
     expect(markup).not.toContain('data-testid="newsletter-signup"');
     expect(markup).toContain("Feed posts: 1");
-    // The hero image is the LCP on the landing page, so the first card is not prioritized.
-    expect(markup).toContain('data-priority="false"');
   });
 
-  it("renders the search-results branch when a query is present", async () => {
-    vi.mocked(listPublishedPosts).mockResolvedValue([]);
+  it("requests the next page of posts from ?limit= and exposes the sentinel", async () => {
+    const fortyPosts = Array.from({ length: 40 }, (_, index) => ({
+      ...homePost,
+      id: `post-${index}`,
+    }));
+    vi.mocked(listPublishedPosts).mockResolvedValue(fortyPosts);
 
     const markup = renderToStaticMarkup(
-      await HomePage({ searchParams: Promise.resolve({ search: "Oregon" }) }),
+      await HomePage({ searchParams: Promise.resolve({ limit: "40" }) }),
     );
 
-    expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "Oregon");
-    expect(markup).toContain("No results for “Oregon”");
-    expect(markup).toContain('data-testid="search-input"');
-    expect(markup).toContain('data-value="Oregon"');
-    expect(markup).toContain('data-suggestions="true"');
-    expect(markup).toContain('data-search="Oregon"');
-    expect(markup).toContain("Feed posts: 0");
-    // No hero image on the search branch, so the first card keeps priority.
-    expect(markup).toContain('data-priority="true"');
+    expect(listPublishedPosts).toHaveBeenCalledWith(40, 0);
+    expect(markup).toContain('data-has-more="true"');
+    expect(markup).toContain('data-next-limit="60"');
+    expect(markup).toContain("Feed posts: 40");
   });
 
-  it("paginates the feed with crawlable page links", async () => {
-    vi.mocked(listPublishedPosts).mockResolvedValue([homePost]);
-
-    const markup = renderToStaticMarkup(
-      await HomePage({ searchParams: Promise.resolve({ page: "2" }) }),
-    );
-
-    expect(listPublishedPosts).toHaveBeenCalledWith(20, 20, "");
-    expect(markup).toContain('data-offset="20"');
-    expect(markup).toContain('href="/"');
-    expect(markup).toContain('rel="prev"');
-  });
-
-  it("treats whitespace-only search params like the default homepage", async () => {
-    vi.mocked(listPublishedPosts).mockResolvedValue([homePost]);
-
-    const markup = renderToStaticMarkup(
-      await HomePage({ searchParams: Promise.resolve({ search: "   " }) }),
-    );
-
-    expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "");
-    expect(markup).toContain("J²Adventures");
-    expect(markup).not.toContain("Search results");
-    expect(markup).not.toContain('data-testid="search-input"');
-    expect(markup).toContain('data-search=""');
-    expect(markup).toContain("Feed posts: 1");
+  it("clamps ?limit= to whole pages within the feed cap", () => {
+    expect(parseFeedLimit(undefined)).toBe(20);
+    expect(parseFeedLimit("abc")).toBe(20);
+    expect(parseFeedLimit("7")).toBe(20);
+    expect(parseFeedLimit("21")).toBe(40);
+    expect(parseFeedLimit("999")).toBe(100);
   });
 
   it("adds bottom padding to the 'Next up' section so the footer gap is consistent", async () => {

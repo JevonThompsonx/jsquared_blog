@@ -7,7 +7,9 @@ describe("resolveCommentMutationComments", () => {
     const currentComments = [{ id: "comment-1" }];
     const nextComments = [{ id: "comment-2" }];
 
-    expect(resolveCommentMutationComments(currentComments, nextComments)).toEqual({
+    expect(
+      resolveCommentMutationComments(currentComments, nextComments),
+    ).toEqual({
       comments: nextComments,
       shouldRefetch: false,
     });

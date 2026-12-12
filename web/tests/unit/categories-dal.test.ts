@@ -261,7 +261,10 @@ describe("createCategory", () => {
     mockSelect.mockReturnValue({ from: mockFrom });
     makeInsertChain();
 
-    const result = await createCategory({ name: "Roads", description: "On the road" });
+    const result = await createCategory({
+      name: "Roads",
+      description: "On the road",
+    });
 
     expect(result.id).toBe("category-roads");
     expect(result.createdAt).toBeInstanceOf(Date);
@@ -279,7 +282,9 @@ describe("createCategory", () => {
   });
 
   it("rejects blank category names", async () => {
-    await expect(createCategory({ name: "   " })).rejects.toThrow("Category name is required");
+    await expect(createCategory({ name: "   " })).rejects.toThrow(
+      "Category name is required",
+    );
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
@@ -288,7 +293,9 @@ describe("createCategory", () => {
     mockFrom.mockReturnValue({ where: mockWhere });
     mockSelect.mockReturnValue({ from: mockFrom });
 
-    await expect(createCategory({ name: "Roads" })).rejects.toBeInstanceOf(CategorySlugConflictError);
+    await expect(createCategory({ name: "Roads" })).rejects.toBeInstanceOf(
+      CategorySlugConflictError,
+    );
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
@@ -298,7 +305,10 @@ describe("createCategory", () => {
     mockSelect.mockReturnValue({ from: mockFrom });
     makeInsertChain();
 
-    const result = await createCategory({ name: "Roads", slug: "  custom-slug  " });
+    const result = await createCategory({
+      name: "Roads",
+      slug: "  custom-slug  ",
+    });
 
     expect(result.id).toBe("category-custom-slug");
     const insertArgs = mockValues.mock.calls[0]![0] as Record<string, unknown>;
@@ -352,12 +362,16 @@ describe("updateCategory", () => {
   });
 
   it("rejects empty id", async () => {
-    await expect(updateCategory({ id: "  ", name: "x" })).rejects.toThrow("Category id is required");
+    await expect(updateCategory({ id: "  ", name: "x" })).rejects.toThrow(
+      "Category id is required",
+    );
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it("rejects empty name", async () => {
-    await expect(updateCategory({ id: "category-1", name: "   " })).rejects.toThrow("Category name is required");
+    await expect(
+      updateCategory({ id: "category-1", name: "   " }),
+    ).rejects.toThrow("Category name is required");
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -366,7 +380,9 @@ describe("updateCategory", () => {
     mockFrom.mockReturnValue({ where: mockWhere });
     mockSelect.mockReturnValue({ from: mockFrom });
 
-    await expect(updateCategory({ id: "category-1", name: "Roads" })).rejects.toBeInstanceOf(CategorySlugConflictError);
+    await expect(
+      updateCategory({ id: "category-1", name: "Roads" }),
+    ).rejects.toBeInstanceOf(CategorySlugConflictError);
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -376,7 +392,11 @@ describe("updateCategory", () => {
     mockSelect.mockReturnValue({ from: mockFrom });
     makeUpdateChain();
 
-    await updateCategory({ id: "category-1", name: "Roads", description: "   " });
+    await updateCategory({
+      id: "category-1",
+      name: "Roads",
+      description: "   ",
+    });
 
     const setArgs = mockSet.mock.calls[0]![0] as Record<string, unknown>;
     expect(setArgs.description).toBeNull();
@@ -405,12 +425,16 @@ describe("deleteCategory", () => {
     mockFrom.mockReturnValue({ where: mockWhere });
     mockSelect.mockReturnValue({ from: mockFrom });
 
-    await expect(deleteCategory("category-1")).rejects.toBeInstanceOf(CategoryInUseError);
+    await expect(deleteCategory("category-1")).rejects.toBeInstanceOf(
+      CategoryInUseError,
+    );
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
   it("rejects empty id", async () => {
-    await expect(deleteCategory("   ")).rejects.toThrow("Category id is required");
+    await expect(deleteCategory("   ")).rejects.toThrow(
+      "Category id is required",
+    );
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
@@ -419,6 +443,8 @@ describe("deleteCategory", () => {
     mockFrom.mockReturnValue({ where: mockWhere });
     mockSelect.mockReturnValue({ from: mockFrom });
 
-    await expect(deleteCategory("category-1")).rejects.toBeInstanceOf(CategoryInUseError);
+    await expect(deleteCategory("category-1")).rejects.toBeInstanceOf(
+      CategoryInUseError,
+    );
   });
 });

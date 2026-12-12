@@ -3,13 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { canonicalUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "About",
   description:
     "Two people, a van named Blu, and a serious travel bug. Meet the J\u2019s behind J²Adventures.",
-  alternates: { canonical: canonicalUrl("/about") },
+  alternates: { canonical: absoluteUrl("/about") },
 };
 
 function PhotoPlaceholder({
@@ -69,7 +71,7 @@ export default function AboutPage() {
             fill
             className="object-cover lg:rounded-b-2xl"
             priority
-            sizes="100vw"
+            sizes="(max-width: 1152px) 100vw, 1152px"
           />
           <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent lg:rounded-b-2xl">
             <div className="container mx-auto max-w-4xl px-4 pb-8 sm:px-6 lg:px-8">

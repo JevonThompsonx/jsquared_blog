@@ -7,11 +7,14 @@
  * available — note that the fallback is NOT consistent across Vercel instances.
  */
 
+import { createHash } from "node:crypto";
+
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 
 import { hasUpstashRedisCredentials, isDeployedEnvironment } from "@/lib/env";
+import { getEnvSource } from "@/lib/env";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -29,26 +32,40 @@ export type RateLimitResult = {
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the client IP from proxy headers. `x-real-ip` is set by the Vercel
- * edge from the connecting socket and cannot be spoofed by the client, so it
- * wins. `x-forwarded-for` is only a fallback, and only its rightmost hop is
- * trusted: the leftmost entry is whatever the client sent.
+ * Returns a stable, pseudonymous client identifier for rate-limit keys.
  *
- * Retention: callers use this only as part of a rate-limit key. Counter entries
- * expire with their window (in-memory sweep here; Upstash keys carry the window
- * TTL), so the raw IP is not retained beyond that window.
+ * Trust order matters behind Cloudflare:
+ *   1. `cf-connecting-ip` — set by Cloudflare, not client-forgeable.
+ *   2. `x-real-ip` — set by trusted proxies.
+ *   3. `x-forwarded-for` — Cloudflare *appends* the real client IP, so the
+ *      **last** hop is the trustworthy one. Taking the first hop (the old
+ *      behaviour) let a client rotate the header and bypass every bucket.
+ *
+ * The value is SHA-256 hashed before use so raw IPs are not retained in Redis
+ * keys. Returns "unknown" when no trusted header is present (local dev/tests).
  */
 export function getClientIp(request: Request): string {
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return hashClientIp(cfIp);
+
   const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
+  if (realIp) return hashClientIp(realIp);
 
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const last = forwarded.split(",").at(-1)?.trim();
-    if (last) return last;
+    const hops = forwarded
+      .split(",")
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    const lastHop = hops[hops.length - 1];
+    if (lastHop) return hashClientIp(lastHop);
   }
 
   return "unknown";
+}
+
+function hashClientIp(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
 
 // ---------------------------------------------------------------------------
@@ -85,8 +102,8 @@ function getUpstashLimiter(limit: number, windowMs: number): Ratelimit {
 
   const limiter = new Ratelimit({
     redis: new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL ?? "",
-      token: process.env.UPSTASH_REDIS_REST_TOKEN ?? "",
+      url: getEnvSource().UPSTASH_REDIS_REST_URL ?? "",
+      token: getEnvSource().UPSTASH_REDIS_REST_TOKEN ?? "",
     }),
     limiter: Ratelimit.slidingWindow(limit, `${Math.round(windowMs / 1000)} s`),
     prefix: "j2:rl",
@@ -170,7 +187,7 @@ function checkInMemory(
 // ---------------------------------------------------------------------------
 
 function isUpstashConfigured(): boolean {
-  return hasUpstashRedisCredentials(process.env);
+  return hasUpstashRedisCredentials(getEnvSource());
 }
 
 /**
@@ -188,14 +205,20 @@ export async function checkRateLimit(
   limit: number,
   windowMs: number,
 ): Promise<RateLimitResult> {
+  const env = getEnvSource();
+
+  if (env.RATE_LIMIT_DRIVER === "memory") {
+    return checkInMemory(key, limit, windowMs);
+  }
+
   if (isUpstashConfigured()) {
     return checkUpstash(key, limit, windowMs);
   }
 
-  if (isDeployedEnvironment(process.env)) {
+  if (isDeployedEnvironment(env)) {
     throw new Error(
       "[rate-limit] UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN not set. " +
-        "In-memory rate limiting is NOT consistent across Vercel instances and cannot be used in deployed environments.",
+        "Set RATE_LIMIT_DRIVER=memory for a single local Node instance.",
     );
   }
 

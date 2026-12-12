@@ -85,7 +85,7 @@ describe("GET /category/[category]/feed.xml", () => {
     );
   });
 
-  it("404s an unknown category instead of serving an empty feed", async () => {
+  it("returns 404 when the category does not exist", async () => {
     vi.mocked(getCategoryNameBySlug).mockResolvedValue(null);
 
     const response = await GET(
@@ -96,8 +96,8 @@ describe("GET /category/[category]/feed.xml", () => {
     );
 
     expect(response.status).toBe(404);
+    expect(await response.text()).toBe("Not found");
     expect(vi.mocked(listPublishedPostsByCategory)).not.toHaveBeenCalled();
     expect(vi.mocked(buildRssXml)).not.toHaveBeenCalled();
-    expect(vi.mocked(createRssResponse)).not.toHaveBeenCalled();
   });
 });

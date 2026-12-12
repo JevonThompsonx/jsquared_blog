@@ -163,7 +163,12 @@ export function FilteredFeed({
         });
 
         fetch(`/api/posts?${params.toString()}`)
-          .then((response) => response.json())
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`Feed request failed with ${response.status}`);
+            }
+            return response.json();
+          })
           .then((payload: { posts?: BlogPost[]; hasMore?: boolean }) => {
             const nextPosts = payload.posts ?? [];
             setHasError(false);

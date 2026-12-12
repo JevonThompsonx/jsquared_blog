@@ -6,7 +6,10 @@ import {
   applyCommentModerationAction,
   getPublicCommentContent,
 } from "@/server/dal/comments";
-import type { CommentModerationAction, CommentVisibility } from "@/server/forms/comments";
+import type {
+  CommentModerationAction,
+  CommentVisibility,
+} from "@/server/forms/comments";
 
 function apply(
   action: CommentModerationAction,
@@ -60,14 +63,20 @@ describe("comment moderation helpers", () => {
 
 describe("public comment placeholders", () => {
   it("replaces hidden comments with a moderator placeholder", () => {
-    expect(getPublicCommentContent("Original text", "hidden")).toBe("This comment is hidden by an admin.");
+    expect(getPublicCommentContent("Original text", "hidden")).toBe(
+      "This comment is hidden by an admin.",
+    );
   });
 
   it("replaces deleted comments with a deleted placeholder", () => {
-    expect(getPublicCommentContent("Original text", "deleted")).toBe("This comment has been deleted.");
+    expect(getPublicCommentContent("Original text", "deleted")).toBe(
+      "This comment has been deleted.",
+    );
   });
 
   it("passes through visible comments unchanged", () => {
-    expect(getPublicCommentContent("Original text", "visible")).toBe("Original text");
+    expect(getPublicCommentContent("Original text", "visible")).toBe(
+      "Original text",
+    );
   });
 });

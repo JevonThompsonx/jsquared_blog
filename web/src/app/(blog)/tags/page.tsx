@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { canonicalUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 import { getTagHref } from "@/lib/utils";
 import {
   listAllTagsForBrowse,
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "Tags",
   description:
     "Browse all tags used across J²Adventures. Find every story filed under the themes that match your next adventure.",
-  alternates: { canonical: canonicalUrl("/tags") },
+  alternates: { canonical: absoluteUrl("/tags") },
 };
 
 function getTotalTagCount(tags: TagWithCount[]): number {

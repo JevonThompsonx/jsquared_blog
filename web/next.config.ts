@@ -65,7 +65,21 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   typedRoutes: true,
   poweredByHeader: false,
-  allowedDevOrigins: ["debai", "192.168.3.43"],
+  allowedDevOrigins: ["debai", "192.168.3.43", "127.0.0.1"],
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? { output: "standalone" as const }
+    : {}),
+  outputFileTracingIncludes: {
+    // AuthKit is imported by the proxy and callback/server-auth modules. Trace
+    // both SDKs explicitly so the standalone packager can link them at runtime.
+    // drizzle-orm is bundled for the app but must remain a real package for the
+    // migration/verify scripts shipped in the release.
+    "/*": [
+      "node_modules/@workos-inc/authkit-nextjs/**/*",
+      "node_modules/@workos-inc/node/**/*",
+      "node_modules/drizzle-orm/**/*",
+    ],
+  },
   async headers() {
     return [
       {
@@ -74,48 +88,9 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  async rewrites() {
-    return [
-      {
-        source: "/_stats/js/script.js",
-        destination: "https://plausible.io/js/script.js",
-      },
-      {
-        source: "/_stats/api/event",
-        destination: "https://plausible.io/api/event",
-      },
-    ];
-  },
   images: {
-    // WebP only: the sharp/libvips build available here reports no AVIF
-    // encoder (`sharp.format.avif.output === false`), so enabling image/avif
-    // would risk failing optimizer requests. Next's default is WebP.
-    formats: ["image/webp"],
+    // Images are self-hosted. Only remote avatars remain possible.
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
-      {
-        protocol: "https",
-        hostname: "*.cloudinary.com",
-      },
-      {
-        protocol: "https",
-        hostname: "placehold.co",
-      },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      {
-        protocol: "https",
-        hostname: "imagedelivery.net",
-      },
-      {
-        protocol: "https",
-        hostname: "*.supabase.co",
-      },
       {
         protocol: "https",
         hostname: "avatars.githubusercontent.com",

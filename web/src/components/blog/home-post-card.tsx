@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { CdnImage } from "@/components/blog/cdn-image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -10,7 +10,7 @@ import {
   htmlToPlainText,
 } from "@/lib/utils";
 import { PostDate } from "@/components/blog/post-date";
-import { cdnBlurDataUrl } from "@/lib/cloudinary/transform";
+import { cdnBlurDataUrl, cdnImageUrl } from "@/lib/cloudinary/transform";
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -82,6 +82,7 @@ export function HomePostCard({
   const image =
     post.imageUrl ||
     "https://placehold.co/600x400/EEE/31343C.png?text=Image+Not+Found";
+  const cardImage = cdnImageUrl(image, 800) ?? image;
   const category = post.category || "General";
   const categorySlug = post.categorySlug ?? null;
   const categoryHref = categorySlug
@@ -124,18 +125,19 @@ export function HomePostCard({
           aria-label={`Read post: ${post.title}`}
           className="absolute inset-0 z-[1] rounded-lg focus:outline-2 focus:outline-[var(--primary)]"
           href={href}
+          tabIndex={-1}
         />
         <article
           className="card-overlay relative block h-full min-h-[22rem] overflow-hidden rounded-lg shadow-lg bg-[var(--accent-soft)] sm:min-h-[24rem]"
           data-overlay-density={overlayDensity}
         >
-          <Image
+          <CdnImage
             alt={post.title}
             className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-105"
             fill
             loading={priority ? undefined : "lazy"}
             priority={priority}
-            src={image}
+            src={cardImage}
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
             placeholder={cdnBlurDataUrl(image) ? "blur" : "empty"}
             blurDataURL={cdnBlurDataUrl(image)}
@@ -150,7 +152,7 @@ export function HomePostCard({
           <div className="card-overlay-content">
             <Link
               className="card-overlay-kicker relative z-[2] inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
-              href={categoryHref}
+              href={getCategoryHref(category)}
             >
               {category}
             </Link>
@@ -170,7 +172,7 @@ export function HomePostCard({
             <div className="card-overlay-title mt-1 block text-lg font-bold leading-tight md:text-xl">
               <Highlight search={searchTerm} text={post.title} />
             </div>
-            <p className="card-overlay-body text-sm opacity-95 transition-all duration-300 ease-in-out sm:max-h-0 sm:overflow-hidden sm:opacity-0 sm:group-hover:max-h-24 sm:group-hover:opacity-100">
+            <p className="card-overlay-body text-sm opacity-95 transition-all duration-300 ease-in-out sm:[@media(hover:hover)]:max-h-0 sm:[@media(hover:hover)]:overflow-hidden sm:[@media(hover:hover)]:opacity-0 sm:group-hover:max-h-24 sm:group-hover:opacity-100 sm:group-focus-within:max-h-24 sm:group-focus-within:opacity-100">
               <Highlight search={searchTerm} text={overlayDescription} />
             </p>
             <div className="card-overlay-footer">
@@ -234,6 +236,7 @@ export function HomePostCard({
           aria-label={`Read post: ${post.title}`}
           className="absolute inset-0 z-[1] rounded-lg focus:outline-2 focus:outline-[var(--primary)]"
           href={href}
+          tabIndex={-1}
         />
         <article className="post-card-shell relative flex h-full flex-col overflow-hidden rounded-lg border shadow-lg transition-all duration-300 md:flex-row bg-[var(--card-bg)]">
           {statusBadge ? (
@@ -242,13 +245,13 @@ export function HomePostCard({
             </div>
           ) : null}
           <div className="relative h-64 overflow-hidden md:h-auto md:min-h-[240px] md:w-1/2 bg-[var(--accent-soft)]">
-            <Image
+            <CdnImage
               alt={post.title}
               className="object-cover transition-transform duration-300 group-hover:scale-105"
               fill
               loading={priority ? undefined : "lazy"}
               priority={priority}
-              src={image}
+              src={cardImage}
               sizes="(max-width: 768px) 100vw, 50vw"
               placeholder={cdnBlurDataUrl(image) ? "blur" : "empty"}
               blurDataURL={cdnBlurDataUrl(image)}
@@ -258,7 +261,7 @@ export function HomePostCard({
             <div>
               <Link
                 className="post-card-kicker relative z-[2] inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
-                href={categoryHref}
+                href={getCategoryHref(category)}
               >
                 {category}
               </Link>
@@ -342,6 +345,7 @@ export function HomePostCard({
         aria-label={`Read post: ${post.title}`}
         className="absolute inset-0 z-[1] rounded-lg focus:outline-2 focus:outline-[var(--primary)]"
         href={href}
+        tabIndex={-1}
       />
       <article className="post-card-shell relative flex h-full flex-col overflow-hidden rounded-lg border shadow-lg transition-all duration-300">
         {statusBadge ? (
@@ -350,13 +354,13 @@ export function HomePostCard({
           </div>
         ) : null}
         <div className="relative h-56 overflow-hidden sm:h-60 bg-[var(--accent-soft)]">
-          <Image
+          <CdnImage
             alt={post.title}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             fill
             loading={priority ? undefined : "lazy"}
             priority={priority}
-            src={image}
+            src={cardImage}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
             placeholder={cdnBlurDataUrl(image) ? "blur" : "empty"}
             blurDataURL={cdnBlurDataUrl(image)}
@@ -365,7 +369,7 @@ export function HomePostCard({
         <div className="post-card-panel flex flex-grow flex-col p-4 md:p-6">
           <Link
             className="post-card-kicker relative z-[2] inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
-            href={categoryHref}
+            href={getCategoryHref(category)}
           >
             {category}
           </Link>

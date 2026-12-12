@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { compressEditorialImage } from "@/lib/editorial-image";
+import imageCompression from "browser-image-compression";
 
 type GalleryEntry = {
   imageUrl: string;
@@ -244,7 +244,18 @@ export function PostMediaManager({
   }
 
   async function compressImage(file: File) {
-    return compressEditorialImage(file);
+    const compressedBlob = await imageCompression(file, {
+      maxSizeMB: 0.8,
+      maxWidthOrHeight: 1920,
+      useWebWorker: true,
+      fileType: "image/webp",
+      initialQuality: 0.85,
+    });
+
+    const compressedFileName = `${file.name.replace(/\.[^.]+$/, "")}.webp`;
+    return new File([compressedBlob], compressedFileName, {
+      type: "image/webp",
+    });
   }
 
   async function uploadFiles(

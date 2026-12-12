@@ -1,4 +1,7 @@
-export function resolveCommentMutationComments<T>(currentComments: T[], nextComments?: T[]): {
+export function resolveCommentMutationComments<T>(
+  currentComments: T[],
+  nextComments?: T[],
+): {
   comments: T[];
   shouldRefetch: boolean;
 } {

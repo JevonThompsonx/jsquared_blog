@@ -113,6 +113,7 @@ vi.mock("@/lib/content", () => ({
 }));
 
 vi.mock("@/lib/utils", () => ({
+  SITE_URL: "https://jsquaredadventures.com",
   getCanonicalPostUrl: vi.fn(
     (post: { slug: string }) =>
       `https://jsquaredadventures.com/posts/${post.slug}`,

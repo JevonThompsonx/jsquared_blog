@@ -20,8 +20,10 @@ Sentry.init({
   tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
 
   // Session Replay: record 10% of all sessions, 100% of sessions that hit an error
-  replaysSessionSampleRate: enableSessionReplay ? 0.1 : 0,
-  replaysOnErrorSampleRate: enableSessionReplay ? 1.0 : 0,
+  // PRIV-03: masking is pinned explicitly so a future SDK default change cannot
+  // silently unmask text, inputs, or media on authenticated pages.
+  replaysSessionSampleRate: 0.1,
+  replaysOnErrorSampleRate: 1.0,
 
   // Structured logs forwarded to Sentry's Logs product
   enableLogs: true,
@@ -29,17 +31,23 @@ Sentry.init({
   // Disable client reports (SDK telemetry about dropped events)
   sendClientReports: false,
 
-  integrations: enableSessionReplay
-    ? [
-        // Replay is privacy-first: never capture form values, visible text or
-        // media that could contain emails or personal details (SEC-1 / T2.2).
-        Sentry.replayIntegration({
-          maskAllInputs: true,
-          maskAllText: true,
-          blockAllMedia: true,
-        }),
-      ]
-    : [],
+  integrations: [
+    Sentry.replayIntegration({
+      maskAllText: true,
+      blockAllMedia: true,
+      maskAllInputs: true,
+    }),
+  ],
+
+  beforeSend(event) {
+    if (event.request) {
+      delete event.request.data;
+      delete event.request.headers;
+      delete event.request.cookies;
+      delete event.request.query_string;
+    }
+    return event;
+  },
 
   debug: false,
   enabled: process.env.NODE_ENV === "production",

@@ -91,9 +91,9 @@ export type PublishedPostSummaryRecord = {
   category: string | null;
   categorySlug: string | null;
   imageUrl: string | null;
-  imageWidth?: number | null;
-  imageHeight?: number | null;
-  imageAlt?: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  imageAlt: string | null;
   layoutType:
     "standard" | "split-horizontal" | "split-vertical" | "hover" | null;
   createdAt: Date;
@@ -291,7 +291,12 @@ export async function listCommentCountsByPostIds(
   const rows = await db
     .select({ postId: comments.postId, commentCount: count(comments.id) })
     .from(comments)
-    .where(inArray(comments.postId, postIds))
+    .where(
+      and(
+        inArray(comments.postId, postIds),
+        eq(comments.visibility, "visible"),
+      ),
+    )
     .groupBy(comments.postId);
 
   return new Map(rows.map((row) => [row.postId, row.commentCount]));

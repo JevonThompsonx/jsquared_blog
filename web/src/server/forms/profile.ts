@@ -1,23 +1,32 @@
 import { z } from "zod";
 
-// Avatars are uploaded to Cloudinary (or served by Supabase); anything else is
-// an external tracking/mixed-content vector.
-const ALLOWED_AVATAR_HOSTS = ["cloudinary.com", "supabase.co"];
+// `next/image` throws at render time for hosts not listed in
+// `next.config.ts` remotePatterns. Because profile URLs are user-controlled,
+// an arbitrary host would break every page that renders that author card.
+// Keep this list in sync with `images.remotePatterns` in next.config.ts.
+const ALLOWED_AVATAR_HOSTS = ["avatars.githubusercontent.com"] as const;
+const AVATAR_PRESET_PATTERN = /^j2:[a-z0-9-]+$/;
+const LOCAL_AVATAR_PATTERN =
+  /^\/media\/[A-Za-z0-9/_-]+\.(?:avif|gif|jpe?g|png|webp)$/;
 
-export function isAllowedAvatarUrl(value: string): boolean {
+function isAllowedAvatarUrl(value: string): boolean {
+  if (LOCAL_AVATAR_PATTERN.test(value)) {
+    return true;
+  }
+
+  let url: URL;
   try {
-    const url = new URL(value);
-
-    if (url.protocol !== "https:") {
-      return false;
-    }
-
-    return ALLOWED_AVATAR_HOSTS.some(
-      (host) => url.hostname === host || url.hostname.endsWith(`.${host}`),
-    );
+    url = new URL(value);
   } catch {
     return false;
   }
+
+  if (url.protocol !== "https:") {
+    return false;
+  }
+
+  const hostname = url.hostname.toLowerCase();
+  return (ALLOWED_AVATAR_HOSTS as readonly string[]).includes(hostname);
 }
 
 export const patchProfileSchema = z.object({
@@ -29,7 +38,13 @@ export const patchProfileSchema = z.object({
     .optional(),
   avatarUrl: z
     .union([
-      z.string().url("Must be a valid URL starting with http"),
+      z
+        .string()
+        .refine(
+          (value) =>
+            AVATAR_PRESET_PATTERN.test(value) || isAllowedAvatarUrl(value),
+          "Avatar must be a preset or an image hosted on an approved provider",
+        ),
       z.literal(""),
       z.null(),
     ])

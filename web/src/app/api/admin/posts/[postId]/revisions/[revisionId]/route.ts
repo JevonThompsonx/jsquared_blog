@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
-import { adminRouteFailureResponse, logAdminRouteFailure } from "@/lib/admin-route-errors";
+import {
+  adminRouteFailureResponse,
+  logAdminRouteFailure,
+} from "@/lib/admin-route-errors";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { categories, mediaAssets } from "@/drizzle/schema";
@@ -23,7 +26,11 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const rl = await checkRateLimit(`admin-post-revision:${session.user.id}:${getClientIp(request)}`, 120, 60_000);
+  const rl = await checkRateLimit(
+    `admin-post-revision:${session.user.id}:${getClientIp(request)}`,
+    120,
+    60_000,
+  );
   if (!rl.allowed) {
     return tooManyRequests(rl);
   }
@@ -38,7 +45,10 @@ export async function GET(
   try {
     const revision = await getPostRevisionById(postId, revisionId);
     if (!revision) {
-      return NextResponse.json({ error: "Revision not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Revision not found" },
+        { status: 404 },
+      );
     }
 
     let categoryName: string | null = null;
@@ -58,7 +68,10 @@ export async function GET(
     if (revision.featuredImageId) {
       const db = getDb();
       const mediaRows = await db
-        .select({ secureUrl: mediaAssets.secureUrl, altText: mediaAssets.altText })
+        .select({
+          secureUrl: mediaAssets.secureUrl,
+          altText: mediaAssets.altText,
+        })
         .from(mediaAssets)
         .where(eq(mediaAssets.id, revision.featuredImageId))
         .limit(1);
@@ -91,7 +104,11 @@ export async function GET(
       label: revision.label,
     });
   } catch (error) {
-    logAdminRouteFailure("[admin revision detail] failed to load revision", { postId, revisionId, error });
+    logAdminRouteFailure("[admin revision detail] failed to load revision", {
+      postId,
+      revisionId,
+      error,
+    });
     return adminRouteFailureResponse("Failed to load revision");
   }
 }

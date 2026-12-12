@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { getEnvSource } from "@/lib/env";
 
 const resendApiKeySchema = z.object({
   RESEND_API_KEY: z.string().min(1),
@@ -28,20 +29,6 @@ const resendContactSchema = z.object({
 
 const resendMutationSchema = z.object({
   id: z.string(),
-});
-
-const resendSegmentSchema = z.object({
-  object: z.string().optional(),
-  id: z.string(),
-  name: z.string(),
-  created_at: z.string(),
-});
-
-const resendSegmentMetricsSchema = z.object({
-  object: z.string().optional(),
-  metrics: z.array(z.string()).optional(),
-  totals: z.object({ all_contacts: z.number().optional() }).optional(),
-  data: z.array(z.unknown()).optional(),
 });
 
 export type ResendEmailMessage = {
@@ -155,7 +142,7 @@ function toResendContact(
 }
 
 export function getResendApiKey(): string | null {
-  const result = resendApiKeySchema.safeParse(process.env);
+  const result = resendApiKeySchema.safeParse(getEnvSource());
   if (!result.success) {
     return null;
   }
@@ -164,7 +151,7 @@ export function getResendApiKey(): string | null {
 }
 
 export function getResendConfig(): ResendConfig | null {
-  const result = resendConfigSchema.safeParse(process.env);
+  const result = resendConfigSchema.safeParse(getEnvSource());
   if (!result.success) {
     return null;
   }
@@ -285,49 +272,4 @@ export async function sendResendEmail(
   }
 
   return "sent";
-}
-
-export type ResendSegment = {
-  id: string;
-  name: string;
-  createdAt: string;
-};
-
-export async function getResendSegment(
-  segmentId: string,
-): Promise<ResendSegment | null> {
-  if (!getResendApiKey()) {
-    return null;
-  }
-
-  const segment = await resendJsonRequest(
-    `/segments/${encodeURIComponent(segmentId)}`,
-    { method: "GET" },
-    resendSegmentSchema,
-  );
-
-  return { id: segment.id, name: segment.name, createdAt: segment.created_at };
-}
-
-export async function getResendSegmentContactCount(
-  segmentId: string,
-): Promise<number | null> {
-  if (!getResendApiKey()) {
-    return null;
-  }
-
-  // GET /segments/{id} has no contact count; the metrics endpoint carries it
-  // (cached by Resend for up to 15 minutes, which is fine for an admin read).
-  const params = new URLSearchParams({
-    metrics: "all_contacts",
-    dimensions: "segment",
-    segment_id: segmentId,
-  });
-  const metrics = await resendJsonRequest(
-    `/segments/metrics?${params.toString()}`,
-    { method: "GET" },
-    resendSegmentMetricsSchema,
-  );
-
-  return metrics.totals?.all_contacts ?? null;
 }

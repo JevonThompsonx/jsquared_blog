@@ -4,6 +4,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const usePathnameMock = vi.fn(() => "/");
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => usePathnameMock(),
+}));
+
 import { BackToTop } from "@/components/ui/back-to-top";
 
 describe("BackToTop", () => {
@@ -12,6 +18,7 @@ describe("BackToTop", () => {
 
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    usePathnameMock.mockReturnValue("/");
     if (!window.matchMedia) {
       window.matchMedia = vi.fn().mockImplementation((query: string) => ({
         matches: false,
@@ -37,15 +44,10 @@ describe("BackToTop", () => {
     vi.unstubAllGlobals();
   });
 
-  async function setScrollY(y: number) {
+  function setScrollY(y: number) {
     Object.defineProperty(window, "scrollY", { configurable: true, value: y });
     act(() => {
       window.dispatchEvent(new Event("scroll"));
-    });
-    await act(async () => {
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => resolve()),
-      );
     });
   }
 
@@ -53,7 +55,15 @@ describe("BackToTop", () => {
     return container.querySelector("button");
   }
 
-  it("renders a button with an accessible label", async () => {
+  it("renders nothing on admin routes so it cannot overlap the bulk-action bar", () => {
+    usePathnameMock.mockReturnValue("/admin/posts");
+    act(() => {
+      root.render(<BackToTop />);
+    });
+    expect(container.querySelector("button")).toBeNull();
+  });
+
+  it("renders a button with an accessible label", () => {
     act(() => {
       root.render(<BackToTop />);
     });
@@ -62,41 +72,41 @@ describe("BackToTop", () => {
     expect(button?.getAttribute("aria-label")).toBe("Back to top");
   });
 
-  it("is hidden initially (before scroll)", async () => {
+  it("is hidden initially (before scroll)", () => {
     act(() => {
       root.render(<BackToTop />);
     });
-    await setScrollY(0);
+    setScrollY(0);
     const button = getButton();
     expect(button?.className).toContain("opacity-0");
     expect(button?.className).toContain("pointer-events-none");
   });
 
-  it("becomes visible after scrolling past the threshold", async () => {
+  it("becomes visible after scrolling past the threshold", () => {
     act(() => {
       root.render(<BackToTop />);
     });
-    await setScrollY(800);
+    setScrollY(800);
     const button = getButton();
     expect(button?.className).toContain("opacity-100");
     expect(button?.className).not.toContain("pointer-events-none");
   });
 
-  it("hides again when scrolled back above the threshold", async () => {
+  it("hides again when scrolled back above the threshold", () => {
     act(() => {
       root.render(<BackToTop />);
     });
-    await setScrollY(800);
-    await setScrollY(100);
+    setScrollY(800);
+    setScrollY(100);
     const button = getButton();
     expect(button?.className).toContain("opacity-0");
   });
 
-  it("calls window.scrollTo with smooth behavior when clicked", async () => {
+  it("calls window.scrollTo with smooth behavior when clicked", () => {
     act(() => {
       root.render(<BackToTop />);
     });
-    await setScrollY(1000);
+    setScrollY(1000);
     const scrollSpy = vi
       .spyOn(window, "scrollTo")
       .mockImplementation(() => undefined);
@@ -106,7 +116,7 @@ describe("BackToTop", () => {
     expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
 
-  it("uses auto behavior when prefers-reduced-motion is set", async () => {
+  it("uses auto behavior when prefers-reduced-motion is set", () => {
     const matchMediaMock = vi.fn((query: string) => ({
       matches: query.includes("reduce"),
       media: query,
@@ -126,7 +136,7 @@ describe("BackToTop", () => {
     act(() => {
       root.render(<BackToTop />);
     });
-    await setScrollY(1000);
+    setScrollY(1000);
     const scrollSpy = vi
       .spyOn(window, "scrollTo")
       .mockImplementation(() => undefined);
@@ -137,11 +147,11 @@ describe("BackToTop", () => {
   });
 
   describe("accessibility (a11y)", () => {
-    it("is hidden from assistive technology and not focusable when invisible (scrollY < 500)", async () => {
+    it("is hidden from assistive technology and not focusable when invisible (scrollY < 500)", () => {
       act(() => {
         root.render(<BackToTop />);
       });
-      await setScrollY(0);
+      setScrollY(0);
       const button = getButton();
       expect(button).toBeTruthy();
       expect(button?.getAttribute("aria-hidden")).toBe("true");
@@ -149,11 +159,11 @@ describe("BackToTop", () => {
       expect(button?.tabIndex).toBe(-1);
     });
 
-    it("is exposed to assistive technology and focusable when visible (scrollY > 500)", async () => {
+    it("is exposed to assistive technology and focusable when visible (scrollY > 500)", () => {
       act(() => {
         root.render(<BackToTop />);
       });
-      await setScrollY(800);
+      setScrollY(800);
       const button = getButton();
       expect(button).toBeTruthy();
       expect(button?.getAttribute("aria-hidden")).toBe("false");
@@ -161,15 +171,15 @@ describe("BackToTop", () => {
       expect(button?.tabIndex).toBe(0);
     });
 
-    it("returns to hidden / not focusable when scrolled back above the threshold", async () => {
+    it("returns to hidden / not focusable when scrolled back above the threshold", () => {
       act(() => {
         root.render(<BackToTop />);
       });
-      await setScrollY(800);
+      setScrollY(800);
       expect(getButton()?.getAttribute("aria-hidden")).toBe("false");
       expect(getButton()?.getAttribute("tabindex")).toBe("0");
 
-      await setScrollY(100);
+      setScrollY(100);
       const button = getButton();
       expect(button?.getAttribute("aria-hidden")).toBe("true");
       expect(button?.getAttribute("tabindex")).toBe("-1");

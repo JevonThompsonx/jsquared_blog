@@ -7,7 +7,9 @@ export interface AdminStorageStateMetadata {
   origin: string;
 }
 
-export function getAdminStorageStateMetadataPath(storageStatePath: string): string {
+export function getAdminStorageStateMetadataPath(
+  storageStatePath: string,
+): string {
   const parsedPath = path.parse(path.resolve(storageStatePath));
   return path.join(parsedPath.dir, `${parsedPath.name}.meta.json`);
 }
@@ -24,17 +26,21 @@ export function createAdminStorageStateMetadata(inputs: {
   };
 }
 
-export function isAdminStorageStateMetadata(value: unknown): value is AdminStorageStateMetadata {
+export function isAdminStorageStateMetadata(
+  value: unknown,
+): value is AdminStorageStateMetadata {
   if (!value || typeof value !== "object") {
     return false;
   }
 
   const candidate = value as Record<string, unknown>;
 
-  return candidate.artifactType === "admin-playwright-storage-state"
-    && candidate.artifactVersion === 1
-    && typeof candidate.createdAt === "string"
-    && candidate.createdAt.length > 0
-    && typeof candidate.origin === "string"
-    && candidate.origin.length > 0;
+  return (
+    candidate.artifactType === "admin-playwright-storage-state" &&
+    candidate.artifactVersion === 1 &&
+    typeof candidate.createdAt === "string" &&
+    candidate.createdAt.length > 0 &&
+    typeof candidate.origin === "string" &&
+    candidate.origin.length > 0
+  );
 }

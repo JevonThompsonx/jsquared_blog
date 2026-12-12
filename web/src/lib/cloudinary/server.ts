@@ -18,7 +18,11 @@ function normalizeCloudName(value: string): string {
 export function getCloudinaryConfig() {
   const env = getServerEnv();
 
-  if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+  if (
+    !env.CLOUDINARY_CLOUD_NAME ||
+    !env.CLOUDINARY_API_KEY ||
+    !env.CLOUDINARY_API_SECRET
+  ) {
     throw new Error("Cloudinary is not configured yet.");
   }
 

@@ -1,11 +1,9 @@
 import { existsSync } from "node:fs";
-import path from "node:path";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-
-const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 
 describe("PWA manifest", () => {
   const m = manifest();
@@ -37,49 +35,20 @@ describe("PWA manifest", () => {
     expect(icon?.sizes).toBeTruthy();
   });
 
-  it("declares the PNG install icons Chrome requires (192, 512 and a maskable 512)", () => {
-    const pngIcons = m.icons?.filter((icon) => icon.type === "image/png") ?? [];
-    const bySize = (size: string) =>
-      pngIcons.filter((icon) => icon.sizes === size);
-
-    expect(bySize("192x192")).toHaveLength(1);
-    expect(bySize("512x512")).toHaveLength(2);
-    const maskable = bySize("512x512").find((icon) =>
-      `${icon.purpose}`.includes("maskable"),
-    );
-    expect(maskable).toBeDefined();
-    const any = bySize("512x512").find((icon) =>
-      `${icon.purpose}`.includes("any"),
-    );
-    expect(any).toBeDefined();
-  });
-
-  it("only references icon and screenshot files that exist in public/", () => {
-    const sources = [
-      ...(m.icons ?? []).map((icon) => icon.src),
-      ...(m.screenshots ?? []).map((screenshot) => screenshot.src),
-    ];
-
-    for (const src of sources) {
-      expect(src.startsWith("/")).toBe(true);
-      expect(
-        existsSync(path.join(PUBLIC_DIR, src)),
-        `${src} is missing from public/`,
-      ).toBe(true);
-    }
-  });
-
   it("declares the PWA display mode and start URL", () => {
     expect(m.start_url).toBe("/");
     expect(["standalone", "fullscreen", "minimal-ui"]).toContain(m.display);
   });
 
-  it("declares a screenshots array structure (placeholders ok while assets are generated)", () => {
-    expect(Array.isArray(m.screenshots)).toBe(true);
-    expect(m.screenshots?.length).toBeGreaterThanOrEqual(1);
-    const first = m.screenshots?.[0];
-    expect(first?.src).toBeTruthy();
-    expect(first?.sizes).toBeTruthy();
+  it("only declares screenshots that actually ship (no 404s)", () => {
+    // Screenshots are optional; when present every entry must resolve to a
+    // real file under public/ or browsers log 404s and the PWA audit fails.
+    for (const shot of m.screenshots ?? []) {
+      expect(shot.src).toBeTruthy();
+      expect(shot.sizes).toBeTruthy();
+      const relative = shot.src.replace(/^\//, "");
+      expect(existsSync(join(process.cwd(), "public", relative))).toBe(true);
+    }
   });
 
   it("keeps the existing theme + background colors", () => {

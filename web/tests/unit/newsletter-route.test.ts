@@ -11,19 +11,33 @@ vi.mock("@/lib/rate-limit", () => ({
 
 vi.mock("@/server/services/newsletter", () => ({
   isNewsletterConfigured: vi.fn(),
-  requestNewsletterConfirmation: vi.fn(),
+  subscribeToNewsletter: vi.fn(),
 }));
 
 import { POST } from "@/app/api/newsletter/route";
 import { checkRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import {
   isNewsletterConfigured,
-  requestNewsletterConfirmation,
+  subscribeToNewsletter,
 } from "@/server/services/newsletter";
 
 describe("POST /api/newsletter", () => {
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("rejects a cross-site newsletter mutation before rate limiting", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/newsletter", {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+        body: "{}",
+      }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(vi.mocked(checkRateLimit)).not.toHaveBeenCalled();
+    expect(vi.mocked(subscribeToNewsletter)).not.toHaveBeenCalled();
   });
 
   it("returns 429 when throttled", async () => {
@@ -69,7 +83,7 @@ describe("POST /api/newsletter", () => {
     expect(await response.json()).toEqual({
       error: "Invalid newsletter signup request",
     });
-    expect(vi.mocked(requestNewsletterConfirmation)).not.toHaveBeenCalled();
+    expect(vi.mocked(subscribeToNewsletter)).not.toHaveBeenCalled();
   });
 
   it("returns 400 for malformed JSON payloads", async () => {
@@ -90,7 +104,7 @@ describe("POST /api/newsletter", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid JSON payload" });
-    expect(vi.mocked(requestNewsletterConfirmation)).not.toHaveBeenCalled();
+    expect(vi.mocked(subscribeToNewsletter)).not.toHaveBeenCalled();
   });
 
   it("does not disclose setup instructions when config is missing", async () => {
@@ -117,30 +131,6 @@ describe("POST /api/newsletter", () => {
     });
   });
 
-  it("returns the same generic pending response for every accepted address", async () => {
-    vi.mocked(checkRateLimit).mockResolvedValue({
-      allowed: true,
-      limit: 5,
-      remaining: 4,
-      resetAt: Date.now() + 60_000,
-    });
-    vi.mocked(isNewsletterConfigured).mockReturnValue(true);
-    vi.mocked(requestNewsletterConfirmation).mockResolvedValue({
-      status: "pending",
-    });
-
-    const response = await POST(
-      new Request("http://localhost/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: "reader@example.com" }),
-      }),
-    );
-
-    expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ status: "pending" });
-  });
-
   it("returns 202 when the newsletter service skips the request", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({
       allowed: true,
@@ -149,7 +139,7 @@ describe("POST /api/newsletter", () => {
       resetAt: Date.now() + 60_000,
     });
     vi.mocked(isNewsletterConfigured).mockReturnValue(true);
-    vi.mocked(requestNewsletterConfirmation).mockResolvedValue({
+    vi.mocked(subscribeToNewsletter).mockResolvedValue({
       status: "skipped",
       reason: "missing-config",
     });
@@ -169,7 +159,7 @@ describe("POST /api/newsletter", () => {
     });
   });
 
-  it("records consent and sends a confirmation when configured", async () => {
+  it("creates a subscription when configured", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({
       allowed: true,
       limit: 5,
@@ -177,8 +167,8 @@ describe("POST /api/newsletter", () => {
       resetAt: Date.now() + 60_000,
     });
     vi.mocked(isNewsletterConfigured).mockReturnValue(true);
-    vi.mocked(requestNewsletterConfirmation).mockResolvedValue({
-      status: "pending",
+    vi.mocked(subscribeToNewsletter).mockResolvedValue({
+      status: "subscribed",
     });
 
     const response = await POST(
@@ -193,13 +183,13 @@ describe("POST /api/newsletter", () => {
     );
 
     expect(response.status).toBe(201);
-    expect(vi.mocked(requestNewsletterConfirmation)).toHaveBeenCalledWith({
+    expect(vi.mocked(subscribeToNewsletter)).toHaveBeenCalledWith({
       email: "reader@example.com",
       firstName: undefined,
       lastName: undefined,
       source: "footer-form",
     });
-    expect(await response.json()).toEqual({ status: "pending" });
+    expect(await response.json()).toEqual({ status: "subscribed" });
   });
 
   it("returns a safe 500 when the newsletter provider fails unexpectedly", async () => {
@@ -210,7 +200,7 @@ describe("POST /api/newsletter", () => {
       resetAt: Date.now() + 60_000,
     });
     vi.mocked(isNewsletterConfigured).mockReturnValue(true);
-    vi.mocked(requestNewsletterConfirmation).mockRejectedValue(
+    vi.mocked(subscribeToNewsletter).mockRejectedValue(
       new Error("provider offline"),
     );
 
@@ -234,7 +224,7 @@ describe("POST /api/newsletter", () => {
       resetAt: Date.now() + 60_000,
     });
     vi.mocked(isNewsletterConfigured).mockReturnValue(true);
-    vi.mocked(requestNewsletterConfirmation).mockResolvedValue({
+    vi.mocked(subscribeToNewsletter).mockResolvedValue({
       status: "unexpected",
     } as never);
 

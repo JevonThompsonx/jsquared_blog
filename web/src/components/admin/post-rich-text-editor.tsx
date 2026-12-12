@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import type { JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { TableKit } from "@tiptap/extension-table";
+import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import NextImage from "next/image";
 import EmojiPicker, {
@@ -14,24 +12,7 @@ import EmojiPicker, {
   type EmojiClickData,
 } from "emoji-picker-react";
 
-import {
-  getImageFilesFromDataTransfer,
-  uploadEditorialImage,
-} from "@/lib/editorial-upload";
-import { LinkEditorPanel } from "@/components/admin/link-editor-panel";
-import {
-  clearEditorDraft,
-  formatDraftAge,
-  getEditorDraftKey,
-  readEditorDraft,
-  writeEditorDraft,
-  type EditorDraft,
-} from "@/lib/editor-draft";
-import { cleanPastedHtml } from "@/lib/paste-cleanup";
-import { ImageWithCaption } from "@/lib/tiptap/image-with-caption";
-import { VideoEmbedNode } from "@/lib/tiptap/video-embed";
-import { parseVideoUrl } from "@/lib/video-embed";
-import { TableToolbar } from "@/components/admin/table-toolbar";
+import imageCompression from "browser-image-compression";
 
 import { validatePostContentWarningsAction } from "@/app/admin/actions";
 import {
@@ -41,6 +22,11 @@ import {
   type TiptapImageAltWarning,
 } from "@/lib/content";
 import { ThoughtsBlock } from "@/lib/tiptap/thoughts-block";
+
+type EditorUploadResponse = {
+  error?: string;
+  imageUrl?: string;
+};
 
 type LegacyHtmlContent = {
   type: "legacy-html";
@@ -54,6 +40,17 @@ type TiptapInitDocument = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function parseEditorUploadResponse(value: unknown): EditorUploadResponse {
+  if (!isRecord(value)) {
+    return {};
+  }
+
+  const error = typeof value.error === "string" ? value.error : undefined;
+  const imageUrl =
+    typeof value.imageUrl === "string" ? value.imageUrl : undefined;
+  return { error, imageUrl };
 }
 
 function isLegacyHtmlContent(value: unknown): value is LegacyHtmlContent {
@@ -279,17 +276,11 @@ function EditorMenuBar({
 }: {
   editor: Editor | null;
 }): React.JSX.Element | null {
+  const [linkDraft, setLinkDraft] = useState("");
   const [showLinkInput, setShowLinkInput] = useState(false);
-  const [showVideoInput, setShowVideoInput] = useState(false);
-  const [videoDraft, setVideoDraft] = useState("");
-  const [videoError, setVideoError] = useState<string | null>(null);
   const [showImagePanel, setShowImagePanel] = useState(false);
   const [imageDraftAlt, setImageDraftAlt] = useState("");
   const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
-  const [pendingImageSize, setPendingImageSize] = useState<{
-    width: number | null;
-    height: number | null;
-  }>({ width: null, height: null });
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -350,56 +341,33 @@ function EditorMenuBar({
       return;
     }
 
+    setLinkDraft(editor.getAttributes("link").href ?? "");
     setShowLinkInput(true);
   }, [editor]);
 
-  const applyLink = useCallback(
-    (href: string) => {
-      if (!editor) {
-        return;
-      }
-
-      if (href === "") {
-        editor
-          .chain()
-          .focus(undefined, { scrollIntoView: false })
-          .extendMarkRange("link")
-          .unsetLink()
-          .run();
-      } else {
-        editor
-          .chain()
-          .focus(undefined, { scrollIntoView: false })
-          .extendMarkRange("link")
-          .setLink({ href })
-          .run();
-      }
-
-      setShowLinkInput(false);
-    },
-    [editor],
-  );
-
-  const applyVideo = useCallback(() => {
+  const applyLink = useCallback(() => {
     if (!editor) {
       return;
     }
 
-    const embed = parseVideoUrl(videoDraft);
-    if (!embed) {
-      setVideoError("Paste a YouTube or Vimeo video URL.");
-      return;
+    if (linkDraft.trim() === "") {
+      editor
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .extendMarkRange("link")
+        .unsetLink()
+        .run();
+    } else {
+      editor
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .extendMarkRange("link")
+        .setLink({ href: linkDraft.trim() })
+        .run();
     }
 
-    editor
-      .chain()
-      .focus(undefined, { scrollIntoView: false })
-      .setVideoEmbed(embed)
-      .run();
-    setShowVideoInput(false);
-    setVideoDraft("");
-    setVideoError(null);
-  }, [editor, videoDraft]);
+    setShowLinkInput(false);
+  }, [editor, linkDraft]);
 
   const openImageUpload = useCallback(() => {
     setUploadError(null);
@@ -418,9 +386,25 @@ function EditorMenuBar({
 
       try {
         // Compress before upload to avoid 413s on large originals.
-        const upload = await uploadEditorialImage(file);
-        setPendingImageUrl(upload.imageUrl);
-        setPendingImageSize({ width: upload.width, height: upload.height });
+        // useWebWorker: false prevents browser-image-compression from loading
+        // itself from jsdelivr CDN, which is blocked by the site's CSP.
+        const compressed = await imageCompression(file, {
+          maxSizeMB: 2,
+          maxWidthOrHeight: 2560,
+          useWebWorker: false,
+        });
+
+        const body = new FormData();
+        body.append("file", compressed);
+        const res = await fetch("/api/admin/uploads/images", {
+          method: "POST",
+          body,
+        });
+        const payload = parseEditorUploadResponse(await res.json());
+        if (!res.ok || !payload.imageUrl) {
+          throw new Error(payload.error ?? "Upload failed");
+        }
+        setPendingImageUrl(payload.imageUrl);
         setImageDraftAlt("");
         setShowImagePanel(true);
       } catch (err) {
@@ -437,18 +421,12 @@ function EditorMenuBar({
     editor
       .chain()
       .focus(undefined, { scrollIntoView: false })
-      .setImage({
-        src: pendingImageUrl,
-        alt: imageDraftAlt.trim(),
-        ...(pendingImageSize.width ? { width: pendingImageSize.width } : {}),
-        ...(pendingImageSize.height ? { height: pendingImageSize.height } : {}),
-      })
+      .setImage({ src: pendingImageUrl, alt: imageDraftAlt.trim() })
       .run();
     setShowImagePanel(false);
     setPendingImageUrl(null);
-    setPendingImageSize({ width: null, height: null });
     setImageDraftAlt("");
-  }, [editor, pendingImageUrl, pendingImageSize, imageDraftAlt]);
+  }, [editor, pendingImageUrl, imageDraftAlt]);
 
   if (!editor) {
     return null;
@@ -552,48 +530,6 @@ function EditorMenuBar({
           >
             I
           </MenuButton>
-          <MenuButton
-            active={editor.isActive("underline")}
-            disabled={!editor.can().chain().toggleUnderline().run()}
-            onClick={() =>
-              editor
-                .chain()
-                .focus(undefined, { scrollIntoView: false })
-                .toggleUnderline()
-                .run()
-            }
-            title="Underline (Ctrl+U)"
-          >
-            U
-          </MenuButton>
-          <MenuButton
-            active={editor.isActive("strike")}
-            disabled={!editor.can().chain().toggleStrike().run()}
-            onClick={() =>
-              editor
-                .chain()
-                .focus(undefined, { scrollIntoView: false })
-                .toggleStrike()
-                .run()
-            }
-            title="Strikethrough"
-          >
-            S
-          </MenuButton>
-          <MenuButton
-            active={editor.isActive("code")}
-            disabled={!editor.can().chain().toggleCode().run()}
-            onClick={() =>
-              editor
-                .chain()
-                .focus(undefined, { scrollIntoView: false })
-                .toggleCode()
-                .run()
-            }
-            title="Inline code"
-          >
-            {"<>"}
-          </MenuButton>
 
           <ToolbarDivider />
 
@@ -650,19 +586,6 @@ function EditorMenuBar({
           >
             Thoughts
           </MenuButton>
-          <MenuButton
-            active={editor.isActive("taskList")}
-            onClick={() =>
-              editor
-                .chain()
-                .focus(undefined, { scrollIntoView: false })
-                .toggleTaskList()
-                .run()
-            }
-            title="Checklist"
-          >
-            Checklist
-          </MenuButton>
 
           <ToolbarDivider />
 
@@ -706,17 +629,6 @@ function EditorMenuBar({
           >
             HR
           </MenuButton>
-          <TableToolbar editor={editor} />
-          <MenuButton
-            active={showVideoInput}
-            onClick={() => {
-              setShowVideoInput((value) => !value);
-              setVideoError(null);
-            }}
-            title="Embed video"
-          >
-            Video
-          </MenuButton>
 
           {/* Emoji picker — positioned relative to this container */}
           <div ref={emojiContainerRef} className="relative">
@@ -728,9 +640,7 @@ function EditorMenuBar({
               😊
             </MenuButton>
             {showEmojiPicker ? (
-              // Bottom sheet on phones (a 300px popover overflows a 320px
-              // viewport), anchored popover from sm upward.
-              <div className="fixed inset-x-2 bottom-2 z-50 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-1">
+              <div className="absolute left-0 top-full z-50 mt-1 shadow-xl">
                 <EmojiPicker
                   emojiStyle={EmojiStyle.NATIVE}
                   height={350}
@@ -789,43 +699,33 @@ function EditorMenuBar({
         ) : null}
 
         {showLinkInput ? (
-          <LinkEditorPanel
-            initialHref={editor.getAttributes("link").href ?? ""}
-            onApply={applyLink}
-            onCancel={() => setShowLinkInput(false)}
-          />
-        ) : null}
-
-        {showVideoInput ? (
           <div className="mt-3 flex flex-wrap gap-2 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3">
             <input
-              aria-label="Video URL"
+              aria-label="Link URL"
               className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] sm:min-w-[14rem]"
-              onChange={(event) => {
-                setVideoDraft(event.target.value);
-                setVideoError(null);
-              }}
+              onChange={(event) => setLinkDraft(event.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") applyVideo();
+                if (e.key === "Enter") applyLink();
               }}
-              placeholder="https://youtube.com/watch?v=… or https://vimeo.com/…"
-              value={videoDraft}
+              placeholder="https://example.com"
+              value={linkDraft}
             />
             <button
               className="rounded-md bg-[var(--primary)] px-3 py-2 text-sm font-semibold text-[var(--on-primary)]"
-              onClick={applyVideo}
+              onClick={applyLink}
+              onMouseDown={(e) => e.preventDefault()}
               type="button"
             >
-              Embed
+              Apply link
             </button>
-            {videoError ? (
-              <p
-                className="w-full text-sm text-[var(--color-error)]"
-                role="alert"
-              >
-                {videoError}
-              </p>
-            ) : null}
+            <button
+              className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
+              onClick={() => setShowLinkInput(false)}
+              onMouseDown={(e) => e.preventDefault()}
+              type="button"
+            >
+              Cancel
+            </button>
           </div>
         ) : null}
 
@@ -908,12 +808,10 @@ export function PostRichTextEditor({
   contentJson,
   inputName,
   excerpt,
-  draftKey,
 }: {
   contentJson: string;
   inputName: string;
   excerpt?: string | null;
-  draftKey?: string | null;
 }): React.JSX.Element {
   // tiptapJson holds the JSON string that will be submitted via the hidden input.
   const [tiptapJson, setTiptapJson] = useState<string>(() => {
@@ -931,50 +829,6 @@ export function PostRichTextEditor({
     TiptapImageAltWarning[]
   >([]);
   const [isValidating, setIsValidating] = useState(false);
-
-  const storageKey = getEditorDraftKey(draftKey);
-  const initialTiptapJsonRef = useRef(tiptapJson);
-  const [restorableDraft, setRestorableDraft] = useState<{
-    draft: EditorDraft;
-    ageLabel: string;
-  } | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
-
-  // One-shot restore prompt: a draft is only offered when it differs from the
-  // content the editor was opened with.
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    const draft = readEditorDraft(window.localStorage, storageKey);
-    if (draft && draft.contentJson !== initialTiptapJsonRef.current) {
-      setRestorableDraft({
-        draft,
-        ageLabel: formatDraftAge(draft.savedAt, Date.now()),
-      });
-    }
-  }, [storageKey]);
-
-  // Autosave the working copy so a reload or crash does not lose edits.
-  useEffect(() => {
-    if (typeof window === "undefined" || !tiptapJson) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      writeEditorDraft(window.localStorage, storageKey, tiptapJson, Date.now());
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [tiptapJson, storageKey]);
-
-  const discardDraft = useCallback(() => {
-    if (typeof window !== "undefined") {
-      clearEditorDraft(window.localStorage, storageKey);
-    }
-    setRestorableDraft(null);
-  }, [storageKey]);
 
   const initContent = parseTiptapInitContent(contentJson);
 
@@ -994,17 +848,11 @@ export function PostRichTextEditor({
             "text-[var(--primary)] underline hover:text-[var(--primary-light)] transition-colors",
         },
       }),
-      ImageWithCaption.configure({
+      Image.configure({
         HTMLAttributes: {
           class: "rounded-xl my-4 max-w-full",
         },
       }),
-      TableKit.configure({
-        table: { resizable: false },
-      }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      VideoEmbedNode,
       ThoughtsBlock,
       Placeholder.configure({
         placeholder: "Start writing your adventure...",
@@ -1017,69 +865,10 @@ export function PostRichTextEditor({
   // automatic scrollIntoView on clicks (user clicked something visible).
   const isMouseDownRef = useRef(false);
 
-  // Paste/drag-drop uploads need the editor instance, which does not exist yet
-  // when `editorProps` is defined.
-  const editorRef = useRef<Editor | null>(null);
-  const [pasteUploadError, setPasteUploadError] = useState<string | null>(null);
-
-  const insertUploadedImages = useCallback(async (files: File[]) => {
-    setPasteUploadError(null);
-
-    for (const file of files) {
-      try {
-        const upload = await uploadEditorialImage(file);
-        editorRef.current
-          ?.chain()
-          .focus(undefined, { scrollIntoView: false })
-          .setImage({
-            src: upload.imageUrl,
-            alt: "",
-            ...(upload.width ? { width: upload.width } : {}),
-            ...(upload.height ? { height: upload.height } : {}),
-          })
-          .run();
-      } catch (err) {
-        setPasteUploadError(
-          err instanceof Error ? err.message : "Image upload failed",
-        );
-      }
-    }
-  }, []);
-
   const editor = useEditor({
     extensions,
     content: initContent,
     editorProps: {
-      // Word/Google Docs clipboard HTML keeps its visible structure but loses
-      // the mso-* / inline-style bloat before ProseMirror parses it.
-      transformPastedHTML: (html) => cleanPastedHtml(html),
-      // Paste and drag-drop reuse the same compressed upload path as the
-      // toolbar picker. Images are inserted immediately; alt text is edited on
-      // the image node afterwards and the publish warning still catches it.
-      handlePaste: (_view, event) => {
-        const files = getImageFilesFromDataTransfer(event.clipboardData);
-        if (files.length === 0) {
-          return false;
-        }
-
-        event.preventDefault();
-        void insertUploadedImages(files);
-        return true;
-      },
-      handleDrop: (_view, event, _slice, moved) => {
-        if (moved) {
-          return false;
-        }
-
-        const files = getImageFilesFromDataTransfer(event.dataTransfer);
-        if (files.length === 0) {
-          return false;
-        }
-
-        event.preventDefault();
-        void insertUploadedImages(files);
-        return true;
-      },
       handleDOMEvents: {
         mousedown: () => {
           isMouseDownRef.current = true;
@@ -1125,31 +914,6 @@ export function PostRichTextEditor({
     },
     immediatelyRender: false,
   });
-
-  useEffect(() => {
-    editorRef.current = editor;
-  }, [editor]);
-
-  const restoreDraft = useCallback(() => {
-    if (!editor || !restorableDraft) {
-      return;
-    }
-
-    try {
-      const parsed: unknown = JSON.parse(restorableDraft.draft.contentJson);
-      if (!isTiptapInitDocument(parsed)) {
-        return;
-      }
-
-      // The draft was written by this editor from a valid document; the cast
-      // bridges our minimal stored shape to Tiptap's JSONContent.
-      editor.commands.setContent(parsed as unknown as JSONContent);
-      setTiptapJson(restorableDraft.draft.contentJson);
-      setRestorableDraft(null);
-    } catch {
-      // Corrupt draft: leave the editor untouched.
-    }
-  }, [editor, restorableDraft]);
 
   // Debounced backend validation
   useEffect(() => {
@@ -1205,33 +969,6 @@ export function PostRichTextEditor({
 
   return (
     <div className="space-y-3">
-      {restorableDraft ? (
-        <div
-          className="rounded-lg border border-[var(--border)] bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--text-primary)]"
-          role="status"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p>Unsaved draft from {restorableDraft.ageLabel}.</p>
-            <div className="flex gap-2">
-              <button
-                className="rounded-md bg-[var(--primary)] px-3 py-1.5 font-semibold text-[var(--on-primary)]"
-                onClick={restoreDraft}
-                type="button"
-              >
-                Restore draft
-              </button>
-              <button
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 font-semibold text-[var(--text-primary)]"
-                onClick={discardDraft}
-                type="button"
-              >
-                Discard
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {showWarnings && (
         <div className="rounded-lg border border-[var(--color-warning-soft-border)] bg-[var(--color-warning-soft-bg)] px-4 py-3 text-sm text-[var(--color-warning-text)]">
           <div className="flex items-start justify-between gap-3">
@@ -1282,12 +1019,6 @@ export function PostRichTextEditor({
       {/* Floating BubbleMenu — appears on text selection */}
       {editor ? <FloatingBubbleMenu editor={editor} /> : null}
 
-      {pasteUploadError ? (
-        <p className="text-sm text-[var(--color-error)]" role="alert">
-          {pasteUploadError}
-        </p>
-      ) : null}
-
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-sm">
         <EditorMenuBar editor={editor} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-3 text-xs leading-6 text-[var(--text-secondary)]">
@@ -1329,31 +1060,6 @@ export function PostRichTextEditor({
         </div>
         <input name={inputName} type="hidden" value={tiptapJson} />
       </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
-          onClick={() => setShowPreview((value) => !value)}
-          type="button"
-        >
-          {showPreview ? "Hide preview" : "Show preview"}
-        </button>
-        <span className="text-xs text-[var(--text-secondary)]">
-          Preview uses the same renderer as the public post page.
-        </span>
-      </div>
-
-      {showPreview ? (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-sm">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
-            Preview
-          </p>
-          <div
-            className="prose-content text-[1.0625rem] leading-[1.85]"
-            dangerouslySetInnerHTML={{ __html: renderedEditorHtml }}
-          />
-        </div>
-      ) : null}
     </div>
   );
 }

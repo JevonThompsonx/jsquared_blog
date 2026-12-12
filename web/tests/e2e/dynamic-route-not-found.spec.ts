@@ -17,12 +17,18 @@ test.describe("malformed dynamic routes fail closed", () => {
       await page.goto(pathname);
 
       await expect(page.getByText("Trail marker missing")).toBeVisible();
-      await expect(page.getByRole("heading", { name: "That page could not be found." })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Return home" })).toHaveAttribute("href", "/");
+      await expect(
+        page.getByRole("heading", { name: "That page could not be found." }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Return home" }),
+      ).toHaveAttribute("href", "/");
     });
   }
 
-  test("malformed percent-encoding returns the framework bad-request shell", async ({ request }) => {
+  test("malformed percent-encoding returns the framework bad-request shell", async ({
+    request,
+  }) => {
     const response = await request.get("/category/%E0%A4%A");
 
     expect(response.status()).toBe(400);

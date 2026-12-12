@@ -10,7 +10,9 @@ describe("requireCronAuthorization", () => {
     );
 
     expect(response?.status).toBe(500);
-    await expect(response?.json()).resolves.toEqual({ error: "Internal error" });
+    await expect(response?.json()).resolves.toEqual({
+      error: "Internal error",
+    });
   });
 
   it("allows localhost requests in development when CRON_SECRET is missing", () => {

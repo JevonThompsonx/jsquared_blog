@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { geocodeLocation } from "@/lib/geocode";
 
-function makeNominatimResult(overrides: { lat?: string; lon?: string; type?: string } = {}) {
+function makeNominatimResult(
+  overrides: { lat?: string; lon?: string; type?: string } = {},
+) {
   return [{ lat: "48.7596", lon: "-113.7870", type: "city", ...overrides }];
 }
 
@@ -19,7 +21,9 @@ describe("geocodeLocation", () => {
 
   it("returns lat/lng/zoom for a valid town query", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "town" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "town" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("West Glacier, Montana");
@@ -49,7 +53,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 5 for country type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "country" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "country" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("Canada");
@@ -59,7 +65,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 5 for continent type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "continent" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "continent" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("North America");
@@ -69,7 +77,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 7 for state type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "state" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "state" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("Montana");
@@ -79,7 +89,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 7 for region type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "region" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "region" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("Pacific Northwest");
@@ -89,7 +101,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 7 for province type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "province" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "province" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("British Columbia");
@@ -99,7 +113,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 7 for county type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "county" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "county" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("Flathead County");
@@ -109,7 +125,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 10 for city type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "city" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "city" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("Kalispell");
@@ -119,7 +137,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 10 for village type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "village" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "village" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("West Glacier");
@@ -129,7 +149,10 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 10 for municipality type", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "municipality" })), { status: 200 }),
+      new Response(
+        JSON.stringify(makeNominatimResult({ type: "municipality" })),
+        { status: 200 },
+      ),
     );
 
     const result = await geocodeLocation("Some Municipality");
@@ -139,7 +162,9 @@ describe("geocodeLocation", () => {
 
   it("returns zoom 13 for other types (e.g. peak)", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult({ type: "peak" })), { status: 200 }),
+      new Response(JSON.stringify(makeNominatimResult({ type: "peak" })), {
+        status: 200,
+      }),
     );
 
     const result = await geocodeLocation("Mount Reynolds");
@@ -148,7 +173,9 @@ describe("geocodeLocation", () => {
   });
 
   it("returns null when fetch throws", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network failure"));
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new Error("network failure"),
+    );
 
     const result = await geocodeLocation("Anywhere");
 
@@ -156,9 +183,11 @@ describe("geocodeLocation", () => {
   });
 
   it("sends the correct Nominatim URL for the query", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(makeNominatimResult()), { status: 200 }),
-    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(JSON.stringify(makeNominatimResult()), { status: 200 }),
+      );
 
     await geocodeLocation("West Glacier, Montana");
 

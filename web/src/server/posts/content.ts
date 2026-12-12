@@ -18,7 +18,10 @@ export type DerivedPostContent = {
   imageAltWarnings: TiptapImageAltWarning[];
 };
 
-export function derivePostContent(contentJson: string, manualExcerpt?: string | null): DerivedPostContent {
+export function derivePostContent(
+  contentJson: string,
+  manualExcerpt?: string | null,
+): DerivedPostContent {
   const document = parseCanonicalTiptapDocument(contentJson);
   if (!document) {
     throw new Error("Content must be valid Tiptap JSON");
@@ -27,7 +30,8 @@ export function derivePostContent(contentJson: string, manualExcerpt?: string | 
   const canonicalContentJson = JSON.stringify(document);
   const contentHtml = renderTiptapJson(canonicalContentJson);
   const contentPlainText = htmlToPlainText(contentHtml) || null;
-  const excerpt = manualExcerpt?.trim() || deriveExcerptFromContent(canonicalContentJson);
+  const excerpt =
+    manualExcerpt?.trim() || deriveExcerptFromContent(canonicalContentJson);
 
   return {
     canonicalContentJson,

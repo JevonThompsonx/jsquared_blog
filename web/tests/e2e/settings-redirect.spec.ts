@@ -4,8 +4,13 @@ import { skipIfDummyDbEnv } from "./helpers/db-env-guard";
 skipIfDummyDbEnv();
 
 test.describe("legacy settings route", () => {
-  test("/settings server-redirects into the account route", async ({ page, request }) => {
-    const redirectResponse = await request.get("/settings", { maxRedirects: 0 });
+  test("/settings server-redirects into the account route", async ({
+    page,
+    request,
+  }) => {
+    const redirectResponse = await request.get("/settings", {
+      maxRedirects: 0,
+    });
     const location = redirectResponse.headers().location;
 
     expect(redirectResponse.status()).toBeGreaterThanOrEqual(300);

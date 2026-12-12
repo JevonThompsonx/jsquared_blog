@@ -92,100 +92,77 @@ const PLACE_SELECT = {
   parentId: wishlistPlaces.parentId,
 } as const;
 
-export type ListPublicWishlistOptions = {
-  /** Keep already-visited stops in the result (the public pages opt in via a link). */
-  includeVisited?: boolean;
-};
+export async function listPublicWishlistPlaces({
+  includeVisited = false,
+}: { includeVisited?: boolean } = {}): Promise<PublicWishlistPlace[]> {
+  const db = getDb();
 
-export async function listPublicWishlistPlaces(
-  options: ListPublicWishlistOptions = {},
-): Promise<PublicWishlistPlace[]> {
-  const includeVisited = options.includeVisited ?? false;
-  try {
-    const db = getDb();
-
-    const places = await db
-      .select(PLACE_SELECT)
-      .from(wishlistPlaces)
-      .where(
-        and(
-          eq(wishlistPlaces.isPublic, true),
-          // Only top-level items (not children of a multi-site parent)
-          isNull(wishlistPlaces.parentId),
-          notExists(
-            db
-              .select({ id: posts.id })
-              .from(posts)
-              .where(
-                and(
-                  eq(posts.id, wishlistPlaces.linkedPostId),
-                  eq(posts.status, "published"),
-                ),
+  const places = await db
+    .select(PLACE_SELECT)
+    .from(wishlistPlaces)
+    .where(
+      and(
+        eq(wishlistPlaces.isPublic, true),
+        // Only top-level items (not children of a multi-site parent)
+        isNull(wishlistPlaces.parentId),
+        notExists(
+          db
+            .select({ id: posts.id })
+            .from(posts)
+            .where(
+              and(
+                eq(posts.id, wishlistPlaces.linkedPostId),
+                eq(posts.status, "published"),
               ),
-          ),
+            ),
         ),
-      )
-      .orderBy(
-        desc(wishlistPlaces.isPinned),
-        asc(wishlistPlaces.sortOrder),
-        asc(wishlistPlaces.name),
-        asc(wishlistPlaces.createdAt),
-      );
-    return filterWishlistForPublicView(places.map(mapPlace), includeVisited);
-  } catch (error) {
-    console.warn(
-      "[wishlist] Failed to load public wishlist places, returning empty list",
-      error,
+      ),
+    )
+    .orderBy(
+      desc(wishlistPlaces.isPinned),
+      asc(wishlistPlaces.sortOrder),
+      asc(wishlistPlaces.name),
+      asc(wishlistPlaces.createdAt),
     );
-    return [];
-  }
+  return filterWishlistForPublicView(places.map(mapPlace), includeVisited);
 }
 
 export async function getPublicWishlistPlaceBySlug(
   slug: string,
 ): Promise<PublicWishlistPlace | null> {
-  try {
-    const db = getDb();
+  const db = getDb();
 
-    const [place] = await db
-      .select(PLACE_SELECT)
-      .from(wishlistPlaces)
-      .where(
-        and(
-          eq(wishlistPlaces.isPublic, true),
-          eq(wishlistPlaces.detailSlug, slug),
-          notExists(
-            db
-              .select({ id: posts.id })
-              .from(posts)
-              .where(
-                and(
-                  eq(posts.id, wishlistPlaces.linkedPostId),
-                  eq(posts.status, "published"),
-                ),
+  const [place] = await db
+    .select(PLACE_SELECT)
+    .from(wishlistPlaces)
+    .where(
+      and(
+        eq(wishlistPlaces.isPublic, true),
+        eq(wishlistPlaces.detailSlug, slug),
+        notExists(
+          db
+            .select({ id: posts.id })
+            .from(posts)
+            .where(
+              and(
+                eq(posts.id, wishlistPlaces.linkedPostId),
+                eq(posts.status, "published"),
               ),
-          ),
+            ),
         ),
-      )
-      .orderBy(
-        asc(wishlistPlaces.sortOrder),
-        asc(wishlistPlaces.name),
-        asc(wishlistPlaces.createdAt),
-      );
-
-    if (!place) {
-      return null;
-    }
-
-    return mapPlace(place);
-  } catch (error) {
-    console.warn(
-      "[wishlist] Failed to load wishlist place by slug",
-      slug,
-      error,
+      ),
+    )
+    .orderBy(
+      asc(wishlistPlaces.sortOrder),
+      asc(wishlistPlaces.name),
+      asc(wishlistPlaces.createdAt),
     );
+
+  if (!place) {
     return null;
   }
+
+  return mapPlace(place);
 }
 
 /**

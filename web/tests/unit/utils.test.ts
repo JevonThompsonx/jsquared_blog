@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   escapeXml,
   formatSeasonYear,
+  getCategoryFeedHref,
   getCategoryHref,
   getPostHref,
   getSeasonKey,
@@ -103,14 +104,25 @@ describe("getPostHref", () => {
 });
 
 describe("getCategoryHref", () => {
-  it("returns /category/ prefixed path", () => {
-    expect(getCategoryHref("Travel")).toBe("/category/Travel");
+  it("returns a slugified /category/ path", () => {
+    expect(getCategoryHref("Travel")).toBe("/category/travel");
   });
 
-  it("encodes special characters in category name", () => {
-    expect(getCategoryHref("Food & Drink")).toBe(
-      "/category/Food%20%26%20Drink",
-    );
+  it("returns a slugified feed path", () => {
+    expect(getCategoryFeedHref("Van Life")).toBe("/category/van-life/feed.xml");
+  });
+
+  it("slugifies special characters in category name", () => {
+    expect(getCategoryHref("Food & Drink")).toBe("/category/food-drink");
+  });
+
+  it("is idempotent for an already-slugified category", () => {
+    expect(getCategoryHref("van-life")).toBe("/category/van-life");
+  });
+
+  it("slugifies multi-word display names", () => {
+    expect(getCategoryHref("Van Life")).toBe("/category/van-life");
+    expect(getCategoryHref("Road Trips")).toBe("/category/road-trips");
   });
 });
 

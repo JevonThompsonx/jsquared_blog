@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -14,7 +16,8 @@ vi.mock("@/lib/auth/session", () => ({
 }));
 
 vi.mock("@/server/dal/admin-posts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/server/dal/admin-posts")>();
+  const actual =
+    await importOriginal<typeof import("@/server/dal/admin-posts")>();
 
   return {
     ...actual,
@@ -60,7 +63,10 @@ describe("GET /api/admin/posts", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
     const response = await GET(new Request("http://localhost/api/admin/posts"));
@@ -78,10 +84,14 @@ describe("GET /api/admin/posts", () => {
       resetAt: Date.now() + 60_000,
     });
 
-    const response = await GET(new Request("http://localhost/api/admin/posts?status=not-real"));
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts?status=not-real"),
+    );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid query parameters" });
+    expect(await response.json()).toEqual({
+      error: "Invalid query parameters",
+    });
     expect(vi.mocked(listAdminPostRecords)).not.toHaveBeenCalled();
   });
 
@@ -94,10 +104,14 @@ describe("GET /api/admin/posts", () => {
       resetAt: Date.now() + 60_000,
     });
 
-    const response = await GET(new Request("http://localhost/api/admin/posts?page=0"));
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts?page=0"),
+    );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid query parameters" });
+    expect(await response.json()).toEqual({
+      error: "Invalid query parameters",
+    });
     expect(vi.mocked(listAdminPostRecords)).not.toHaveBeenCalled();
   });
 
@@ -111,10 +125,14 @@ describe("GET /api/admin/posts", () => {
     });
 
     const oversizedQuery = "a".repeat(121);
-    const response = await GET(new Request(`http://localhost/api/admin/posts?query=${oversizedQuery}`));
+    const response = await GET(
+      new Request(`http://localhost/api/admin/posts?query=${oversizedQuery}`),
+    );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid query parameters" });
+    expect(await response.json()).toEqual({
+      error: "Invalid query parameters",
+    });
     expect(vi.mocked(listAdminPostRecords)).not.toHaveBeenCalled();
   });
 
@@ -142,7 +160,11 @@ describe("GET /api/admin/posts", () => {
       },
     });
 
-    const response = await GET(new Request("http://localhost/api/admin/posts?search=trip&page=2&pageSize=10&sort=newest"));
+    const response = await GET(
+      new Request(
+        "http://localhost/api/admin/posts?search=trip&page=2&pageSize=10&sort=newest",
+      ),
+    );
 
     expect(response.status).toBe(200);
     expect(vi.mocked(listAdminPostRecords)).toHaveBeenCalledWith({
@@ -176,11 +198,15 @@ describe("GET /api/admin/posts", () => {
       remaining: 119,
       resetAt: Date.now() + 60_000,
     });
-    const parseSpy = vi.spyOn(adminPostListForm, "parseAdminPostListSearchParams").mockImplementation(() => {
-      throw new Error("unexpected parse failure");
-    });
+    const parseSpy = vi
+      .spyOn(adminPostListForm, "parseAdminPostListSearchParams")
+      .mockImplementation(() => {
+        throw new Error("unexpected parse failure");
+      });
 
-    const response = await GET(new Request("http://localhost/api/admin/posts?search=trip"));
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts?search=trip"),
+    );
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Failed to load posts" });
@@ -196,9 +222,13 @@ describe("GET /api/admin/posts", () => {
       remaining: 119,
       resetAt: Date.now() + 60_000,
     });
-    vi.mocked(listAdminPostRecords).mockRejectedValue(new Error("database offline"));
+    vi.mocked(listAdminPostRecords).mockRejectedValue(
+      new Error("database offline"),
+    );
 
-    const response = await GET(new Request("http://localhost/api/admin/posts?search=trip"));
+    const response = await GET(
+      new Request("http://localhost/api/admin/posts?search=trip"),
+    );
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Failed to load posts" });

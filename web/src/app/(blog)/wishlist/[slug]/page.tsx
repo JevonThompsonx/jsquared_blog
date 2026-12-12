@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
-import Image from "next/image";
+import { CdnImage } from "@/components/blog/cdn-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -9,7 +9,7 @@ import { WorldMap } from "@/components/blog/world-map";
 import { MultiSiteNav } from "@/components/blog/multi-site-nav";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getPublicEnv } from "@/lib/env";
-import { canonicalUrl } from "@/lib/seo";
+import { absoluteUrl, buildOgImage } from "@/lib/seo";
 import { groupWishlistByLocation } from "@/lib/wishlist/grouping";
 import { getAdminServerSession } from "@/lib/auth/session";
 import {
@@ -30,20 +30,26 @@ export async function generateMetadata({
   const place = await getPublicWishlistPlaceBySlug(slug);
 
   if (!place) {
-    return {};
+    // 404 during metadata resolution so the status code is correct.
+    notFound();
   }
 
   const description =
     place.description ?? `${place.name} on the J squared travel wishlist.`;
+  const path = `/wishlist/${encodeURIComponent(place.detailSlug ?? slug)}`;
+  const canonical = absoluteUrl(path);
 
   return {
     title: `${place.name} | Travel Wishlist`,
     description,
-    alternates: { canonical: canonicalUrl(`/wishlist/${slug}`) },
+    alternates: { canonical },
     openGraph: {
       title: place.name,
       description,
-      images: place.imageUrl ? [{ url: place.imageUrl }] : undefined,
+      url: canonical,
+      images: place.imageUrl
+        ? [buildOgImage(place.imageUrl, place.name)]
+        : undefined,
     },
   };
 }
@@ -193,7 +199,7 @@ export default async function WishlistDetailPage({
               <article className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-xl">
                 {place.imageUrl ? (
                   <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)]">
-                    <Image
+                    <CdnImage
                       alt={place.name}
                       className="object-cover"
                       fill
@@ -226,7 +232,7 @@ export default async function WishlistDetailPage({
                     </p>
                   ) : (
                     <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-                      No notes for this destination yet.
+                      More notes for this destination are coming soon.
                     </p>
                   )}
 
@@ -327,7 +333,7 @@ export default async function WishlistDetailPage({
           <article className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-xl">
             {place.detailLevel === "full_page" && place.imageUrl ? (
               <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)]">
-                <Image
+                <CdnImage
                   alt={place.name}
                   className="object-cover"
                   fill
@@ -356,7 +362,7 @@ export default async function WishlistDetailPage({
                     </p>
                   ) : (
                     <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-                      No notes for this destination yet.
+                      More notes for this destination are coming soon.
                     </p>
                   )}
 

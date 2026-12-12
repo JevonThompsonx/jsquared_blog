@@ -3,13 +3,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: unknown }) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: unknown }) => (
+    <a href={typeof href === "string" ? href : "#"} {...props}>
+      {children}
+    </a>
   ),
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header shell"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header shell"),
 }));
 
 vi.mock("@/server/dal/taxonomy-browse", () => ({
@@ -88,14 +95,18 @@ describe("CategoriesPage", () => {
     const markup = renderToStaticMarkup(await CategoriesPage());
 
     expect(markup).toContain("No categories yet");
-    expect(markup).toContain("Categories will appear here once adventures are published and grouped.");
+    expect(markup).toContain(
+      "Categories will appear here once adventures are published and grouped.",
+    );
     expect(markup).toContain('href="/"');
     expect(markup).not.toContain('data-testid="categories-grid"');
     expect(markup).toContain("0 categories");
   });
 
   it("uses singular labels when only one category is returned", async () => {
-    vi.mocked(listAllCategoriesForBrowse).mockResolvedValue([sampleCategories[0]!]);
+    vi.mocked(listAllCategoriesForBrowse).mockResolvedValue([
+      sampleCategories[0]!,
+    ]);
 
     const markup = renderToStaticMarkup(await CategoriesPage());
 
@@ -105,7 +116,9 @@ describe("CategoriesPage", () => {
   });
 
   it("pluralizes the post count label correctly", async () => {
-    vi.mocked(listAllCategoriesForBrowse).mockResolvedValue([sampleCategories[1]!]);
+    vi.mocked(listAllCategoriesForBrowse).mockResolvedValue([
+      sampleCategories[1]!,
+    ]);
 
     const markup = renderToStaticMarkup(await CategoriesPage());
 

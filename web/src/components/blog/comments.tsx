@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { z } from "zod";
@@ -13,16 +14,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Session } from "@supabase/supabase-js";
-
 import { resolveCommentMutationComments } from "@/lib/comment-mutation-response";
-import {
-  COMMENT_MAX_LENGTH,
-  formatCommentDate,
-  getCommentCharacterCounter,
-} from "@/lib/comment-utils";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useReplyFocus } from "@/lib/use-reply-focus";
+import { formatCommentDate } from "@/lib/comment-utils";
 
 type CommentSortOption = "likes" | "newest" | "oldest";
 const COMMENT_SORT_OPTIONS: readonly CommentSortOption[] = [
@@ -74,6 +67,10 @@ type CommentThread = PostComment & {
 };
 
 const MAX_VISUAL_DEPTH = 3;
+
+/** Shared keyboard focus treatment for controls rendered on card surfaces. */
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]";
 
 function buildThreads(
   flat: PostComment[],
@@ -161,7 +158,7 @@ function buildThreads(
 function CommentCard({
   comment,
   isReply,
-  accessToken,
+  isSignedIn,
   onLike,
   onDelete,
   onReply,
@@ -174,7 +171,7 @@ function CommentCard({
 }: {
   comment: PostComment;
   isReply: boolean;
-  accessToken: string | null;
+  isSignedIn: boolean;
   onLike: (id: string) => void;
   onDelete: (id: string) => void;
   onReply: (id: string | null) => void;
@@ -186,9 +183,6 @@ function CommentCard({
   repliedTo?: string;
 }) {
   const isOpen = replyingTo === comment.id;
-  const replyCounter = getCommentCharacterCounter(replyContent);
-  const replyCounterId = `reply-count-${comment.id}`;
-  const { triggerRef, fieldRef } = useReplyFocus(isOpen);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const deleteCancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const deleteConfirmId = useId();
@@ -252,7 +246,7 @@ function CommentCard({
                 Delete comment?
               </span>
               <button
-                className="rounded-full px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                className={`rounded-full px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] ${FOCUS_RING}`}
                 onClick={() => setShowDeleteConfirm(false)}
                 ref={deleteCancelButtonRef}
                 type="button"
@@ -260,7 +254,7 @@ function CommentCard({
                 Cancel
               </button>
               <button
-                className="rounded-full bg-[var(--color-error)] px-3 py-1 text-xs font-semibold text-[var(--on-primary)] transition-colors hover:brightness-110"
+                className={`rounded-full bg-[var(--color-error)] px-3 py-1 text-xs font-semibold text-[var(--on-primary)] transition-colors hover:brightness-110 ${FOCUS_RING}`}
                 onClick={() => {
                   setShowDeleteConfirm(false);
                   onDelete(comment.id);
@@ -274,7 +268,7 @@ function CommentCard({
             <button
               aria-controls={deleteConfirmId}
               aria-expanded={showDeleteConfirm}
-              className="rounded-full border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-error-text)] transition-colors hover:brightness-95"
+              className={`rounded-full border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-error-text)] transition-colors hover:brightness-95 ${FOCUS_RING}`}
               onClick={() => setShowDeleteConfirm(true)}
               type="button"
             >
@@ -287,12 +281,12 @@ function CommentCard({
       {!isHidden && (
         <div className="mt-4 flex items-center gap-3">
           <button
+            aria-pressed={comment.userHasLiked}
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${
               comment.userHasLiked
                 ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
                 : "border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]"
-            }`}
-            aria-pressed={comment.userHasLiked}
+            } ${FOCUS_RING}`}
             onClick={() => onLike(comment.id)}
             type="button"
           >
@@ -300,12 +294,10 @@ function CommentCard({
             <span>{comment.likeCount}</span>
           </button>
 
-          {!isReply && accessToken ? (
+          {!isReply && isSignedIn ? (
             <button
-              aria-expanded={isOpen}
-              className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+              className={`rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] ${FOCUS_RING}`}
               onClick={() => onReply(isOpen ? null : comment.id)}
-              ref={triggerRef}
               type="button"
             >
               {isOpen ? "Cancel" : "Reply"}
@@ -317,31 +309,18 @@ function CommentCard({
       {isOpen ? (
         <div className="mt-4">
           <textarea
-            aria-describedby={replyCounterId}
-            aria-label={`Reply to ${comment.authorDisplayName}`}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            autoFocus
+            className={`w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]`}
             disabled={submittingReply}
-            maxLength={COMMENT_MAX_LENGTH}
             onChange={(e) => onReplyContentChange(e.target.value)}
             placeholder={`Reply to ${comment.authorDisplayName}…`}
-            ref={fieldRef}
             rows={3}
             value={replyContent}
           />
-          <p
-            className={`mt-1 text-right text-xs ${replyCounter.isOverLimit ? "text-[var(--color-error-text)]" : "text-[var(--text-secondary)]"}`}
-            id={replyCounterId}
-          >
-            {replyCounter.length} / {COMMENT_MAX_LENGTH}
-          </p>
           <div className="mt-2 flex justify-end">
             <button
-              className="rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
-              disabled={
-                submittingReply ||
-                !replyContent.trim() ||
-                replyCounter.isOverLimit
-              }
+              className={`rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60 ${FOCUS_RING}`}
+              disabled={submittingReply || !replyContent.trim()}
               onClick={() => onSubmitReply(comment.id)}
               type="button"
             >
@@ -358,69 +337,35 @@ export function Comments({ postId }: { postId: string }) {
   const pathname = usePathname();
   const [allComments, setAllComments] = useState<PostComment[]>([]);
   const [newComment, setNewComment] = useState("");
-  const newCommentCounter = getCommentCharacterCounter(newComment);
   const [sortBy, setSortBy] = useState<CommentSortOption>("likes");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const isSignedIn = Boolean(user);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyContent, setReplyContent] = useState("");
   const [submittingReply, setSubmittingReply] = useState(false);
 
-  const supabase = useMemo(() => {
-    try {
-      return getSupabaseBrowserClient();
-    } catch {
-      return null;
-    }
-  }, []);
-
-  const accessToken = session?.access_token ?? null;
-
-  useEffect(() => {
-    if (!supabase) return;
-
-    let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) setSession(data.session ?? null);
-    });
-
-    const subscription = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
-        setSession(nextSession);
-      },
-    );
-
-    return () => {
-      active = false;
-      subscription.data.subscription.unsubscribe();
-    };
-  }, [supabase]);
-
   const fetchComments = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFetchError(null);
 
     try {
-      const headers = new Headers();
-      if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-
       const response = await fetch(
         `/api/posts/${postId}/comments?sort=${sortBy}`,
-        { headers },
       );
       if (!response.ok) throw new Error("Failed to fetch comments");
 
       const payload = commentsResponseSchema.parse(await response.json());
       setAllComments(payload.comments ?? []);
     } catch {
-      setError("Comments could not be loaded right now.");
+      setFetchError("Comments could not be loaded right now.");
     } finally {
       setLoading(false);
     }
-  }, [accessToken, postId, sortBy]);
+  }, [postId, sortBy]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchComments setState happens async after await, not cascading
@@ -429,7 +374,7 @@ export function Comments({ postId }: { postId: string }) {
 
   async function handleSubmitComment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!accessToken || !newComment.trim()) return;
+    if (!user || !newComment.trim()) return;
 
     setSubmitting(true);
     setError(null);
@@ -437,10 +382,7 @@ export function Comments({ postId }: { postId: string }) {
     try {
       const response = await fetch(`/api/posts/${postId}/comments`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: newComment.trim() }),
       });
 
@@ -465,7 +407,7 @@ export function Comments({ postId }: { postId: string }) {
   }
 
   async function handleSubmitReply(parentId: string) {
-    if (!accessToken || !replyContent.trim()) return;
+    if (!user || !replyContent.trim()) return;
 
     setSubmittingReply(true);
     setError(null);
@@ -473,10 +415,7 @@ export function Comments({ postId }: { postId: string }) {
     try {
       const response = await fetch(`/api/posts/${postId}/comments`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: replyContent.trim(), parentId }),
       });
 
@@ -501,15 +440,15 @@ export function Comments({ postId }: { postId: string }) {
   }
 
   async function handleLikeComment(commentId: string) {
-    if (!accessToken) {
+    if (!user) {
       setError("Sign in to like comments.");
       return;
     }
 
+    setError(null);
     try {
       const response = await fetch(`/api/comments/${commentId}/like`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${accessToken}` },
       });
 
       if (!response.ok) throw new Error("Failed to toggle like");
@@ -520,12 +459,12 @@ export function Comments({ postId }: { postId: string }) {
   }
 
   async function handleDeleteComment(commentId: string) {
-    if (!accessToken) return;
+    if (!user) return;
 
+    setError(null);
     try {
       const response = await fetch(`/api/comments/${commentId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
       });
 
       if (!response.ok) throw new Error("Failed to delete comment");
@@ -533,13 +472,6 @@ export function Comments({ postId }: { postId: string }) {
     } catch {
       setError("Comment could not be deleted.");
     }
-  }
-
-  async function handleSignOut() {
-    if (!supabase) return;
-    setSigningOut(true);
-    await supabase.auth.signOut();
-    setSigningOut(false);
   }
 
   const threads = useMemo(
@@ -552,7 +484,10 @@ export function Comments({ postId }: { postId: string }) {
   ).length;
 
   return (
-    <section className="mt-12 border-t border-[var(--border)] pt-8">
+    <section
+      className="comments-section mt-12 border-t border-[var(--border)] pt-8"
+      data-print-hide
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
           Comments ({totalCount})
@@ -560,12 +495,13 @@ export function Comments({ postId }: { postId: string }) {
         <div className="flex flex-wrap gap-2">
           {COMMENT_SORT_OPTIONS.map((option) => (
             <button
+              aria-pressed={sortBy === option}
               key={option}
               className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
                 sortBy === option
                   ? "bg-[var(--primary)] text-[var(--on-primary)]"
                   : "border border-[var(--border)] bg-[var(--card-bg)] text-[var(--text-secondary)]"
-              }`}
+              } ${FOCUS_RING}`}
               onClick={() => setSortBy(option)}
               type="button"
             >
@@ -575,44 +511,30 @@ export function Comments({ postId }: { postId: string }) {
         </div>
       </div>
 
-      {accessToken ? (
+      {isSignedIn ? (
         <form className="mt-6" onSubmit={handleSubmitComment}>
-          <label className="sr-only" htmlFor="comment-body">
-            Write a comment
-          </label>
           <textarea
-            aria-describedby="comment-body-count"
-            className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-[var(--text-primary)] shadow-sm focus:outline-none"
+            aria-describedby={error ? "comments-error" : undefined}
+            aria-invalid={
+              error === "Comment could not be posted." ? true : undefined
+            }
+            className={`w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-[var(--text-primary)] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]`}
             disabled={submitting}
-            id="comment-body"
-            maxLength={COMMENT_MAX_LENGTH}
             onChange={(event) => setNewComment(event.target.value)}
             placeholder="Share your thoughts..."
             rows={4}
             value={newComment}
           />
-          <p
-            className={`mt-1 text-right text-xs ${newCommentCounter.isOverLimit ? "text-[var(--color-error-text)]" : "text-[var(--text-secondary)]"}`}
-            id="comment-body-count"
-          >
-            {newCommentCounter.length} / {COMMENT_MAX_LENGTH}
-          </p>
           <div className="mt-3 flex items-center justify-between gap-3">
-            <button
-              className="text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline disabled:opacity-50"
-              disabled={signingOut}
-              onClick={() => void handleSignOut()}
-              type="button"
+            <a
+              className={`text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline ${FOCUS_RING}`}
+              href="/api/auth/logout"
             >
-              {signingOut ? "Signing out…" : "Sign out"}
-            </button>
+              Sign out
+            </a>
             <button
-              className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
-              disabled={
-                submitting ||
-                !newComment.trim() ||
-                newCommentCounter.isOverLimit
-              }
+              className={`rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60 ${FOCUS_RING}`}
+              disabled={submitting || !newComment.trim()}
               type="submit"
             >
               {submitting ? "Posting..." : "Post comment"}
@@ -626,7 +548,7 @@ export function Comments({ postId }: { postId: string }) {
           </p>
           <div className="flex shrink-0 gap-2">
             <Link
-              className="rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)]"
+              className={`rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] ${FOCUS_RING}`}
               href={{
                 pathname: "/login",
                 query: { redirectTo: pathname ?? "/" },
@@ -635,7 +557,7 @@ export function Comments({ postId }: { postId: string }) {
               Sign in
             </Link>
             <Link
-              className="rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)]"
+              className={`rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] ${FOCUS_RING}`}
               href={{
                 pathname: "/signup",
                 query: { redirectTo: pathname ?? "/" },
@@ -647,33 +569,48 @@ export function Comments({ postId }: { postId: string }) {
         </div>
       )}
 
-      {error ? (
+      {fetchError ? (
         <div
-          className="mt-4 rounded-xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-4 py-3 text-sm text-[var(--color-error-text)]"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-4 py-3 text-sm text-[var(--color-error-text)]"
+          id="comments-load-error"
           role="alert"
         >
-          <p>{error}</p>
-          {!loading ? (
+          <span>{fetchError}</span>
+          <button
+            className={`rounded-full border border-[var(--color-error-soft-border)] bg-[var(--card-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-error-text)] ${FOCUS_RING}`}
+            onClick={() => void fetchComments()}
+            type="button"
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-4 py-3 text-sm text-[var(--color-error-text)]"
+          id="comments-error"
+          role="alert"
+        >
+          <span>{error}</span>
+          {error === "Comment could not be posted." ||
+          error === "Reply could not be posted." ? (
             <button
-              className="mt-2 font-semibold underline underline-offset-2"
-              onClick={() => void fetchComments()}
+              className={`rounded-full border border-[var(--color-error-soft-border)] bg-[var(--card-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-error-text)] ${FOCUS_RING}`}
+              onClick={() => setError(null)}
               type="button"
             >
-              Try again
+              Dismiss
             </button>
           ) : null}
         </div>
       ) : null}
 
       {loading ? (
-        <div
-          aria-label="Loading comments"
-          className="flex justify-center py-8"
-          role="status"
-        >
+        <div className="flex justify-center py-8">
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[var(--spinner)]" />
         </div>
-      ) : topLevelCount === 0 ? (
+      ) : fetchError ? null : topLevelCount === 0 ? (
         <div className="py-12 text-center text-[var(--text-secondary)]">
           <p>No comments yet. Be the first to add one.</p>
         </div>
@@ -682,7 +619,7 @@ export function Comments({ postId }: { postId: string }) {
           {threads.map((thread) => (
             <div key={thread.id}>
               <CommentCard
-                accessToken={accessToken}
+                isSignedIn={isSignedIn}
                 comment={thread}
                 isReply={false}
                 onDelete={(id) => void handleDeleteComment(id)}
@@ -697,7 +634,7 @@ export function Comments({ postId }: { postId: string }) {
               {thread.replies.map((reply) => (
                 <CommentCard
                   key={reply.id}
-                  accessToken={accessToken}
+                  isSignedIn={isSignedIn}
                   comment={reply}
                   isReply
                   onDelete={(id) => void handleDeleteComment(id)}

@@ -1,5 +1,7 @@
 "use client";
 
+import "./world-map.css";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -14,11 +16,14 @@ import { setWorkerUrl } from "maplibre-gl";
 import type { GeoJSONSource, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-// Use the pre-built CSP worker served from public/ instead of the webpack-bundled
+// Use the pre-built module worker served from public/ instead of the webpack-bundled
 // blob: worker. This prevents Next.js from transforming the worker code in a way
 // that breaks variable references (ReferenceError: b is not defined) in production.
+// Keep public/maplibre-worker.js in sync with the installed maplibre-gl version
+// (currently v6.19.0; copy dist/maplibre-gl-worker.mjs from the package).
 setWorkerUrl("/maplibre-worker.js");
 
+import { cdnImageLoader, cdnImageUrl } from "@/lib/cloudinary/transform";
 import { PostDate } from "@/components/blog/post-date";
 import { getPostHref } from "@/lib/utils";
 type MapPost = {
@@ -36,7 +41,6 @@ type MapPost = {
   createdAt?: string | null;
   linkLabel?: string | null;
 };
-export type { MapPost };
 
 type WorldMapProps = {
   posts: MapPost[];
@@ -285,13 +289,6 @@ export function WorldMap({
 
   return (
     <div className="world-map-container">
-      <p className="sr-only">
-        Interactive map with {filteredPosts.length} pinned{" "}
-        {filteredPosts.length === 1 ? "story" : "stories"}.
-        {showPostList
-          ? " The same stories are listed as text links below the map."
-          : ""}
-      </p>
       {/* Wishlist toggle — only shown when wishlist places exist */}
       {mappableWishlist.length > 0 ? (
         <div className="mb-4 flex items-center gap-3">
@@ -353,11 +350,9 @@ export function WorldMap({
            sibling content outside this component. */}
       <div className="world-map-canvas">
         <div
-          aria-label="Interactive map of pinned stories"
           className="overflow-hidden rounded-2xl border border-[var(--border)] shadow-xl"
           data-map-ready={isMapReady ? "true" : "false"}
           data-testid="world-map"
-          role="region"
           style={{ height: 560 }}
         >
           <Map
@@ -473,8 +468,12 @@ export function WorldMap({
                               alt={activePin.title}
                               className="object-cover"
                               fill
+                              loader={cdnImageLoader}
                               sizes="228px"
-                              src={activePin.imageUrl}
+                              src={
+                                cdnImageUrl(activePin.imageUrl, 228) ??
+                                activePin.imageUrl
+                              }
                             />
                           </div>
                         ) : null}
@@ -556,7 +555,8 @@ export function WorldMap({
                       className="h-14 w-20 shrink-0 rounded-lg object-cover"
                       height={56}
                       loading="lazy"
-                      src={post.imageUrl}
+                      loader={cdnImageLoader}
+                      src={cdnImageUrl(post.imageUrl, 160) ?? post.imageUrl}
                       width={80}
                     />
                   ) : (
@@ -584,7 +584,10 @@ export function WorldMap({
                       {post.createdAt ? (
                         <>
                           <span className="text-[var(--border)]">·</span>
-                          <PostDate dateString={post.createdAt} />
+                          <PostDate
+                            dateString={post.createdAt}
+                            interactive={false}
+                          />
                         </>
                       ) : null}
                     </div>

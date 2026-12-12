@@ -70,12 +70,6 @@ export function PostEditorForm({
   const [showCloneConfirm, setShowCloneConfirm] = useState(false);
   const cloneCancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
-  const isDirtyRef = useRef(false);
-  const isSubmittingRef = useRef(false);
-  const contentConversionWarnings = useMemo(
-    () => getContentConversionWarnings(post?.contentJson, post?.contentFormat),
-    [post?.contentJson, post?.contentFormat],
-  );
   const [songTitleDraft, setSongTitleDraft] = useState(post?.songTitle ?? "");
   const [songArtistDraft, setSongArtistDraft] = useState(
     post?.songArtist ?? "",
@@ -95,21 +89,6 @@ export function PostEditorForm({
       cloneCancelButtonRef.current?.focus();
     }
   }, [showCloneConfirm]);
-
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!isDirtyRef.current || isSubmittingRef.current) {
-        return;
-      }
-
-      event.preventDefault();
-      // Required by some browsers to show the native confirmation dialog.
-      event.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, []);
 
   const handlePreview = () => {
     if (!post?.id) return;
@@ -251,17 +230,7 @@ export function PostEditorForm({
   );
 
   return (
-    <form
-      ref={formRef}
-      action={action}
-      className="space-y-8"
-      onInput={() => {
-        isDirtyRef.current = true;
-      }}
-      onSubmit={() => {
-        isSubmittingRef.current = true;
-      }}
-    >
+    <form ref={formRef} action={action} className="space-y-8">
       <input
         name="scheduledPublishOffsetMinutes"
         type="hidden"
@@ -275,31 +244,31 @@ export function PostEditorForm({
           links.map((l, i) => ({ label: l.label, url: l.url, sortOrder: i })),
         )}
       />
-      <div className="z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] px-3 py-3 shadow-lg sm:sticky sm:top-24 sm:gap-4 sm:px-5 sm:py-4">
-        <div className="min-w-0">
+      <div className="sticky top-24 z-20 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-4 shadow-lg sm:px-5">
+        <div>
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
             Editor actions
           </p>
-          <p className="mt-1 hidden text-sm text-[var(--text-secondary)] sm:block">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Save often, review your schedule, and make sure every uploaded image
             has strong alt text.
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-[var(--text-secondary)] sm:mt-3 sm:gap-2 sm:text-xs">
-            <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 sm:px-3 sm:py-1">
+          <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
+            <span className="rounded-full border border-[var(--border)] px-3 py-1">
               {modeLabel}
             </span>
-            <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 sm:px-3 sm:py-1">
+            <span className="rounded-full border border-[var(--border)] px-3 py-1">
               {defaultStatus}
             </span>
-            <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 sm:px-3 sm:py-1">
+            <span className="rounded-full border border-[var(--border)] px-3 py-1">
               {tagCount} tag{tagCount === 1 ? "" : "s"}
             </span>
-            <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 sm:px-3 sm:py-1">
+            <span className="rounded-full border border-[var(--border)] px-3 py-1">
               {galleryCount} gallery image{galleryCount === 1 ? "" : "s"}
             </span>
           </div>
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:gap-3">
+        <div className="flex w-full flex-wrap gap-3 sm:w-auto">
           {post?.id ? (
             <>
               {showCloneConfirm ? (
@@ -386,7 +355,7 @@ export function PostEditorForm({
         </div>
       )}
 
-      <section className="grid gap-4 sm:gap-6 xl:grid-cols-[minmax(0,2.15fr)_minmax(24rem,1fr)]">
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,2.15fr)_minmax(24rem,1fr)]">
         <div className="space-y-6 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
@@ -589,20 +558,6 @@ export function PostEditorForm({
             </span>
           </div>
 
-          {contentConversionWarnings.length > 0 ? (
-            <div
-              className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-              role="alert"
-            >
-              <p className="font-semibold">Review before saving</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5">
-                {contentConversionWarnings.map((warning) => (
-                  <li key={warning.id}>{warning.message}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
           <label className="block">
             <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
               Story body
@@ -611,7 +566,6 @@ export function PostEditorForm({
               contentJson={post?.contentJson ?? ""}
               inputName="contentJson"
               excerpt={post?.excerpt}
-              draftKey={post?.id}
             />
           </label>
         </div>
@@ -766,10 +720,10 @@ export function PostEditorForm({
             </p>
             <div className="mt-5 space-y-3">
               {links.map((link, index) => (
-                <div key={index} className="flex flex-wrap items-center gap-2">
+                <div key={index} className="flex gap-2">
                   <input
                     aria-label={`Link ${index + 1} label`}
-                    className="w-full shrink-0 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50 sm:w-28"
+                    className="w-28 shrink-0 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
                     onChange={(e) => {
                       const updated = [...links];
                       updated[index] = {

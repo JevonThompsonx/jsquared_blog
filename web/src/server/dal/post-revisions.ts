@@ -7,7 +7,8 @@ import { getDb } from "@/lib/db";
 import { normalizeSongMetadataFields } from "@/lib/post-song-metadata";
 import { getPostColumnCapabilities } from "@/server/dal/post-column-capabilities";
 
-export type PostRevisionLayoutType = "standard" | "split-horizontal" | "split-vertical" | "hover";
+export type PostRevisionLayoutType =
+  "standard" | "split-horizontal" | "split-vertical" | "hover";
 
 export type PostRevisionRecord = {
   id: string;
@@ -126,7 +127,11 @@ function mapRevisionRow(row: RevisionRow): PostRevisionRecord {
  * Paginated: returns `limit` rows starting at `offset`.
  * Max 50 rows per call (enforced at call site by the API route).
  */
-export async function listPostRevisions(postId: string, limit: number, offset: number): Promise<PostRevisionRecord[]> {
+export async function listPostRevisions(
+  postId: string,
+  limit: number,
+  offset: number,
+): Promise<PostRevisionRecord[]> {
   const db = getDb();
 
   const rows = await db
@@ -143,7 +148,10 @@ export async function listPostRevisions(postId: string, limit: number, offset: n
 /**
  * Fetches a single revision by its ID (scoped to a postId for safety).
  */
-export async function getPostRevisionById(postId: string, revisionId: string): Promise<PostRevisionRecord | null> {
+export async function getPostRevisionById(
+  postId: string,
+  revisionId: string,
+): Promise<PostRevisionRecord | null> {
   const db = getDb();
 
   const rows = await db
@@ -303,7 +311,9 @@ export async function restorePostRevisionAtomically(input: {
         excerpt: posts.excerpt,
         layoutType: caps.layoutType ? posts.layoutType : sql<null>`null`,
         categoryId: caps.categoryId ? posts.categoryId : sql<null>`null`,
-        featuredImageId: caps.featuredImageId ? posts.featuredImageId : sql<null>`null`,
+        featuredImageId: caps.featuredImageId
+          ? posts.featuredImageId
+          : sql<null>`null`,
         locationName: caps.locationName ? posts.locationName : sql<null>`null`,
         locationLat: caps.locationLat ? posts.locationLat : sql<null>`null`,
         locationLng: caps.locationLng ? posts.locationLng : sql<null>`null`,
@@ -359,15 +369,33 @@ export async function restorePostRevisionAtomically(input: {
         contentHtml: input.derivedContent.contentHtml,
         contentPlainText: input.derivedContent.contentPlainText,
         excerpt: input.derivedContent.excerpt,
-        ...(caps.layoutType ? { layoutType: input.revision.layoutType ?? null } : {}),
-        ...(caps.categoryId ? { categoryId: input.revision.categoryId ?? null } : {}),
-        ...(caps.featuredImageId ? { featuredImageId: input.revision.featuredImageId ?? null } : {}),
-        ...(caps.locationName ? { locationName: input.revision.locationName ?? null } : {}),
-        ...(caps.locationLat ? { locationLat: input.revision.locationLat ?? null } : {}),
-        ...(caps.locationLng ? { locationLng: input.revision.locationLng ?? null } : {}),
-        ...(caps.locationZoom ? { locationZoom: input.revision.locationZoom ?? null } : {}),
-        ...(caps.songTitle ? { songTitle: normalizedSongMetadata.songTitle } : {}),
-        ...(caps.songArtist ? { songArtist: normalizedSongMetadata.songArtist } : {}),
+        ...(caps.layoutType
+          ? { layoutType: input.revision.layoutType ?? null }
+          : {}),
+        ...(caps.categoryId
+          ? { categoryId: input.revision.categoryId ?? null }
+          : {}),
+        ...(caps.featuredImageId
+          ? { featuredImageId: input.revision.featuredImageId ?? null }
+          : {}),
+        ...(caps.locationName
+          ? { locationName: input.revision.locationName ?? null }
+          : {}),
+        ...(caps.locationLat
+          ? { locationLat: input.revision.locationLat ?? null }
+          : {}),
+        ...(caps.locationLng
+          ? { locationLng: input.revision.locationLng ?? null }
+          : {}),
+        ...(caps.locationZoom
+          ? { locationZoom: input.revision.locationZoom ?? null }
+          : {}),
+        ...(caps.songTitle
+          ? { songTitle: normalizedSongMetadata.songTitle }
+          : {}),
+        ...(caps.songArtist
+          ? { songArtist: normalizedSongMetadata.songArtist }
+          : {}),
         ...(caps.songUrl ? { songUrl: normalizedSongMetadata.songUrl } : {}),
         updatedAt: now,
       })

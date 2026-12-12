@@ -17,7 +17,10 @@ export type AdminCategoryRecord = {
 };
 
 export class CategoryInUseError extends Error {
-  constructor(public readonly categoryId: string, public readonly postCount: number) {
+  constructor(
+    public readonly categoryId: string,
+    public readonly postCount: number,
+  ) {
     super(`Category ${categoryId} still has ${postCount} post(s) attached`);
     this.name = "CategoryInUseError";
   }
@@ -43,7 +46,10 @@ export type UpdateCategoryInput = {
   description?: string | null;
 };
 
-function ensureRecord(value: unknown, message: string): asserts value is Record<string, unknown> {
+function ensureRecord(
+  value: unknown,
+  message: string,
+): asserts value is Record<string, unknown> {
   if (!value || typeof value !== "object") {
     throw new Error(message);
   }
@@ -64,7 +70,9 @@ function toOptionalDate(value: unknown): Date | null {
   return toDate(value);
 }
 
-export async function listAllCategoriesWithCounts(): Promise<AdminCategoryRecord[]> {
+export async function listAllCategoriesWithCounts(): Promise<
+  AdminCategoryRecord[]
+> {
   const db = getDb();
 
   const rows = await db
@@ -96,7 +104,9 @@ export async function listAllCategoriesWithCounts(): Promise<AdminCategoryRecord
   });
 }
 
-export async function getCategoryBySlug(slug: string): Promise<AdminCategoryRecord | null> {
+export async function getCategoryBySlug(
+  slug: string,
+): Promise<AdminCategoryRecord | null> {
   const db = getDb();
 
   const row = await db
@@ -128,7 +138,9 @@ export async function getCategoryBySlug(slug: string): Promise<AdminCategoryReco
   };
 }
 
-export async function getCategoryNameBySlug(slug: string): Promise<string | null> {
+export async function getCategoryNameBySlug(
+  slug: string,
+): Promise<string | null> {
   const db = getDb();
 
   const row = await db
@@ -143,7 +155,9 @@ export async function getCategoryNameBySlug(slug: string): Promise<string | null
   return (first.name as string | null | undefined) ?? null;
 }
 
-export async function getCategoryById(id: string): Promise<AdminCategoryRecord | null> {
+export async function getCategoryById(
+  id: string,
+): Promise<AdminCategoryRecord | null> {
   const db = getDb();
 
   const row = await db
@@ -175,7 +189,10 @@ export async function getCategoryById(id: string): Promise<AdminCategoryRecord |
   };
 }
 
-export async function categorySlugExists(slug: string, excludeId?: string): Promise<boolean> {
+export async function categorySlugExists(
+  slug: string,
+  excludeId?: string,
+): Promise<boolean> {
   const db = getDb();
   const rows = await db
     .select({ id: categories.id })
@@ -188,7 +205,9 @@ function buildCategoryId(slug: string): string {
   return `category-${slug}`;
 }
 
-function normalizeDescription(description: string | null | undefined): string | null {
+function normalizeDescription(
+  description: string | null | undefined,
+): string | null {
   if (description === null || description === undefined) return null;
   const trimmed = description.trim();
   return trimmed ? trimmed : null;
@@ -200,7 +219,9 @@ export type CreateCategoryResult = {
   updatedAt: Date;
 };
 
-export async function createCategory(input: CreateCategoryInput): Promise<CreateCategoryResult> {
+export async function createCategory(
+  input: CreateCategoryInput,
+): Promise<CreateCategoryResult> {
   const name = input.name.trim();
   if (!name) {
     throw new Error("Category name is required");
@@ -237,7 +258,9 @@ export type UpdateCategoryResult = {
   updatedAt: Date;
 };
 
-export async function updateCategory(input: UpdateCategoryInput): Promise<UpdateCategoryResult> {
+export async function updateCategory(
+  input: UpdateCategoryInput,
+): Promise<UpdateCategoryResult> {
   if (!input.id?.trim()) {
     throw new Error("Category id is required");
   }
@@ -276,7 +299,9 @@ export type DeleteCategoryResult = {
   id: string;
 };
 
-export async function deleteCategory(id: string): Promise<DeleteCategoryResult> {
+export async function deleteCategory(
+  id: string,
+): Promise<DeleteCategoryResult> {
   if (!id?.trim()) {
     throw new Error("Category id is required");
   }
@@ -302,7 +327,9 @@ export type CategoryDateLike = {
   updatedAt?: Date | null;
 };
 
-export function normalizeCategoryDates<T extends CategoryDateLike>(record: T): T & {
+export function normalizeCategoryDates<T extends CategoryDateLike>(
+  record: T,
+): T & {
   createdAt: Date;
   updatedAt: Date;
 } {

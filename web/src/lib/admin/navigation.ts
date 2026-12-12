@@ -44,10 +44,4 @@ export const adminNavLinks: AdminNavLink[] = [
     description:
       "Override auto-generated season labels shown on the homepage feed.",
   },
-  {
-    href: "/admin/newsletter",
-    label: "Newsletter",
-    description:
-      "Inspect the Resend segment, its audience size, and local consent records.",
-  },
 ];

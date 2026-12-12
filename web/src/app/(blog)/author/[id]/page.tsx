@@ -6,12 +6,13 @@ import { z } from "zod";
 
 import { SiteHeader } from "@/components/layout/site-header";
 import {
+  countCommentLikesByUserId,
   countCommentsByUserId,
   listCommentsByUserId,
 } from "@/server/dal/comments";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
 import { getInitials } from "@/lib/display-utils";
-import { canonicalUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 import { getPostHref } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
@@ -154,17 +155,24 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const paramsParse = authorParamsSchema.safeParse(await params);
   if (!paramsParse.success) {
-    return { title: "Author not found" };
+    // Invalid ids resolve to a 404 during metadata so the status is correct.
+    notFound();
   }
 
   const { id } = paramsParse.data;
   const profile = await getPublicAuthorProfileById(id);
-  if (!profile) return { title: "Author not found" };
+
+  if (!profile) {
+    notFound();
+  }
+
   return {
     title: profile.displayName,
     description:
       profile.bio ?? `${profile.displayName}'s activity on J²Adventures.`,
-    alternates: { canonical: canonicalUrl(`/author/${id}`) },
+    alternates: {
+      canonical: absoluteUrl(`/author/${encodeURIComponent(profile.userId)}`),
+    },
   };
 }
 
@@ -207,17 +215,15 @@ export default async function AuthorProfilePage({
 
   const { id } = paramsParse.data;
 
-  const [profile, recentComments, totalComments] = await Promise.all([
-    getPublicAuthorProfileById(id),
-    listCommentsByUserId(id, 20),
-    countCommentsByUserId(id),
-  ]);
+  const [profile, recentComments, totalComments, totalLikes] =
+    await Promise.all([
+      getPublicAuthorProfileById(id),
+      listCommentsByUserId(id, 20),
+      countCommentsByUserId(id),
+      countCommentLikesByUserId(id),
+    ]);
 
   if (!profile) notFound();
-
-  const topLevelComments = recentComments.filter((c) => c.parentId === null);
-  const replyCount = recentComments.filter((c) => c.parentId !== null).length;
-  const totalLikes = recentComments.reduce((sum, c) => sum + c.likeCount, 0);
 
   return (
     <main

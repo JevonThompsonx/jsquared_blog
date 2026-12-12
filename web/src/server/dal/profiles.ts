@@ -18,7 +18,9 @@ type ProfileUpdateFields = {
   themePreference?: string | null;
 };
 
-export async function getProfileByUserId(userId: string): Promise<ProfileRecord | null> {
+export async function getProfileByUserId(
+  userId: string,
+): Promise<ProfileRecord | null> {
   const db = getDb();
   const rows = await db
     .select({
@@ -42,7 +44,9 @@ export type PublicAuthorProfile = {
   memberSince: Date;
 };
 
-export async function getPublicAuthorProfileById(userId: string): Promise<PublicAuthorProfile | null> {
+export async function getPublicAuthorProfileById(
+  userId: string,
+): Promise<PublicAuthorProfile | null> {
   const db = getDb();
   const rows = await db
     .select({
@@ -60,14 +64,21 @@ export async function getPublicAuthorProfileById(userId: string): Promise<Public
   return rows[0] ?? null;
 }
 
-export async function updateProfileFields(userId: string, fields: ProfileUpdateFields): Promise<void> {
+export async function updateProfileFields(
+  userId: string,
+  fields: ProfileUpdateFields,
+): Promise<void> {
   const db = getDb();
   await db
     .update(profiles)
     .set({
-      ...(fields.displayName !== undefined && { displayName: fields.displayName }),
+      ...(fields.displayName !== undefined && {
+        displayName: fields.displayName,
+      }),
       ...("avatarUrl" in fields && { avatarUrl: fields.avatarUrl ?? null }),
-      ...("themePreference" in fields && { themePreference: fields.themePreference ?? null }),
+      ...("themePreference" in fields && {
+        themePreference: fields.themePreference ?? null,
+      }),
       updatedAt: new Date(),
     })
     .where(eq(profiles.userId, userId));

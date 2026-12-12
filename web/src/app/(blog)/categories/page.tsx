@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { canonicalUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 import { getCategoryHref } from "@/lib/utils";
 import {
   listAllCategoriesForBrowse,
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "Categories",
   description:
     "Browse every category on J²Adventures. Find the kind of trip you want to plan next — from hiking to road trips to international travel.",
-  alternates: { canonical: canonicalUrl("/categories") },
+  alternates: { canonical: absoluteUrl("/categories") },
 };
 
 function getPostCountLabel(count: number): string {

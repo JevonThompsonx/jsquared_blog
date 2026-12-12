@@ -16,14 +16,14 @@ misclassified on Branch 2).
 
 ### Results
 
-| Check | What was done | Outcome |
-|-------|---------------|---------|
-| 3.1 FK + index on `wishlistPlaces.linkedPostId` | Migration 0021 rebuilds `wishlist_places` with the FK; index added | ✅ FK verified — invalid inserts now fail |
-| 3.2 FK on `wishlistPlaces.parentId` | Already in DB; Drizzle schema updated for consistency | ✅ Schema synced, no migration needed |
-| 3.3 `updatedAt` on `series` | Migration 0022 rebuilds `series` with `updated_at NOT NULL` | ✅ Existing 5 rows populated from `created_at` |
-| 3.4 `createdAt`/`updatedAt` on `categories` | Migration 0022 rebuilds `categories` | ✅ Existing 18 rows populated with current time |
-| 3.5 `createdAt`/`updatedAt` on `tags` | Migration 0022 rebuilds `tags` | ✅ Existing 13 rows populated with current time |
-| 3.6 Index on `postTags.tagId` | Added via `CREATE INDEX post_tags_tag_id_idx` | ✅ Index present |
+| Check                                           | What was done                                                      | Outcome                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------- |
+| 3.1 FK + index on `wishlistPlaces.linkedPostId` | Migration 0021 rebuilds `wishlist_places` with the FK; index added | ✅ FK verified — invalid inserts now fail       |
+| 3.2 FK on `wishlistPlaces.parentId`             | Already in DB; Drizzle schema updated for consistency              | ✅ Schema synced, no migration needed           |
+| 3.3 `updatedAt` on `series`                     | Migration 0022 rebuilds `series` with `updated_at NOT NULL`        | ✅ Existing 5 rows populated from `created_at`  |
+| 3.4 `createdAt`/`updatedAt` on `categories`     | Migration 0022 rebuilds `categories`                               | ✅ Existing 18 rows populated with current time |
+| 3.5 `createdAt`/`updatedAt` on `tags`           | Migration 0022 rebuilds `tags`                                     | ✅ Existing 13 rows populated with current time |
+| 3.6 Index on `postTags.tagId`                   | Added via `CREATE INDEX post_tags_tag_id_idx`                      | ✅ Index present                                |
 
 ### Application code updates
 
@@ -48,6 +48,7 @@ SQLite does not support `ALTER TABLE ADD COLUMN` with non-constant defaults, so 
 ## Checklist (all complete)
 
 ### 3.1 Add FK + index on `wishlistPlaces.linkedPostId`
+
 - [x] Edit `web/src/drizzle/schema.ts:194` — add `.references(() => posts.id)`
 - [x] Add `linkedPostIdIdx` index in table config
 - [x] Generate migration: hand-written 0021 (drizzle-kit CLI broken in this env)
@@ -56,11 +57,13 @@ SQLite does not support `ALTER TABLE ADD COLUMN` with non-constant defaults, so 
 - [x] Verify FK by attempting invalid insert — rejected ✅
 
 ### 3.2 Add FK on `wishlistPlaces.parentId`
+
 - [x] Drizzle schema updated with `.references(() => wishlistPlaces.id)` cast
 - [x] FK already exists in DB; no migration needed
 - [x] Drizzle schema now matches DB state
 
 ### 3.3 Add `updatedAt` to `series`
+
 - [x] Edit `web/src/drizzle/schema.ts:9`
 - [x] Hand-written migration 0022 rebuilds series with `updated_at NOT NULL`
 - [x] Applied to production DB
@@ -68,6 +71,7 @@ SQLite does not support `ALTER TABLE ADD COLUMN` with non-constant defaults, so 
 - [x] Existing 5 rows populated from `created_at`
 
 ### 3.4 Add `createdAt`/`updatedAt` to `categories`
+
 - [x] Edit `web/src/drizzle/schema.ts:48-49`
 - [x] Migration 0022 rebuilds categories
 - [x] Applied to production DB
@@ -76,6 +80,7 @@ SQLite does not support `ALTER TABLE ADD COLUMN` with non-constant defaults, so 
 - [x] Existing 18 rows populated with current time
 
 ### 3.5 Add `createdAt`/`updatedAt` to `tags`
+
 - [x] Edit `web/src/drizzle/schema.ts:175-176`
 - [x] Migration 0022 rebuilds tags
 - [x] Applied to production DB
@@ -84,6 +89,7 @@ SQLite does not support `ALTER TABLE ADD COLUMN` with non-constant defaults, so 
 - [x] Existing 13 rows populated with current time
 
 ### 3.6 Add index on `postTags.tagId`
+
 - [x] Edit `web/src/drizzle/schema.ts:222` — add `tagIdIdx` in table config
 - [x] Migration 0022 includes `CREATE INDEX post_tags_tag_id_idx`
 - [x] Applied to production DB — index present ✅
@@ -127,6 +133,7 @@ e22f609  chore: set audit timestamps on series/categories/tags inserts
 ## Post-Merge Actions
 
 After this branch merges, the following branches become unblocked:
+
 - Branch 4: `feat/taxonomy-browse` (uses timestamps on categories/tags) — 🔵 Ready
 - Branch 5: `feat/admin-taxonomy-crud` (uses timestamps) — 🔵 Ready
 - Branch 6: `feat/revision-completeness` (schema conventions established) — 🔵 Ready
@@ -142,6 +149,7 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 ## Checklist
 
 ### 3.1 Add FK + index on `wishlistPlaces.linkedPostId`
+
 - [ ] Edit `web/src/drizzle/schema.ts:194`
 - [ ] Add `.references(() => posts.id)` to `linkedPostId` column
 - [ ] Add index in the table config:
@@ -154,16 +162,19 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 - [ ] Verify no existing data violates the FK (check for orphaned `linkedPostId` values)
 
 **Files:**
+
 - `web/src/drizzle/schema.ts`
 - `web/drizzle/` (new migration)
 
 **Test:**
+
 - [ ] Try to insert wishlist place with invalid `linkedPostId` → should fail
 - [ ] Verify index exists: `.schema wishlist_places` shows `linked_post_id_idx`
 
 ---
 
 ### 3.2 Add FK on `wishlistPlaces.parentId`
+
 - [ ] Edit `web/src/drizzle/schema.ts:198`
 - [ ] Add `.references((): AnySQLiteColumn => wishlistPlaces.id)` (self-reference requires AnySQLiteColumn cast)
 - [ ] Generate migration
@@ -171,15 +182,18 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 - [ ] Verify no circular dependency errors
 
 **Files:**
+
 - `web/src/drizzle/schema.ts`
 - `web/drizzle/` (new migration)
 
 **Test:**
+
 - [ ] Try to insert wishlist place with invalid `parentId` → should fail
 
 ---
 
 ### 3.3 Add `updatedAt` to `series`
+
 - [ ] Edit `web/src/drizzle/schema.ts:3-9`
 - [ ] Add `updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull()`
 - [ ] Generate migration
@@ -188,11 +202,13 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 - [ ] Update any code that reads `series` to include `updatedAt` if needed
 
 **Files:**
+
 - `web/src/drizzle/schema.ts`
 - `web/drizzle/` (new migration)
 - `web/src/server/dal/series.ts`
 
 **Test:**
+
 - [ ] Create new series, verify `updatedAt` is set
 - [ ] Update series, verify `updatedAt` changes
 - [ ] Run `pnpm run test` to check no broken references
@@ -200,6 +216,7 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 ---
 
 ### 3.4 Add `createdAt`/`updatedAt` to `categories`
+
 - [ ] Edit `web/src/drizzle/schema.ts:44-49`
 - [ ] Add both columns with `.notNull()`
 - [ ] Generate migration
@@ -209,18 +226,21 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 - [ ] Check for any code that reads categories and update types
 
 **Files:**
+
 - `web/src/drizzle/schema.ts`
 - `web/drizzle/` (new migration)
 - `web/src/server/dal/categories.ts` (new)
 - `web/src/app/admin/actions.ts` or wherever category writes happen
 
 **Test:**
+
 - [ ] Run `pnpm run test` to catch any type errors
 - [ ] Verify existing categories have `createdAt`/`updatedAt` populated
 
 ---
 
 ### 3.5 Add `createdAt`/`updatedAt` to `tags`
+
 - [ ] Edit `web/src/drizzle/schema.ts:170-175`
 - [ ] Add both columns with `.notNull()`
 - [ ] Generate migration
@@ -229,17 +249,20 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 - [ ] Update tag creation logic (likely in `web/src/app/admin/actions.ts` or `web/src/server/posts/`)
 
 **Files:**
+
 - `web/src/drizzle/schema.ts`
 - `web/drizzle/` (new migration)
 - `web/src/server/dal/admin-tags.ts`
 
 **Test:**
+
 - [ ] Run `pnpm run test` to catch type errors
 - [ ] Verify existing tags have timestamps
 
 ---
 
 ### 3.6 Add index on `postTags.tagId`
+
 - [ ] Edit `web/src/drizzle/schema.ts:212-221`
 - [ ] Add index in table config:
   ```typescript
@@ -249,10 +272,12 @@ Fix data integrity issues: missing foreign key constraints, missing indexes on f
 - [ ] Apply to local DB
 
 **Files:**
+
 - `web/src/drizzle/schema.ts`
 - `web/drizzle/` (new migration)
 
 **Test:**
+
 - [ ] Verify index exists: `.schema post_tags` shows `tag_id_idx`
 - [ ] Run a query that joins `post_tags` on `tagId`, verify it uses the index (`EXPLAIN QUERY PLAN`)
 
@@ -268,6 +293,7 @@ pnpm run lint
 ```
 
 **Extra for schema branches:**
+
 - [ ] Drizzle migration generated and committed
 - [ ] Migration applied to local DB without errors
 - [ ] No data loss (verify row counts before/after)
@@ -296,6 +322,7 @@ chore: add index on postTags.tagId
 ## Schema Hardening — Data Integrity and Audit Trail
 
 ### Changes
+
 - Adds foreign key constraint + index to `wishlistPlaces.linkedPostId` (prevents orphaned references)
 - Adds foreign key constraint to `wishlistPlaces.parentId` (prevents orphaned hierarchy)
 - Adds `updatedAt` timestamp to `series` table
@@ -304,11 +331,13 @@ chore: add index on postTags.tagId
 - Adds index on `postTags.tagId` (improves tag listing query performance)
 
 ### Migration
+
 - Generated via `pnpm drizzle-kit generate`
 - Applied to local DB successfully
 - All existing rows populated with default timestamps
 
 ### Testing
+
 - [ ] Migration applies cleanly on a fresh database
 - [ ] Migration applies cleanly on a database with existing data
 - [ ] FK constraints reject invalid inserts
@@ -317,6 +346,7 @@ chore: add index on postTags.tagId
 - [ ] No data loss (row counts unchanged)
 
 ### Risk Assessment
+
 - **Low risk** — all changes are additive (new columns with defaults, new constraints that don't affect existing valid data)
 - **Rollback plan** — migration can be reversed; FK constraints can be dropped if needed
 ```
@@ -340,6 +370,7 @@ chore: add index on postTags.tagId
 ## Post-Merge Actions
 
 After this branch merges, the following branches become unblocked:
+
 - Branch 4: `feat/taxonomy-browse` (uses timestamps on categories/tags)
 - Branch 5: `feat/admin-taxonomy-crud` (uses timestamps)
 - Branch 6: `feat/revision-completeness` (schema conventions established)

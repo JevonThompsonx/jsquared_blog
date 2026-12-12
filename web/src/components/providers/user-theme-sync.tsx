@@ -1,7 +1,7 @@
 "use client";
 
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { useEffect, useRef } from "react";
-
 import {
   hasStoredThemePreference,
   useNextTheme,
@@ -40,16 +40,17 @@ function parseThemePref(
 }
 
 /**
- * Runs once per session. If the user is signed in via Supabase and localStorage
- * has no saved theme, fetches their DB preference and restores it. This ensures
- * the saved theme applies on every page, not just /account.
+ * Runs once per session. If the reader is signed in and localStorage has no
+ * saved theme, fetches their DB preference and restores it. This ensures the
+ * saved theme applies on every page, not just /account.
  */
 export function UserThemeSync() {
   const { restorePreference } = useNextTheme();
   const synced = useRef(false);
+  const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (synced.current) return;
+    if (synced.current || loading || !user) return;
 
     // If localStorage already has a theme, nothing to do - it's already applied
     // by NextThemeProvider on mount.
@@ -60,48 +61,27 @@ export function UserThemeSync() {
 
     synced.current = true;
 
-    // Load Supabase after hydration instead of shipping it in the public shell
-    // bundle (T6.5). A missing/blocked client just means no remote restore.
-    void import("@/lib/supabase/client").then(
-      async ({ getSupabaseBrowserClient }) => {
-        let supabase;
-        try {
-          supabase = getSupabaseBrowserClient();
-        } catch {
-          return;
-        }
+    void (async () => {
+      const res = await fetch("/api/account/profile");
+      if (!res.ok) return;
 
-        const { data } = await supabase.auth.getSession();
-        if (!data.session) return;
+      const json: unknown = await res.json();
+      if (!isRecord(json)) {
+        return;
+      }
 
-        const res = await fetch("/api/account/profile", {
-          headers: { Authorization: `Bearer ${data.session.access_token}` },
-        });
-        if (!res.ok) return;
+      const raw =
+        typeof json["themePreference"] === "string"
+          ? json["themePreference"]
+          : null;
+      if (!raw) return;
 
-        const json: unknown = await res.json();
-        if (!isRecord(json)) {
-          return;
-        }
-
-        const profile = json["profile"];
-        if (!isRecord(profile)) {
-          return;
-        }
-
-        const raw =
-          typeof profile["themePreference"] === "string"
-            ? profile["themePreference"]
-            : null;
-        if (!raw) return;
-
-        const pref = parseThemePref(raw);
-        if (pref) {
-          restorePreference(pref.mode, pref.lightLook, pref.darkLook);
-        }
-      },
-    );
-  }, [restorePreference]);
+      const pref = parseThemePref(raw);
+      if (pref) {
+        restorePreference(pref.mode, pref.lightLook, pref.darkLook);
+      }
+    })();
+  }, [loading, user, restorePreference]);
 
   return null;
 }

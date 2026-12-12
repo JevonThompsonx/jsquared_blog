@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { canonicalUrl } from "@/lib/seo";
+import { buildAlternates } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Cookie Policy",
   description:
     "The cookies and local-storage entries J²Adventures uses, what each one does, and how to clear them.",
-  alternates: { canonical: canonicalUrl("/cookies") },
+  alternates: buildAlternates("/cookies"),
 };
 
 const cookieRows: ReadonlyArray<{

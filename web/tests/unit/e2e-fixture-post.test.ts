@@ -12,7 +12,9 @@ describe("shared E2E fixture post metadata", () => {
     expect(E2E_FIXTURE_POST_ID).toBe("e2e-admin-post-fixture");
     expect(E2E_FIXTURE_POST_SLUG).toBe("e2e-shared-fixture-post");
     expect(E2E_FIXTURE_POST_TITLE).toBe("E2E Shared Fixture Post");
-    expect(E2E_FIXTURE_POST_EXCERPT).toBe("Stable fixture post used by Playwright admin and public smoke tests.");
+    expect(E2E_FIXTURE_POST_EXCERPT).toBe(
+      "Stable fixture post used by Playwright admin and public smoke tests.",
+    );
   });
 
   it("keeps the shared fixture slug aligned with authenticated public flow expectations", () => {

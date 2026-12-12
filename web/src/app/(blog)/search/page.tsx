@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   title: "Search",
   description:
     "Search every adventure on J²Adventures by place, season, tag, or keyword.",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },
 };
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {

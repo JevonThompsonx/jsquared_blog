@@ -25,6 +25,7 @@ vi.mock("@/server/dal/profiles", () => ({
 }));
 
 vi.mock("@/server/dal/comments", () => ({
+  countCommentLikesByUserId: vi.fn(),
   countCommentsByUserId: vi.fn(),
   listCommentsByUserId: vi.fn(),
 }));
@@ -33,6 +34,7 @@ import AuthorProfilePage, {
   generateMetadata,
 } from "@/app/(blog)/author/[id]/page";
 import {
+  countCommentLikesByUserId,
   countCommentsByUserId,
   listCommentsByUserId,
 } from "@/server/dal/comments";
@@ -75,6 +77,7 @@ describe("AuthorProfilePage", () => {
     vi.mocked(getPublicAuthorProfileById).mockResolvedValue(publicProfile);
     vi.mocked(listCommentsByUserId).mockResolvedValue([]);
     vi.mocked(countCommentsByUserId).mockResolvedValue(0);
+    vi.mocked(countCommentLikesByUserId).mockResolvedValue(0);
 
     const markup = renderToStaticMarkup(
       await AuthorProfilePage({ params: Promise.resolve({ id: "user-1" }) }),
@@ -114,6 +117,7 @@ describe("AuthorProfilePage", () => {
       },
     ]);
     vi.mocked(countCommentsByUserId).mockResolvedValue(24);
+    vi.mocked(countCommentLikesByUserId).mockResolvedValue(3);
 
     const markup = renderToStaticMarkup(
       await AuthorProfilePage({ params: Promise.resolve({ id: "user-1" }) }),
@@ -132,6 +136,7 @@ describe("AuthorProfilePage", () => {
     vi.mocked(getPublicAuthorProfileById).mockResolvedValue(null);
     vi.mocked(listCommentsByUserId).mockResolvedValue([]);
     vi.mocked(countCommentsByUserId).mockResolvedValue(0);
+    vi.mocked(countCommentLikesByUserId).mockResolvedValue(0);
 
     await expect(
       AuthorProfilePage({ params: Promise.resolve({ id: "missing-user" }) }),

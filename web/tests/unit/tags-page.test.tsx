@@ -3,13 +3,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: unknown }) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: unknown }) => (
+    <a href={typeof href === "string" ? href : "#"} {...props}>
+      {children}
+    </a>
   ),
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header shell"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header shell"),
 }));
 
 vi.mock("@/server/dal/taxonomy-browse", () => ({
@@ -88,7 +95,9 @@ describe("TagsPage", () => {
     const markup = renderToStaticMarkup(await TagsPage());
 
     expect(markup).toContain("No tags yet");
-    expect(markup).toContain("Tags will appear here once adventures are published and labeled.");
+    expect(markup).toContain(
+      "Tags will appear here once adventures are published and labeled.",
+    );
     expect(markup).toContain('href="/"');
     expect(markup).not.toContain('data-testid="tags-grid"');
     expect(markup).toContain("0 tags");

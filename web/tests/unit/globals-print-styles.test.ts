@@ -30,21 +30,23 @@ describe("globals.css print styles", () => {
     expect(printBlock.length).toBeGreaterThan(0);
   });
 
-  it.each([
-    ["header"],
-    ["nav"],
-    ["footer"],
-  ])("hides %s in print", (selector) => {
-    expect(printBlock).toContain(selector);
-    expect(printBlock).toMatch(/display\s*:\s*none\s*!important/);
-  });
+  it.each([["header"], ["nav"], ["footer"]])(
+    "hides %s in print",
+    (selector) => {
+      expect(printBlock).toContain(selector);
+      expect(printBlock).toMatch(/display\s*:\s*none\s*!important/);
+    },
+  );
 
   it("hides data-print-hide elements in print", () => {
-    expect(printBlock).toMatch(/\[data-print-hide\][^{]*\{[^}]*display\s*:\s*none/);
+    expect(printBlock).toMatch(
+      /\[data-print-hide\][^{]*\{[^}]*display\s*:\s*none/,
+    );
   });
 
   it("hides the newsletter signup form in print", () => {
-    const newsletterSelector = /newsletter-signup-form|\.newsletter-form|data-newsletter/i;
+    const newsletterSelector =
+      /newsletter-signup-form|\.newsletter-form|data-newsletter/i;
     const displayNoneRule = /display\s*:\s*none\s*!important/;
     expect(printBlock).toMatch(newsletterSelector);
     expect(printBlock).toMatch(displayNoneRule);
@@ -65,12 +67,16 @@ describe("globals.css print styles", () => {
   });
 
   it("keeps post content, author, and date visible (no rules targeting .prose-content with display: none)", () => {
-    expect(printBlock).not.toMatch(/\.prose-content\s*\{[^}]*display\s*:\s*none/);
+    expect(printBlock).not.toMatch(
+      /\.prose-content\s*\{[^}]*display\s*:\s*none/,
+    );
     expect(printBlock).not.toMatch(/article\s*\{[^}]*display\s*:\s*none/);
   });
 
   it("uses !important to defeat specificity from component styles", () => {
-    const importantDisplayNoneCount = (printBlock.match(/display\s*:\s*none\s*!important/g) ?? []).length;
+    const importantDisplayNoneCount = (
+      printBlock.match(/display\s*:\s*none\s*!important/g) ?? []
+    ).length;
     expect(importantDisplayNoneCount).toBeGreaterThanOrEqual(1);
     // Verify the hide list includes both structural and component selectors
     expect(printBlock).toContain("header");
@@ -78,13 +84,12 @@ describe("globals.css print styles", () => {
     expect(printBlock).toContain("footer");
   });
 
-  it.each([
-    ["header button"],
-    ["nav button"],
-    ["footer button"],
-  ])("hides %s in print (scoped, not global)", (selector) => {
-    expect(printBlock).toContain(selector);
-  });
+  it.each([["header button"], ["nav button"], ["footer button"]])(
+    "hides %s in print (scoped, not global)",
+    (selector) => {
+      expect(printBlock).toContain(selector);
+    },
+  );
 
   it("does not hide article-content buttons via a global selector", () => {
     // The previous blanket rule `button:not([data-print-show])` would hide
@@ -102,9 +107,10 @@ describe("globals.css print styles", () => {
     for (const selectorList of selectorLists) {
       const selectors = selectorList.split(",").map((s) => s.trim());
       for (const selector of selectors) {
-        expect(selector, `selector "${selector}" hides article-content buttons globally`).not.toMatch(
-          /^button\s*:\s*not\(\[data-print-show\]\)$/,
-        );
+        expect(
+          selector,
+          `selector "${selector}" hides article-content buttons globally`,
+        ).not.toMatch(/^button\s*:\s*not\(\[data-print-show\]\)$/);
       }
     }
   });
@@ -119,7 +125,11 @@ describe("globals.css print styles", () => {
   it("does not target article-content elements for hiding", () => {
     // No rule should match `article button`, `.prose-content button`, or
     // any post-body selector with `display: none`.
-    expect(printBlock).not.toMatch(/article\s+button\s*\{[^}]*display\s*:\s*none/);
-    expect(printBlock).not.toMatch(/\.prose-content\s+button\s*\{[^}]*display\s*:\s*none/);
+    expect(printBlock).not.toMatch(
+      /article\s+button\s*\{[^}]*display\s*:\s*none/,
+    );
+    expect(printBlock).not.toMatch(
+      /\.prose-content\s+button\s*\{[^}]*display\s*:\s*none/,
+    );
   });
 });

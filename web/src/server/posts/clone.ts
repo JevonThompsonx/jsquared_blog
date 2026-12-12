@@ -53,8 +53,15 @@ export async function clonePostById(postId: string): Promise<ClonedPostResult> {
   }
 
   const [sourceTags, sourceGalleryRows, nextSlug] = await Promise.all([
-    db.select({ tagId: postTags.tagId }).from(postTags).where(eq(postTags.postId, postId)),
-    db.select().from(postImages).where(eq(postImages.postId, postId)).orderBy(postImages.sortOrder),
+    db
+      .select({ tagId: postTags.tagId })
+      .from(postTags)
+      .where(eq(postTags.postId, postId)),
+    db
+      .select()
+      .from(postImages)
+      .where(eq(postImages.postId, postId))
+      .orderBy(postImages.sortOrder),
     generateUniquePostSlug(`${source.slug}-copy`),
   ]);
 
@@ -63,7 +70,10 @@ export async function clonePostById(postId: string): Promise<ClonedPostResult> {
   const clonedPostId = crypto.randomUUID();
 
   await db.transaction(async (tx) => {
-    async function cloneMediaAssetInTransaction(mediaAssetId: string, ownerUserId: string): Promise<string> {
+    async function cloneMediaAssetInTransaction(
+      mediaAssetId: string,
+      ownerUserId: string,
+    ): Promise<string> {
       const sourceAsset = await tx.query.mediaAssets.findFirst({
         where: eq(mediaAssets.id, mediaAssetId),
       });
@@ -92,7 +102,10 @@ export async function clonePostById(postId: string): Promise<ClonedPostResult> {
     }
 
     const clonedFeaturedImageId = source.featuredImageId
-      ? await cloneMediaAssetInTransaction(source.featuredImageId, source.authorId)
+      ? await cloneMediaAssetInTransaction(
+          source.featuredImageId,
+          source.authorId,
+        )
       : null;
 
     await tx.insert(posts).values({
@@ -128,11 +141,17 @@ export async function clonePostById(postId: string): Promise<ClonedPostResult> {
     });
 
     for (const sourceTag of sourceTags) {
-      await tx.insert(postTags).values({ postId: clonedPostId, tagId: sourceTag.tagId }).onConflictDoNothing();
+      await tx
+        .insert(postTags)
+        .values({ postId: clonedPostId, tagId: sourceTag.tagId })
+        .onConflictDoNothing();
     }
 
     for (const sourceGalleryRow of sourceGalleryRows) {
-      const clonedMediaAssetId = await cloneMediaAssetInTransaction(sourceGalleryRow.mediaAssetId, source.authorId);
+      const clonedMediaAssetId = await cloneMediaAssetInTransaction(
+        sourceGalleryRow.mediaAssetId,
+        source.authorId,
+      );
       await tx.insert(postImages).values({
         id: crypto.randomUUID(),
         postId: clonedPostId,

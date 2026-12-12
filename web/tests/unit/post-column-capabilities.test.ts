@@ -13,7 +13,10 @@ function setupDbMocks() {
   capturedSelection = null;
   mockExecute = vi.fn();
 
-  const queryChain: Record<string, ReturnType<typeof vi.fn>> = {} as Record<string, ReturnType<typeof vi.fn>>;
+  const queryChain: Record<string, ReturnType<typeof vi.fn>> = {} as Record<
+    string,
+    ReturnType<typeof vi.fn>
+  >;
   queryChain.leftJoin = vi.fn(() => queryChain);
   queryChain.where = vi.fn(() => queryChain);
   queryChain.orderBy = vi.fn(() => queryChain);
@@ -56,9 +59,9 @@ describe("post column capability detection", () => {
       ],
     });
 
-    const { getPostColumnCapabilities } = await loadModule<typeof import("@/server/dal/post-column-capabilities")>(
-      "@/server/dal/post-column-capabilities",
-    );
+    const { getPostColumnCapabilities } = await loadModule<
+      typeof import("@/server/dal/post-column-capabilities")
+    >("@/server/dal/post-column-capabilities");
 
     await expect(getPostColumnCapabilities()).resolves.toEqual({
       layoutType: true,
@@ -79,9 +82,9 @@ describe("post column capability detection", () => {
   it("falls back to all optional columns being unavailable when schema inspection fails", async () => {
     mockExecute.mockRejectedValue(new Error("table info unavailable"));
 
-    const { getPostColumnCapabilities } = await loadModule<typeof import("@/server/dal/post-column-capabilities")>(
-      "@/server/dal/post-column-capabilities",
-    );
+    const { getPostColumnCapabilities } = await loadModule<
+      typeof import("@/server/dal/post-column-capabilities")
+    >("@/server/dal/post-column-capabilities");
 
     await expect(getPostColumnCapabilities()).resolves.toEqual({
       layoutType: false,
@@ -112,7 +115,10 @@ describe("post column capability detection", () => {
       ],
     });
 
-    const { listPublishedPostRecords } = await loadModule<typeof import("@/server/dal/posts")>("@/server/dal/posts");
+    const { listPublishedPostRecords } =
+      await loadModule<typeof import("@/server/dal/posts")>(
+        "@/server/dal/posts",
+      );
     const { posts } = await import("@/drizzle/schema");
 
     await listPublishedPostRecords(20, 0);

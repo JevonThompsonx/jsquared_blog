@@ -19,31 +19,43 @@ const optionalSlugField = z.preprocess(
   },
   z.union([
     z.null(),
-    z.string().min(1).max(120).regex(SLUG_REGEX, "Invalid slug (use lowercase letters, numbers, and dashes)"),
+    z
+      .string()
+      .min(1)
+      .max(120)
+      .regex(
+        SLUG_REGEX,
+        "Invalid slug (use lowercase letters, numbers, and dashes)",
+      ),
   ]),
 );
 
-const optionalDescriptionField = z.preprocess(
-  (value) => {
-    if (value === undefined || value === null) return null;
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed ? trimmed : null;
-  },
-  z.string().max(500).nullable(),
-);
+const optionalDescriptionField = z.preprocess((value) => {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}, z.string().max(500).nullable());
 
 const idField = z.string().trim().min(1, "Id is required");
 
 export const adminCategoryCreateFormSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(120, "Name is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(120, "Name is too long"),
   slug: optionalSlugField,
   description: optionalDescriptionField,
 });
 
 export const adminCategoryUpdateFormSchema = z.object({
   id: idField,
-  name: z.string().trim().min(1, "Name is required").max(120, "Name is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(120, "Name is too long"),
   slug: optionalSlugField,
   description: optionalDescriptionField,
 });
@@ -53,7 +65,11 @@ export const adminCategoryIdFormSchema = z.object({
 });
 
 export const adminTagCreateFormSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(120, "Name is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(120, "Name is too long"),
   slug: optionalSlugField,
   description: optionalDescriptionField,
 });
@@ -62,6 +78,10 @@ export const adminTagIdFormSchema = z.object({
   id: idField,
 });
 
-export type AdminCategoryCreateFormValues = z.infer<typeof adminCategoryCreateFormSchema>;
-export type AdminCategoryUpdateFormValues = z.infer<typeof adminCategoryUpdateFormSchema>;
+export type AdminCategoryCreateFormValues = z.infer<
+  typeof adminCategoryCreateFormSchema
+>;
+export type AdminCategoryUpdateFormValues = z.infer<
+  typeof adminCategoryUpdateFormSchema
+>;
 export type AdminTagCreateFormValues = z.infer<typeof adminTagCreateFormSchema>;

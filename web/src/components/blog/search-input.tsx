@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useId,
@@ -71,7 +71,6 @@ export function SearchInput({
   showSuggestions = true,
 }: SearchInputProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const inputId = useId();
   const [inputValue, setInputValue] = useState(initialValue);
@@ -82,18 +81,12 @@ export function SearchInput({
     value: string,
     mode: "push" | "replace" = "replace",
   ) => {
-    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    // Search always lives on /search (`?q=`); the homepage no longer reads
+    // `?search=`, so it stays statically renderable.
     const trimmed = value.trim();
-
-    if (trimmed) {
-      params.set("search", trimmed);
-    } else {
-      params.delete("search");
-    }
-
-    const nextUrl: "/" | `/?${string}` = params.toString()
-      ? `/?${params.toString()}`
-      : "/";
+    const nextUrl: "/search" | `/search?${string}` = trimmed
+      ? `/search?q=${encodeURIComponent(trimmed)}`
+      : "/search";
 
     startTransition(() => {
       if (mode === "replace") {

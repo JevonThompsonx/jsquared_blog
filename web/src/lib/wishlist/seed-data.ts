@@ -48,7 +48,8 @@ export const wishlistSeedPlaces: ReadonlyArray<WishlistSeedPlace> = [
     sortOrder: 30,
     visited: true,
     isPublic: true,
-    externalUrl: "https://www.conaf.cl/parques/parque-nacional-torres-del-paine/",
+    externalUrl:
+      "https://www.conaf.cl/parques/parque-nacional-torres-del-paine/",
   },
   {
     id: "wishlist-canyonlands",

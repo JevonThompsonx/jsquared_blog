@@ -20,7 +20,10 @@ vi.mock("@/server/dal/categories", () => ({
   deleteCategory: vi.fn(),
   updateCategory: vi.fn(),
   CategoryInUseError: class extends Error {
-    constructor(public readonly categoryId: string, public readonly postCount: number) {
+    constructor(
+      public readonly categoryId: string,
+      public readonly postCount: number,
+    ) {
       super(`Category ${categoryId} still has ${postCount} post(s) attached`);
       this.name = "CategoryInUseError";
     }
@@ -120,7 +123,11 @@ describe("createCategoryAction", () => {
     });
 
     await createCategoryAction(
-      makeFormData({ name: "Roads", slug: "roads", description: "On the road" }),
+      makeFormData({
+        name: "Roads",
+        slug: "roads",
+        description: "On the road",
+      }),
     );
 
     expect(vi.mocked(createCategory)).toHaveBeenCalledWith({
@@ -134,19 +141,27 @@ describe("createCategoryAction", () => {
 
   it("redirects with SlugTaken when the DAL throws CategorySlugConflictError", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(createCategory).mockRejectedValue(new CategorySlugConflictError("roads"));
+    vi.mocked(createCategory).mockRejectedValue(
+      new CategorySlugConflictError("roads"),
+    );
 
     await expect(
       createCategoryAction(makeFormData({ name: "Roads" })),
-    ).rejects.toThrow("NEXT_REDIRECT:/admin/categories?error=SlugTaken&slug=roads");
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/categories?error=SlugTaken&slug=roads",
+    );
 
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
   });
 
   it("surfaces a generic error when the DAL fails for an unknown reason", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(createCategory).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(createCategory).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
       createCategoryAction(makeFormData({ name: "Roads" })),
@@ -208,7 +223,11 @@ describe("updateCategoryAction", () => {
     });
 
     await updateCategoryAction(
-      makeFormData({ id: "category-1", name: "Roads Renamed", slug: "roads-renamed" }),
+      makeFormData({
+        id: "category-1",
+        name: "Roads Renamed",
+        slug: "roads-renamed",
+      }),
     );
 
     expect(vi.mocked(updateCategory)).toHaveBeenCalledWith({
@@ -223,7 +242,9 @@ describe("updateCategoryAction", () => {
 
   it("redirects with SlugTaken when the DAL throws CategorySlugConflictError", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(updateCategory).mockRejectedValue(new CategorySlugConflictError("roads"));
+    vi.mocked(updateCategory).mockRejectedValue(
+      new CategorySlugConflictError("roads"),
+    );
 
     await expect(
       updateCategoryAction(makeFormData({ id: "category-1", name: "Roads" })),
@@ -233,9 +254,13 @@ describe("updateCategoryAction", () => {
   });
 
   it("surfaces a generic error when the DAL fails for an unknown reason", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(updateCategory).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(updateCategory).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
       updateCategoryAction(makeFormData({ id: "category-1", name: "Roads" })),
@@ -263,9 +288,9 @@ describe("deleteCategoryAction", () => {
   it("rejects payloads missing the id", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
-    await expect(
-      deleteCategoryAction(makeFormData({})),
-    ).rejects.toThrow("NEXT_REDIRECT:/admin/categories?error=InvalidCategory");
+    await expect(deleteCategoryAction(makeFormData({}))).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/categories?error=InvalidCategory",
+    );
 
     expect(vi.mocked(deleteCategory)).not.toHaveBeenCalled();
   });
@@ -283,7 +308,9 @@ describe("deleteCategoryAction", () => {
 
   it("redirects with CategoryInUse when posts reference the category", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(deleteCategory).mockRejectedValue(new CategoryInUseError("category-1", 4));
+    vi.mocked(deleteCategory).mockRejectedValue(
+      new CategoryInUseError("category-1", 4),
+    );
 
     await expect(
       deleteCategoryAction(makeFormData({ id: "category-1" })),
@@ -293,9 +320,13 @@ describe("deleteCategoryAction", () => {
   });
 
   it("surfaces a generic error when the DAL fails for an unknown reason", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
-    vi.mocked(deleteCategory).mockRejectedValue(new Error("database unavailable"));
+    vi.mocked(deleteCategory).mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
     await expect(
       deleteCategoryAction(makeFormData({ id: "category-1" })),

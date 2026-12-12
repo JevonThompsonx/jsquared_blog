@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BlogPost } from "@/types/blog";
-
 vi.mock("@/server/queries/posts", () => ({
   listPublishedPosts: vi.fn(),
 }));
@@ -16,27 +14,30 @@ vi.mock("@/server/dal/admin-tags", () => ({
 
 vi.mock("@/server/dal/series", () => ({
   listAllSeries: vi.fn(),
+  listPublishedPostsInSeries: vi.fn(),
 }));
 
 import sitemap from "@/app/sitemap";
 import { listAdminCategories } from "@/server/dal/admin-posts";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";
-import { listAllSeries } from "@/server/dal/series";
+import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
 import { listPublishedPosts } from "@/server/queries/posts";
+import type { BlogPost } from "@/types/blog";
 
 function makePost(overrides: Partial<BlogPost> = {}): BlogPost {
   return {
     id: "post-1",
-    slug: "pct-trail",
-    title: "PCT Trail",
+    slug: "coastal-trails",
+    title: "Coastal Trails",
     description: null,
     excerpt: null,
     imageUrl: null,
-    category: "Travel",
-    categorySlug: "travel",
-    createdAt: "2026-01-01T00:00:00.000Z",
+    category: null,
+    createdAt: "2026-03-01T12:00:00.000Z",
+    updatedAt: "2026-03-02T12:00:00.000Z",
+    publishedAt: "2026-03-01T12:00:00.000Z",
     status: "published",
-    tags: [{ id: "tag-1", name: "hiking", slug: "hiking" }],
+    tags: [],
     images: [],
     source: "turso",
     locationName: null,
@@ -45,12 +46,12 @@ function makePost(overrides: Partial<BlogPost> = {}): BlogPost {
     locationZoom: null,
     iovanderUrl: null,
     commentCount: 0,
+    readingTimeMinutes: 3,
     ...overrides,
   };
 }
 
-function mockEmpty() {
-  vi.mocked(listPublishedPosts).mockResolvedValue([]);
+function emptyTaxonomy() {
   vi.mocked(listAdminCategories).mockResolvedValue([]);
   vi.mocked(listAllTagsWithCounts).mockResolvedValue([]);
   vi.mocked(listAllSeries).mockResolvedValue([]);
@@ -62,7 +63,8 @@ describe("sitemap", () => {
   });
 
   it("includes the homepage with highest priority", async () => {
-    mockEmpty();
+    vi.mocked(listPublishedPosts).mockResolvedValue([]);
+    emptyTaxonomy();
 
     const entries = await sitemap();
 
@@ -70,93 +72,30 @@ describe("sitemap", () => {
     expect(entries[0].changeFrequency).toBe("daily");
   });
 
-  it("includes static pages (map, about, accessibility, wishlist, tags, categories, series)", async () => {
-    mockEmpty();
+  it("includes static pages (map, about, wishlist, series, tags, categories)", async () => {
+    vi.mocked(listPublishedPosts).mockResolvedValue([]);
+    emptyTaxonomy();
 
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
-    for (const page of [
-      "/map",
-      "/about",
-      "/accessibility",
-      "/wishlist",
-      "/tags",
-      "/categories",
-      "/series",
-    ]) {
-      expect(urls.some((u) => u.endsWith(page))).toBe(true);
-    }
+    expect(urls.some((u) => u.endsWith("/map"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/about"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/wishlist"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/series"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/tags"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/categories"))).toBe(true);
   });
 
-  it("asks for every post instead of the old 100 cap and prefers updatedAt", async () => {
-    vi.mocked(listAdminCategories).mockResolvedValue([]);
-    vi.mocked(listAllTagsWithCounts).mockResolvedValue([]);
-    vi.mocked(listAllSeries).mockResolvedValue([]);
+  it("includes category, tag, and series pages when data is available", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([
       makePost({
-        id: "p1",
-        slug: "with-update",
-        createdAt: "2026-01-01T00:00:00.000Z",
-        publishedAt: "2026-02-01T00:00:00.000Z",
-        updatedAt: "2026-05-01T00:00:00.000Z",
-      }),
-      makePost({
-        id: "p2",
-        slug: "published-only",
-        createdAt: "2026-01-02T00:00:00.000Z",
-        publishedAt: "2026-03-01T00:00:00.000Z",
-      }),
-    ]);
-
-    const entries = await sitemap();
-
-    expect(listPublishedPosts).toHaveBeenCalledWith(50_000);
-    expect(
-      entries.find((e) => e.url.includes("/posts/with-update"))?.lastModified,
-    ).toEqual(new Date("2026-05-01T00:00:00.000Z"));
-    expect(
-      entries.find((e) => e.url.includes("/posts/published-only"))
-        ?.lastModified,
-    ).toEqual(new Date("2026-03-01T00:00:00.000Z"));
-  });
-
-  it("never dates a post before its publication", async () => {
-    mockEmpty();
-    vi.mocked(listPublishedPosts).mockResolvedValue([
-      makePost({
-        publishedAt: "2026-03-01T00:00:00.000Z",
-        updatedAt: "2026-02-01T00:00:00.000Z",
-      }),
-    ]);
-
-    const entries = await sitemap();
-
-    expect(
-      entries.find((e) => e.url.includes("/posts/pct-trail"))?.lastModified,
-    ).toEqual(new Date("2026-03-01T00:00:00.000Z"));
-  });
-
-  it("includes only taxonomies that have published posts, with their real dates", async () => {
-    vi.mocked(listPublishedPosts).mockResolvedValue([
-      makePost({
-        categorySlug: "travel",
+        category: "Travel",
         tags: [{ id: "tag-1", name: "hiking", slug: "hiking" }],
       }),
     ]);
     vi.mocked(listAdminCategories).mockResolvedValue([
-      {
-        id: "cat-1",
-        name: "Travel",
-        slug: "travel",
-        updatedAt: new Date("2026-04-01T00:00:00.000Z"),
-      },
-      {
-        id: "cat-2",
-        name: "Empty",
-        slug: "empty",
-        updatedAt: new Date("2026-04-02T00:00:00.000Z"),
-      },
+      { id: "cat-1", name: "Travel", slug: "travel" },
     ]);
     vi.mocked(listAllTagsWithCounts).mockResolvedValue([
       {
@@ -165,14 +104,6 @@ describe("sitemap", () => {
         slug: "hiking",
         description: null,
         postCount: 3,
-        updatedAt: new Date("2026-04-03T00:00:00.000Z"),
-      },
-      {
-        id: "tag-2",
-        name: "unused",
-        slug: "unused",
-        description: null,
-        postCount: 0,
       },
     ]);
     vi.mocked(listAllSeries).mockResolvedValue([
@@ -181,17 +112,9 @@ describe("sitemap", () => {
         title: "Pacific Crest Trail",
         slug: "pct",
         description: null,
-        postCount: 2,
-        updatedAt: new Date("2026-04-04T00:00:00.000Z"),
-      },
-      {
-        id: "series-2",
-        title: "Empty series",
-        slug: "empty-series",
-        description: null,
-        postCount: 0,
       },
     ]);
+    vi.mocked(listPublishedPostsInSeries).mockResolvedValue([]);
 
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
@@ -199,20 +122,105 @@ describe("sitemap", () => {
     expect(urls.some((u) => u.includes("/category/travel"))).toBe(true);
     expect(urls.some((u) => u.includes("/tag/hiking"))).toBe(true);
     expect(urls.some((u) => u.includes("/series/pct"))).toBe(true);
+  });
 
-    expect(urls.some((u) => u.includes("/category/empty"))).toBe(false);
-    expect(urls.some((u) => u.includes("/tag/unused"))).toBe(false);
-    expect(urls.some((u) => u.includes("/series/empty-series"))).toBe(false);
+  it("paginates published posts until the feed is exhausted", async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) =>
+      makePost({ id: `post-${index}`, slug: `post-${index}` }),
+    );
+    const secondPage = [makePost({ id: "post-100", slug: "post-100" })];
+
+    vi.mocked(listPublishedPosts)
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce(secondPage);
+    emptyTaxonomy();
+
+    const entries = await sitemap();
+
+    expect(vi.mocked(listPublishedPosts)).toHaveBeenNthCalledWith(1, 100, 0);
+    expect(vi.mocked(listPublishedPosts)).toHaveBeenNthCalledWith(2, 100, 100);
+    expect(
+      entries.filter((entry) => entry.url.includes("/posts/")),
+    ).toHaveLength(101);
+  });
+
+  it("uses real per-entity last-modified dates and omits them when unknown", async () => {
+    vi.mocked(listPublishedPosts).mockResolvedValue([
+      makePost({
+        category: "Travel",
+        tags: [{ id: "tag-1", name: "hiking", slug: "hiking" }],
+      }),
+    ]);
+    vi.mocked(listAdminCategories).mockResolvedValue([
+      { id: "cat-1", name: "Travel", slug: "travel" },
+      { id: "cat-2", name: "Gear", slug: "gear" },
+    ]);
+    vi.mocked(listAllTagsWithCounts).mockResolvedValue([
+      {
+        id: "tag-1",
+        name: "hiking",
+        slug: "hiking",
+        description: null,
+        postCount: 1,
+      },
+      {
+        id: "tag-2",
+        name: "empty",
+        slug: "empty",
+        description: null,
+        postCount: 0,
+      },
+    ]);
+    vi.mocked(listAllSeries).mockResolvedValue([
+      { id: "series-1", title: "PCT", slug: "pct", description: null },
+      { id: "series-2", title: "Empty", slug: "empty", description: null },
+    ]);
+    vi.mocked(listPublishedPostsInSeries).mockImplementation(
+      async (seriesId) =>
+        seriesId === "series-1"
+          ? [
+              {
+                id: "post-1",
+                title: "Coastal Trails",
+                slug: "coastal-trails",
+                excerpt: null,
+                imageUrl: null,
+                seriesOrder: 1,
+                publishedAt: new Date("2026-02-01T12:00:00.000Z"),
+                createdAt: new Date("2026-01-01T12:00:00.000Z"),
+              },
+            ]
+          : [],
+    );
+
+    const entries = await sitemap();
+    const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
     expect(
-      entries.find((e) => e.url.includes("/category/travel"))?.lastModified,
-    ).toEqual(new Date("2026-04-01T00:00:00.000Z"));
+      byUrl.get("https://jsquaredadventures.com/posts/coastal-trails")
+        ?.lastModified,
+    ).toEqual(new Date("2026-03-02T12:00:00.000Z"));
     expect(
-      entries.find((e) => e.url.includes("/tag/hiking"))?.lastModified,
-    ).toEqual(new Date("2026-04-03T00:00:00.000Z"));
+      byUrl.get("https://jsquaredadventures.com/category/travel")?.lastModified,
+    ).toEqual(new Date("2026-03-02T12:00:00.000Z"));
     expect(
-      entries.find((e) => e.url.includes("/series/pct"))?.lastModified,
-    ).toEqual(new Date("2026-04-04T00:00:00.000Z"));
+      byUrl.get("https://jsquaredadventures.com/tag/hiking")?.lastModified,
+    ).toEqual(new Date("2026-03-02T12:00:00.000Z"));
+    expect(
+      byUrl.get("https://jsquaredadventures.com/series/pct")?.lastModified,
+    ).toEqual(new Date("2026-02-01T12:00:00.000Z"));
+    expect(
+      byUrl.get("https://jsquaredadventures.com/category/gear")?.lastModified,
+    ).toBeUndefined();
+    expect(
+      byUrl.get("https://jsquaredadventures.com/tag/empty")?.lastModified,
+    ).toBeUndefined();
+    expect(
+      byUrl.get("https://jsquaredadventures.com/series/empty")?.lastModified,
+    ).toBeUndefined();
+    expect(
+      byUrl.get("https://jsquaredadventures.com/about")?.lastModified,
+    ).toBeUndefined();
   });
 
   it("falls back to base + static entries when database is unavailable", async () => {

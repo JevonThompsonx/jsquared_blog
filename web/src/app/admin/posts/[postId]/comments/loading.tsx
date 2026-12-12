@@ -19,7 +19,10 @@ export default function AdminCommentsLoading() {
         </div>
 
         {[0, 1, 2].map((item) => (
-          <div key={item} className="rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-5">
+          <div
+            key={item}
+            className="rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-5"
+          >
             <div className="flex flex-wrap items-center gap-3">
               <div className="h-4 w-28 rounded-full bg-[var(--surface-strong)]" />
               <div className="h-4 w-20 rounded-full bg-[var(--surface-strong)]" />

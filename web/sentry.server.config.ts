@@ -24,12 +24,30 @@ Sentry.init({
   // is attached explicitly + minimally via Sentry.setUser from a session context.
   sendDefaultPii: false,
 
-  // Do NOT attach local variable values to stack frames: they routinely hold
-  // request bodies, tokens and personal data (SEC-1 / T2.2).
+  // Attach local variable values to stack frames for richer server-side traces
+  // PRIV-03: OFF — locals can contain comment bodies, emails, and form payloads.
   includeLocalVariables: false,
 
   // Structured logs forwarded to Sentry's Logs product
   enableLogs: true,
+
+  // PRIV-03: strip request bodies/headers/cookies and console breadcrumbs before
+  // events leave the Worker. Errors still carry stack traces + route names.
+  beforeSend(event) {
+    if (event.request) {
+      delete event.request.data;
+      delete event.request.headers;
+      delete event.request.cookies;
+      delete event.request.query_string;
+    }
+    return event;
+  },
+  beforeBreadcrumb(breadcrumb) {
+    if (breadcrumb.category === "console") {
+      return null;
+    }
+    return breadcrumb;
+  },
 
   // Disable client reports (SDK telemetry about dropped events)
   sendClientReports: false,

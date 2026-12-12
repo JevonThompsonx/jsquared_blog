@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { AuthorCard } from "@/components/blog/author-card";
-import { PreviewTokenExchange } from "@/components/admin/preview-token-exchange";
 import { PostGallery } from "@/components/blog/post-gallery";
 import { PostMapClient } from "@/components/blog/post-map-client";
 import { PostSongMetadata } from "@/components/blog/post-song-metadata";
@@ -23,10 +22,7 @@ import { getPublicEnv } from "@/lib/env";
 import { getCategoryHref, getTagHref } from "@/lib/utils";
 import { getSeriesNavForPost } from "@/server/dal/series";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
-import {
-  getPreviewCookieName,
-  validatePostPreviewToken,
-} from "@/server/posts/preview";
+import { validatePostPreviewToken } from "@/server/posts/preview";
 import { getPostForPreview } from "@/server/queries/posts";
 
 type PreviewPageProps = {
@@ -64,11 +60,7 @@ export default async function PreviewPage({
 
   const { id } = paramsParse.data;
 
-  // Query tokens are still accepted for old links; new links put the token in
-  // the fragment, which PreviewTokenExchange swaps for this cookie.
-  const cookieToken =
-    (await cookies()).get(getPreviewCookieName(id))?.value?.trim() ?? "";
-  const previewToken = resolvedSearchParams?.token?.trim() || cookieToken;
+  const previewToken = resolvedSearchParams?.token?.trim() ?? "";
   const hasValidToken = previewToken
     ? await validatePostPreviewToken(id, previewToken)
     : false;
@@ -127,7 +119,6 @@ export default async function PreviewPage({
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <PreviewTokenExchange postId={id} />
       <ReadingProgressBar />
       <SiteHeader />
 
@@ -214,11 +205,7 @@ export default async function PreviewPage({
             <>
               <Link
                 className="font-medium text-[var(--accent)] hover:underline"
-                href={
-                  post.categorySlug
-                    ? getCategoryHref(post.categorySlug)
-                    : "/categories"
-                }
+                href={getCategoryHref(post.category)}
               >
                 {post.category}
               </Link>
@@ -246,11 +233,7 @@ export default async function PreviewPage({
               {post.category ? (
                 <Link
                   className="font-semibold uppercase tracking-[0.14em] text-[var(--accent)] text-xs hover:underline"
-                  href={
-                    post.categorySlug
-                      ? getCategoryHref(post.categorySlug)
-                      : "/categories"
-                  }
+                  href={getCategoryHref(post.category)}
                 >
                   {post.category}
                 </Link>

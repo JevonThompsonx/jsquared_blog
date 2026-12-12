@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
 vi.mock("@/lib/rate-limit", () => ({
-  checkRateLimit: vi.fn(() => Promise.resolve({ allowed: true, limit: 10, remaining: 9, resetAt: Date.now() + 60_000 })),
+  checkRateLimit: vi.fn(() =>
+    Promise.resolve({
+      allowed: true,
+      limit: 10,
+      remaining: 9,
+      resetAt: Date.now() + 60_000,
+    }),
+  ),
   getClientIp: vi.fn(() => "127.0.0.1"),
   tooManyRequests: vi.fn(),
 }));
@@ -68,11 +75,17 @@ const MOCK_DERIVED = {
   imageAltWarnings: [],
 };
 
-function makeRequest(postId = "post-1", revisionId = "rev-3"): [Request, { params: Promise<{ postId: string; revisionId: string }> }] {
+function makeRequest(
+  postId = "post-1",
+  revisionId = "rev-3",
+): [Request, { params: Promise<{ postId: string; revisionId: string }> }] {
   return [
-    new Request(`http://localhost/api/admin/posts/${postId}/revisions/${revisionId}/restore`, {
-      method: "POST",
-    }),
+    new Request(
+      `http://localhost/api/admin/posts/${postId}/revisions/${revisionId}/restore`,
+      {
+        method: "POST",
+      },
+    ),
     { params: Promise.resolve({ postId, revisionId }) },
   ];
 }
@@ -125,12 +138,16 @@ describe("POST /api/admin/posts/[postId]/revisions/[revisionId]/restore error ha
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
     vi.mocked(getPostRevisionById).mockResolvedValue(MOCK_REVISION);
     vi.mocked(derivePostContent).mockReturnValue(MOCK_DERIVED);
-    vi.mocked(restorePostRevisionAtomically).mockRejectedValue(new Error("DB write failed"));
+    vi.mocked(restorePostRevisionAtomically).mockRejectedValue(
+      new Error("DB write failed"),
+    );
 
     const [req, ctx] = makeRequest();
     const response = await POST(req, ctx);
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to restore revision" });
+    expect(await response.json()).toEqual({
+      error: "Failed to restore revision",
+    });
   });
 });

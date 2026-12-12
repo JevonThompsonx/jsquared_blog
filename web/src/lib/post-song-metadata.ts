@@ -3,7 +3,9 @@ import { z } from "zod";
 import { getSpotifyEmbedHeight, parseSpotifyEmbedUrl } from "@/lib/spotify";
 import type { BlogSongMetadata } from "@/types/blog";
 
-const songUrlSchema = z.url({ protocol: /^https$/ }).transform((value) => value.trim());
+const songUrlSchema = z
+  .url({ protocol: /^https$/ })
+  .transform((value) => value.trim());
 
 type SongMetadataInput = {
   songTitle?: string | null;
@@ -25,7 +27,9 @@ function trimSongValue(value: string | null | undefined): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function normalizeSongMetadataFields(input: SongMetadataInput): SongMetadataFields {
+export function normalizeSongMetadataFields(
+  input: SongMetadataInput,
+): SongMetadataFields {
   const songTitle = trimSongValue(input.songTitle);
   const songArtist = trimSongValue(input.songArtist);
   const songUrl = trimSongValue(input.songUrl);
@@ -58,10 +62,16 @@ export function normalizeSongMetadataFields(input: SongMetadataInput): SongMetad
   };
 }
 
-export function getSongMetadata(input: SongMetadataInput): BlogSongMetadata | null {
+export function getSongMetadata(
+  input: SongMetadataInput,
+): BlogSongMetadata | null {
   try {
     const normalized = normalizeSongMetadataFields(input);
-    if (!normalized.songTitle || !normalized.songArtist || !normalized.songUrl) {
+    if (
+      !normalized.songTitle ||
+      !normalized.songArtist ||
+      !normalized.songUrl
+    ) {
       if (!normalized.songUrl) {
         return null;
       }
@@ -89,7 +99,9 @@ export type SongPreviewMetadata = {
   } | null;
 };
 
-export function getSongPreviewMetadata(input: SongMetadataInput): SongPreviewMetadata | null {
+export function getSongPreviewMetadata(
+  input: SongMetadataInput,
+): SongPreviewMetadata | null {
   const song = getSongMetadata(input);
   if (!song) {
     return null;
@@ -100,12 +112,12 @@ export function getSongPreviewMetadata(input: SongMetadataInput): SongPreviewMet
   return {
     ...song,
     spotify: spotify
-        ? {
-            kind: spotify.kind,
-            canonicalUrl: spotify.canonicalUrl,
-            embedUrl: spotify.embedUrl,
-            height: getSpotifyEmbedHeight(spotify.kind),
-          }
-        : null,
+      ? {
+          kind: spotify.kind,
+          canonicalUrl: spotify.canonicalUrl,
+          embedUrl: spotify.embedUrl,
+          height: getSpotifyEmbedHeight(spotify.kind),
+        }
+      : null,
   };
 }

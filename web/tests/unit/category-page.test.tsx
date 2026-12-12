@@ -94,9 +94,6 @@ describe("CategoryPage", () => {
     expect(dynamic).toBe("force-dynamic");
     expect(getCategoryNameBySlug).toHaveBeenCalledWith("van-life");
     expect(metadata.title).toBe("Van Life");
-    expect(metadata.alternates?.canonical).toBe(
-      "https://jsquaredadventures.com/category/van-life",
-    );
     expect(metadata.alternates?.types?.["application/rss+xml"]).toBe(
       "https://jsquaredadventures.com/category/van-life/feed.xml",
     );
@@ -127,39 +124,15 @@ describe("CategoryPage", () => {
     expect(markup).toContain("Feed posts: 1");
   });
 
-  it("falls back to the slug for the title when the category is not in the database", async () => {
-    vi.mocked(getCategoryNameBySlug).mockResolvedValue(null);
-
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ category: "unknown-slug" }),
-    });
-
-    expect(metadata.title).toBe("unknown-slug");
-  });
-
-  it("404s an unknown category slug instead of rendering an empty feed", async () => {
+  it("notFounds from metadata when the category is not in the database", async () => {
     vi.mocked(getCategoryNameBySlug).mockResolvedValue(null);
 
     await expect(
-      CategoryPage({ params: Promise.resolve({ category: "unknown-slug" }) }),
+      generateMetadata({
+        params: Promise.resolve({ category: "unknown-slug" }),
+      }),
     ).rejects.toThrow(notFoundError);
-
     expect(notFound).toHaveBeenCalled();
-    expect(listPublishedPostsByCategory).not.toHaveBeenCalled();
-    expect(countPublishedPostsByCategory).not.toHaveBeenCalled();
-  });
-
-  it("redirects name and case variants to the canonical slug", async () => {
-    vi.mocked(getCategoryNameBySlug).mockImplementation(async (slug) =>
-      slug === "van-life" ? "Van Life" : null,
-    );
-
-    await expect(
-      CategoryPage({ params: Promise.resolve({ category: "Van%20Life" }) }),
-    ).rejects.toThrow(redirectError);
-
-    expect(permanentRedirect).toHaveBeenCalledWith("/category/van-life");
-    expect(listPublishedPostsByCategory).not.toHaveBeenCalled();
   });
 
   it("fails closed on malformed category params before querying posts", async () => {

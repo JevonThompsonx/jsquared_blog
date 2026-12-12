@@ -1,5 +1,7 @@
 "use client";
 
+import "./admin-dashboard.css";
+
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -437,7 +439,7 @@ export function AdminDashboard({
           <div className="min-w-0 flex-1">
             <h2 className="text-2xl font-semibold text-[var(--foreground)] sm:text-3xl">
               Welcome back,{" "}
-              {session.user?.githubLogin ?? session.user?.email ?? "admin"}.
+              {session.user?.name ?? session.user?.email ?? "admin"}.
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-7 text-[var(--muted)]">
               Start a new story, tighten a draft, or review the publishing
@@ -585,7 +587,7 @@ export function AdminDashboard({
                     type="button"
                     onClick={promptDeleteBulk}
                     disabled={isPending}
-                    className="rounded-full bg-[var(--color-error)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-[background-color,border-color] duration-150 ease-in-out hover:brightness-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-50"
+                    className="rounded-full bg-[var(--color-error)] px-4 py-2 text-sm font-semibold text-white transition-[background-color,border-color] duration-150 ease-in-out hover:brightness-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-50"
                   >
                     Delete
                   </button>

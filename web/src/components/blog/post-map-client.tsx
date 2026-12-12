@@ -1,31 +1,64 @@
 "use client";
 
 import nextDynamic from "next/dynamic";
-import type { ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { PostMap as PostMapType } from "@/components/blog/post-map";
+import type { PostMapProps } from "@/components/blog/post-map";
 
-type PostMapProps = ComponentProps<typeof PostMapType>;
-
-// MapLibre is heavy, so it is code-split off the post page's initial JS. This
-// wrapper is a Client Component because `ssr: false` is illegal in a Server
-// Component. The skeleton keeps the page height stable while the chunk loads.
+// MapLibre (~700KB) plus its CSS is code-split off the post page's initial JS.
+// This wrapper lives in a Client Component because `next/dynamic` with
+// `ssr: false` is illegal in a Server Component (Turbopack error), mirroring
+// world-map-client.tsx on the /map route.
 const PostMap = nextDynamic(
   () => import("@/components/blog/post-map").then((mod) => mod.PostMap),
   {
     ssr: false,
-    loading: () => (
-      <div
-        className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-bg)] text-sm text-[var(--text-secondary)]"
-        data-testid="post-map-skeleton"
-        style={{ height: 364 }}
-      >
-        Loading map…
-      </div>
-    ),
+    loading: () => <PostMapPlaceholder />,
   },
 );
 
+// Matches the mounted map's footprint (header bar + 320px canvas) so deferring
+// the chunk does not shift the article below it.
+function PostMapPlaceholder() {
+  return (
+    <div className="world-map-container overflow-hidden rounded-xl border border-[var(--border)] shadow-md">
+      <div className="flex h-[361px] items-center justify-center bg-[var(--background)]">
+        <p className="text-sm text-[var(--text-secondary)]">Loading map…</p>
+      </div>
+    </div>
+  );
+}
+
 export function PostMapClient(props: PostMapProps) {
-  return <PostMap {...props} />;
+  const [shouldRender, setShouldRender] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Defer the dynamic chunk until the map is within 400px of the viewport.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldRender(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  if (shouldRender) {
+    return <PostMap {...props} />;
+  }
+
+  return (
+    <div ref={containerRef}>
+      <PostMapPlaceholder />
+    </div>
+  );
 }

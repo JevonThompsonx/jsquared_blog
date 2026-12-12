@@ -10,7 +10,9 @@ export type GeoResult = {
   zoom: number;
 };
 
-export async function geocodeLocation(locationName: string): Promise<GeoResult | null> {
+export async function geocodeLocation(
+  locationName: string,
+): Promise<GeoResult | null> {
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), GEOCODE_TIMEOUT_MS);
 

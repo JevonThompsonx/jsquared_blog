@@ -29,11 +29,14 @@ const legalLinks: FooterLink[] = [
   { href: "/cookies", label: "Cookies" },
 ];
 
+const footerLinkClass =
+  "text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)] focus:outline-none focus-visible:underline focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]";
+
 function FooterLinkItem({ link }: { link: FooterLink }) {
   if (link.external) {
     return (
       <a
-        className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)] focus:outline-none focus-visible:underline"
+        className={footerLinkClass}
         href={link.href}
         rel="noopener noreferrer"
         target="_blank"
@@ -44,10 +47,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   }
 
   return (
-    <Link
-      className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)] focus:outline-none focus-visible:underline"
-      href={link.href}
-    >
+    <Link className={footerLinkClass} href={link.href}>
       {link.label}
     </Link>
   );
@@ -81,7 +81,7 @@ export function SiteFooter() {
             </p>
             <a
               aria-label="Back to top"
-              className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--primary)] transition-colors hover:text-[var(--accent-strong)] focus:outline-none focus-visible:underline"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] transition-colors hover:text-[var(--accent-strong)] focus:outline-none focus-visible:underline focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
               href="#main-content"
             >
               <svg

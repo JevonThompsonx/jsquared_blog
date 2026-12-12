@@ -36,7 +36,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const rl = await checkRateLimit(`admin-song-preview:${session.user.id}:${getClientIp(request)}`, RATE_LIMIT, RATE_WINDOW_MS);
+  const rl = await checkRateLimit(
+    `admin-song-preview:${session.user.id}:${getClientIp(request)}`,
+    RATE_LIMIT,
+    RATE_WINDOW_MS,
+  );
   if (!rl.allowed) {
     return tooManyRequests(rl);
   }
@@ -46,7 +50,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid song preview request" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid song preview request" },
+      { status: 400 },
+    );
   }
 
   const parsed = songPreviewSchema.safeParse(body);
@@ -59,9 +66,16 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const { url } = parsed.data;
 
-  const preview = getSongPreviewMetadata({ songUrl: url, songTitle: "", songArtist: "" });
+  const preview = getSongPreviewMetadata({
+    songUrl: url,
+    songTitle: "",
+    songArtist: "",
+  });
   if (!preview) {
-    return NextResponse.json({ error: "Invalid song preview request" }, { status: 422 });
+    return NextResponse.json(
+      { error: "Invalid song preview request" },
+      { status: 422 },
+    );
   }
 
   if (!preview.spotify) {
@@ -81,10 +95,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
 
     if (!response.ok) {
-      return NextResponse.json({ error: "Song preview unavailable" }, { status: 503 });
+      return NextResponse.json(
+        { error: "Song preview unavailable" },
+        { status: 503 },
+      );
     }
 
-    const payload = await response.json() as {
+    const payload = (await response.json()) as {
       title?: unknown;
       thumbnail_url?: unknown;
       html?: unknown;
@@ -93,12 +110,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({
       song: {
         ...preview,
-        title: typeof payload.title === "string" && payload.title.trim() ? payload.title.trim() : preview.title,
+        title:
+          typeof payload.title === "string" && payload.title.trim()
+            ? payload.title.trim()
+            : preview.title,
       },
       artworkUrl: isSafeSpotifyArtworkUrl(payload.thumbnail_url),
       source: "spotify-oembed",
     });
   } catch {
-    return NextResponse.json({ error: "Song preview unavailable" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Song preview unavailable" },
+      { status: 503 },
+    );
   }
 }

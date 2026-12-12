@@ -117,9 +117,6 @@ describe("WishlistDetailPage", () => {
     expect(metadata.description).toBe(
       "Ride above the valley for a full alpine view.",
     );
-    expect(metadata.alternates?.canonical).toBe(
-      "https://jsquaredadventures.com/wishlist/banff-gondola",
-    );
   });
 
   it("notFounds when the destination slug is not public", async () => {

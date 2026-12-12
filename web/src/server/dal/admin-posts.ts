@@ -102,7 +102,6 @@ export type AdminCategoryRecord = {
   id: string;
   name: string;
   slug: string;
-  updatedAt?: Date | null;
 };
 
 export type AdminPostCounts = {
@@ -373,12 +372,7 @@ export async function getAdminEditablePostById(
 export async function listAdminCategories(): Promise<AdminCategoryRecord[]> {
   const db = getDb();
   return db
-    .select({
-      id: categories.id,
-      name: categories.name,
-      slug: categories.slug,
-      updatedAt: categories.updatedAt,
-    })
+    .select({ id: categories.id, name: categories.name, slug: categories.slug })
     .from(categories)
     .orderBy(categories.name);
 }

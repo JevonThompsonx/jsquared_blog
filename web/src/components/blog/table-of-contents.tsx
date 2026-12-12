@@ -5,6 +5,11 @@ import { useEffect, useState } from "react";
 import type { TocHeading } from "@/lib/content";
 import { rafThrottle } from "@/lib/raf-throttle";
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function TableOfContents({ headings }: { headings: TocHeading[] }) {
   const [activeId, setActiveId] = useState<string | null>(
     headings[0]?.id ?? null,
@@ -76,10 +81,13 @@ export function TableOfContents({ headings }: { headings: TocHeading[] }) {
                   href={`#${h.id}`}
                   onClick={(e) => {
                     e.preventDefault();
+                    const behavior: ScrollBehavior = prefersReducedMotion()
+                      ? "auto"
+                      : "smooth";
                     document
                       .getElementById(h.id)
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    setTimeout(() => setActiveId(h.id), 50);
+                      ?.scrollIntoView({ behavior, block: "start" });
+                    setActiveId(h.id);
                   }}
                 >
                   <span

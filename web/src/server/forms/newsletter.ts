@@ -13,4 +13,6 @@ export const subscribeToNewsletterSchema = z.object({
   source: z.string().trim().min(1).max(100).optional(),
 });
 
-export type SubscribeToNewsletterValues = z.infer<typeof subscribeToNewsletterSchema>;
+export type SubscribeToNewsletterValues = z.infer<
+  typeof subscribeToNewsletterSchema
+>;

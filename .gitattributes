@@ -1,0 +1,4 @@
+# Normalize line endings in the working tree and in the repository.
+# Existing files keep their current endings until renormalized
+# (`git add --renormalize .`), but new edits are stored as LF.
+* text=auto eol=lf

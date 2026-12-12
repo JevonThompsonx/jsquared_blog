@@ -15,6 +15,7 @@ Improve runtime performance and error observability. All changes are independent
 ## Checklist
 
 ### 7.1 Cache public post queries
+
 - [ ] Edit `web/src/server/queries/posts.ts`
 - [ ] Wrap `listPublishedPosts()` with `unstable_cache()` (Next.js built-in)
 - [ ] Set TTL: 30-60 seconds
@@ -23,6 +24,7 @@ Improve runtime performance and error observability. All changes are independent
 - [ ] Test: verify cached responses, verify invalidation works
 
 **Files:**
+
 - `web/src/server/queries/posts.ts`
 - `web/src/app/admin/actions.ts` (add revalidation calls)
 
@@ -31,6 +33,7 @@ Improve runtime performance and error observability. All changes are independent
 ---
 
 ### 7.2 Wishlist images: `next/image`
+
 - [ ] Edit `web/src/app/(blog)/wishlist/page.tsx`
 - [ ] Find line 200 with `<img>` tag (has eslint-disable comment)
 - [ ] Replace with `<Image>` from `next/image`
@@ -39,20 +42,24 @@ Improve runtime performance and error observability. All changes are independent
 - [ ] Test: verify images load, verify lazy loading, verify responsive sizing
 
 **Files:**
+
 - `web/src/app/(blog)/wishlist/page.tsx`
 
 ---
 
 ### 7.3 Add `captureException` to 500 catch blocks
+
 - [ ] Grep API routes for `console.error` in catch blocks returning 500
 - [ ] For each match, add `captureException(error, { route, ...context })` from `@/lib/sentry`
 - [ ] Focus on public-facing routes first (posts, comments, bookmarks)
 - [ ] Test: trigger an error, verify it shows up in Sentry
 
 **Files:**
+
 - Multiple API route files (grep `console.error` to find them)
 
 **Pattern:**
+
 ```typescript
 } catch (error) {
   console.error("[route-name] Error:", error);
@@ -64,6 +71,7 @@ Improve runtime performance and error observability. All changes are independent
 ---
 
 ### 7.4 Related posts show date + reading time
+
 - [ ] Find related post card component (likely in `web/src/components/blog/`)
 - [ ] Add `PostDate` component (import from `@/components/blog/post-date`)
 - [ ] Add reading time display
@@ -71,17 +79,20 @@ Improve runtime performance and error observability. All changes are independent
 - [ ] Test: view post page, scroll to related posts, verify date and reading time visible
 
 **Files:**
+
 - `web/src/components/blog/` (related post card component)
 
 ---
 
 ### 7.5 Rate limit fallback throws in production
+
 - [ ] Edit `web/src/lib/rate-limit.ts:173-178`
 - [ ] Change `console.warn` to `throw new Error(...)` when `isDeployedEnvironment` and no Upstash
 - [ ] Test locally: unset Upstash env vars, verify it throws
 - [ ] Test with Upstash: verify it works normally
 
 **Files:**
+
 - `web/src/lib/rate-limit.ts`
 
 ---

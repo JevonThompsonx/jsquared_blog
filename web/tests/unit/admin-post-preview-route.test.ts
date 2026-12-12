@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -60,7 +62,10 @@ describe("POST /api/admin/posts/preview", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
     const response = await POST(
@@ -83,7 +88,9 @@ describe("POST /api/admin/posts/preview", () => {
       remaining: 29,
       resetAt: Date.now() + 60_000,
     });
-    vi.mocked(createPostPreviewAccess).mockRejectedValue(new Error("post not found in drafts"));
+    vi.mocked(createPostPreviewAccess).mockRejectedValue(
+      new Error("post not found in drafts"),
+    );
 
     const response = await POST(
       new Request("http://localhost/api/admin/posts/preview", {
@@ -143,7 +150,10 @@ describe("POST /api/admin/posts/preview", () => {
     );
 
     expect(response.status).toBe(201);
-    expect(vi.mocked(createPostPreviewAccess)).toHaveBeenCalledWith("post-1", "admin-1");
+    expect(vi.mocked(createPostPreviewAccess)).toHaveBeenCalledWith(
+      "post-1",
+      "admin-1",
+    );
     expect(await response.json()).toEqual({
       postId: "post-1",
       token: "token-1",
@@ -176,7 +186,10 @@ describe("POST /api/admin/posts/preview", () => {
     );
 
     expect(response.status).toBe(201);
-    expect(vi.mocked(createPostPreviewAccess)).toHaveBeenCalledWith("post-1", "admin-1");
+    expect(vi.mocked(createPostPreviewAccess)).toHaveBeenCalledWith(
+      "post-1",
+      "admin-1",
+    );
   });
 
   it("returns a safe 500 when preview creation fails unexpectedly", async () => {
@@ -187,7 +200,9 @@ describe("POST /api/admin/posts/preview", () => {
       remaining: 29,
       resetAt: Date.now() + 60_000,
     });
-    vi.mocked(createPostPreviewAccess).mockRejectedValue(new Error("token service offline"));
+    vi.mocked(createPostPreviewAccess).mockRejectedValue(
+      new Error("token service offline"),
+    );
 
     const response = await POST(
       new Request("http://localhost/api/admin/posts/preview", {
@@ -198,6 +213,8 @@ describe("POST /api/admin/posts/preview", () => {
     );
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to create preview" });
+    expect(await response.json()).toEqual({
+      error: "Failed to create preview",
+    });
   });
 });

@@ -94,9 +94,6 @@ describe("TagPage", () => {
 
     expect(dynamic).toBe("force-dynamic");
     expect(metadata.title).toBe("Waterfalls");
-    expect(metadata.alternates?.canonical).toBe(
-      "https://jsquaredadventures.com/tag/waterfalls",
-    );
     expect(metadata.alternates?.types?.["application/rss+xml"]).toBe(
       "https://jsquaredadventures.com/tag/waterfalls/feed.xml",
     );

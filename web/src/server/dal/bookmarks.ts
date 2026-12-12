@@ -25,29 +25,32 @@ export async function togglePostBookmark(
   userId: string,
 ): Promise<{ bookmarked: boolean }> {
   const db = getDb();
+  const existing = await db
+    .select({ postId: postBookmarks.postId })
+    .from(postBookmarks)
+    .where(
+      and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)),
+    )
+    .limit(1);
 
-  // One atomic insert-if-absent instead of select-then-write: concurrent
-  // toggles can no longer both pass the existence check and double-insert.
-  const inserted = await db
+  if (existing[0]) {
+    await db
+      .delete(postBookmarks)
+      .where(
+        and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)),
+      );
+    return { bookmarked: false };
+  }
+
+  await db
     .insert(postBookmarks)
     .values({
       postId,
       userId,
       createdAt: new Date(),
     })
-    .onConflictDoNothing()
-    .returning({ postId: postBookmarks.postId });
-
-  if (inserted.length > 0) {
-    return { bookmarked: true };
-  }
-
-  await db
-    .delete(postBookmarks)
-    .where(
-      and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)),
-    );
-  return { bookmarked: false };
+    .onConflictDoNothing();
+  return { bookmarked: true };
 }
 
 export type BookmarkedPost = {

@@ -5,7 +5,10 @@ import { config as loadDotenv } from "dotenv";
 
 let environmentLoaded = false;
 
-export function getEnvironmentFilePaths(options?: { cwd?: string; includeDevVars?: boolean }): string[] {
+export function getEnvironmentFilePaths(options?: {
+  cwd?: string;
+  includeDevVars?: boolean;
+}): string[] {
   const currentDirectory = options?.cwd ?? process.cwd();
   const workspaceRoot = path.resolve(currentDirectory, "..");
   const includeDevVars = options?.includeDevVars ?? true;

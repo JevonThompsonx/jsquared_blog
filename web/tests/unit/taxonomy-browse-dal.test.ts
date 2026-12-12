@@ -55,14 +55,20 @@ vi.mock("drizzle-orm", () => ({
   ),
 }));
 
-import { listAllCategoriesForBrowse, listAllTagsForBrowse } from "@/server/dal/taxonomy-browse";
+import {
+  listAllCategoriesForBrowse,
+  listAllTagsForBrowse,
+} from "@/server/dal/taxonomy-browse";
 
 function buildSelectChain(terminal: unknown) {
   mockOrderBy.mockReturnValue(terminal);
   mockGroupBy.mockReturnValue({ orderBy: mockOrderBy });
   // Each leftJoin returns a chainable that supports another leftJoin followed by
   // groupBy — keeps the helper valid for queries with one or two leftJoins.
-  mockLeftJoin.mockReturnValue({ leftJoin: mockLeftJoin, groupBy: mockGroupBy });
+  mockLeftJoin.mockReturnValue({
+    leftJoin: mockLeftJoin,
+    groupBy: mockGroupBy,
+  });
   mockFrom.mockReturnValue({ leftJoin: mockLeftJoin });
   mockSelect.mockReturnValue({ from: mockFrom });
 }
@@ -178,8 +184,10 @@ describe("listAllTagsForBrowse", () => {
     expect(result[1]!.postCount).toBe(0);
 
     expect(mockLeftJoin).toHaveBeenCalledTimes(2);
-    const firstJoinTable = mockLeftJoin.mock.calls[0]?.[0] as { postId: string } | undefined;
-    const secondJoinTable = mockLeftJoin.mock.calls[1]?.[0] as { id: string } | undefined;
+    const firstJoinTable = mockLeftJoin.mock.calls[0]?.[0] as
+      { postId: string } | undefined;
+    const secondJoinTable = mockLeftJoin.mock.calls[1]?.[0] as
+      { id: string } | undefined;
     expect(firstJoinTable?.postId).toBe("post_id");
     expect(secondJoinTable?.id).toBe("id");
   });

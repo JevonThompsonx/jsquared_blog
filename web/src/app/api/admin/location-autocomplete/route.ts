@@ -27,7 +27,11 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   const ip = getClientIp(request);
-  const rateLimitResult = await checkRateLimit(`location-autocomplete:${session.user.id}:${ip}`, RATE_LIMIT, RATE_WINDOW_MS);
+  const rateLimitResult = await checkRateLimit(
+    `location-autocomplete:${session.user.id}:${ip}`,
+    RATE_LIMIT,
+    RATE_WINDOW_MS,
+  );
   if (!rateLimitResult.allowed) {
     return tooManyRequests(rateLimitResult);
   }
@@ -35,7 +39,10 @@ export async function GET(request: Request): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q") ?? "";
   if (!q.trim()) {
-    return NextResponse.json({ error: "Invalid autocomplete request" }, { status: 422 });
+    return NextResponse.json(
+      { error: "Invalid autocomplete request" },
+      { status: 422 },
+    );
   }
 
   try {
@@ -61,6 +68,9 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     return NextResponse.json({ suggestions });
   } catch {
-    return NextResponse.json({ error: "Location suggestions unavailable" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Location suggestions unavailable" },
+      { status: 503 },
+    );
   }
 }

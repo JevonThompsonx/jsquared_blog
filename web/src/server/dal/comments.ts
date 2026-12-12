@@ -249,8 +249,26 @@ export async function listCommentsForPost(
   currentUserId: string | null,
   sortBy: CommentSortOption,
 ): Promise<CommentRecord[]> {
-  const rows = await listCommentRowsForPost(postId);
-  return buildCommentRecords(rows, currentUserId, sortBy, false);
+  const allRows = await listCommentRowsForPost(postId);
+  const visibleRows = allRows.filter(
+    (row) => row.visibility === COMMENT_VISIBILITY_VISIBLE,
+  );
+  const visibleIds = new Set(visibleRows.map((row) => row.id));
+
+  // SEC-10: hidden/deleted rows (and replies whose parent is no longer visible)
+  // never reach the public payload, and moderation metadata is stripped.
+  const rows = visibleRows.filter(
+    (row) => row.parentId === null || visibleIds.has(row.parentId),
+  );
+
+  const records = await buildCommentRecords(rows, currentUserId, sortBy, false);
+  return records.map((record) => ({
+    ...record,
+    visibility: COMMENT_VISIBILITY_VISIBLE,
+    isFlagged: false,
+    moderatedAt: null,
+    moderatedByUserId: null,
+  }));
 }
 
 export async function listCommentsForAdmin(
@@ -324,6 +342,18 @@ export async function countCommentsByUserId(userId: string): Promise<number> {
         eq(comments.visibility, COMMENT_VISIBILITY_VISIBLE),
       ),
     );
+  return rows[0]?.total ?? 0;
+}
+
+export async function countCommentLikesByUserId(
+  userId: string,
+): Promise<number> {
+  const db = getDb();
+  const rows = await db
+    .select({ total: count() })
+    .from(commentLikes)
+    .innerJoin(comments, eq(commentLikes.commentId, comments.id))
+    .where(eq(comments.authorId, userId));
   return rows[0]?.total ?? 0;
 }
 
@@ -434,8 +464,24 @@ export async function deleteCommentRecord(
   }
 
   await db.transaction(async (tx) => {
+    const [reply] = await tx
+      .select({ id: comments.id })
+      .from(comments)
+      .where(eq(comments.parentId, commentId))
+      .limit(1);
+
     await tx.delete(commentLikes).where(eq(commentLikes.commentId, commentId));
-    await tx.delete(comments).where(eq(comments.id, commentId));
+
+    if (reply) {
+      // Keep the row as a tombstone so surviving replies stay reachable in the
+      // thread; hard-deleting the parent would orphan them invisibly.
+      await tx
+        .update(comments)
+        .set({ content: "[deleted]", isFlagged: false, updatedAt: new Date() })
+        .where(eq(comments.id, commentId));
+    } else {
+      await tx.delete(comments).where(eq(comments.id, commentId));
+    }
   });
 
   return true;
@@ -446,30 +492,38 @@ export async function toggleCommentLikeRecord(
   userId: string,
 ): Promise<{ liked: boolean }> {
   const db = getDb();
-
-  // Conflict-safe insert: a concurrent like cannot raise a duplicate-key error.
-  const inserted = await db
-    .insert(commentLikes)
-    .values({
-      commentId,
-      userId,
-    })
-    .onConflictDoNothing()
-    .returning({ commentId: commentLikes.commentId });
-
-  if (inserted.length > 0) {
-    return { liked: true };
-  }
-
-  await db
-    .delete(commentLikes)
+  const existing = await db
+    .select({ commentId: commentLikes.commentId })
+    .from(commentLikes)
     .where(
       and(
         eq(commentLikes.commentId, commentId),
         eq(commentLikes.userId, userId),
       ),
-    );
-  return { liked: false };
+    )
+    .limit(1);
+
+  if (existing[0]) {
+    await db
+      .delete(commentLikes)
+      .where(
+        and(
+          eq(commentLikes.commentId, commentId),
+          eq(commentLikes.userId, userId),
+        ),
+      );
+    return { liked: false };
+  }
+
+  await db
+    .insert(commentLikes)
+    .values({
+      commentId,
+      userId,
+    })
+    .onConflictDoNothing();
+
+  return { liked: true };
 }
 
 export async function commentExists(commentId: string): Promise<boolean> {

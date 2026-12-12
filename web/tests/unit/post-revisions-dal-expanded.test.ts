@@ -101,7 +101,10 @@ function setupMocks({
   txCalls = [];
   mockExecute = vi.fn();
 
-  const rows: Array<{ name: string }> = [{ name: "ioverlander_url" }, { name: "view_count" }];
+  const rows: Array<{ name: string }> = [
+    { name: "ioverlander_url" },
+    { name: "view_count" },
+  ];
   if (withExpandedColumns) {
     rows.unshift(
       { name: "layout_type" },
@@ -114,17 +117,26 @@ function setupMocks({
     );
   }
   if (withSongCapabilities) {
-    rows.unshift({ name: "song_title" }, { name: "song_artist" }, { name: "song_url" });
+    rows.unshift(
+      { name: "song_title" },
+      { name: "song_artist" },
+      { name: "song_url" },
+    );
   }
   mockExecute.mockResolvedValue({ rows });
 
   const txMock = makeTxMock();
   mockDb = {
-    transaction: vi.fn(async (fn: (tx: ReturnType<typeof makeTxMock>) => Promise<unknown>) => fn(txMock)),
+    transaction: vi.fn(
+      async (fn: (tx: ReturnType<typeof makeTxMock>) => Promise<unknown>) =>
+        fn(txMock),
+    ),
   };
 }
 
-async function loadModule<T = unknown>(path: string = "@/server/dal/post-revisions"): Promise<T> {
+async function loadModule<T = unknown>(
+  path: string = "@/server/dal/post-revisions",
+): Promise<T> {
   vi.resetModules();
   return import(path) as Promise<T>;
 }
@@ -143,7 +155,8 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
   });
 
   it("snapshots every expanded post metadata field into the pre-restore revision", async () => {
-    const { restorePostRevisionAtomically } = await loadModule<RevisionsModule>();
+    const { restorePostRevisionAtomically } =
+      await loadModule<RevisionsModule>();
 
     await restorePostRevisionAtomically({
       postId: "post-1",
@@ -176,11 +189,14 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
       songArtist: SNAPSHOT_ROW.songArtist,
       songUrl: SNAPSHOT_ROW.songUrl,
     });
-    expect(String(preRestoreValues?.label)).toMatch(/^Before restore to revision /);
+    expect(String(preRestoreValues?.label)).toMatch(
+      /^Before restore to revision /,
+    );
   });
 
   it("writes the historical revision's layout, category, featured image, and location back onto the post", async () => {
-    const { restorePostRevisionAtomically } = await loadModule<RevisionsModule>();
+    const { restorePostRevisionAtomically } =
+      await loadModule<RevisionsModule>();
 
     await restorePostRevisionAtomically({
       postId: "post-1",
@@ -210,7 +226,8 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
   });
 
   it("includes the new fields in the snapshot select so the pre-restore revision captures them", async () => {
-    const { restorePostRevisionAtomically } = await loadModule<RevisionsModule>();
+    const { restorePostRevisionAtomically } =
+      await loadModule<RevisionsModule>();
 
     await restorePostRevisionAtomically({
       postId: "post-1",
@@ -224,7 +241,9 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
       savedByUserId: "admin-1",
     });
 
-    const snapshotSelect = txCalls.find((c) => c.kind === "select" && c.fields && "title" in c.fields);
+    const snapshotSelect = txCalls.find(
+      (c) => c.kind === "select" && c.fields && "title" in c.fields,
+    );
     expect(snapshotSelect).toBeDefined();
     expect(snapshotSelect?.fields).toHaveProperty("layoutType");
     expect(snapshotSelect?.fields).toHaveProperty("categoryId");
@@ -238,7 +257,8 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
   it("omits new post fields from the snapshot select and update set when capabilities are missing", async () => {
     setupMocks({ withSongCapabilities: false, withExpandedColumns: false });
 
-    const { restorePostRevisionAtomically } = await loadModule<RevisionsModule>();
+    const { restorePostRevisionAtomically } =
+      await loadModule<RevisionsModule>();
 
     await restorePostRevisionAtomically({
       postId: "post-1",
@@ -252,7 +272,9 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
       savedByUserId: "admin-1",
     });
 
-    const snapshotSelect = txCalls.find((c) => c.kind === "select" && c.fields && "title" in c.fields);
+    const snapshotSelect = txCalls.find(
+      (c) => c.kind === "select" && c.fields && "title" in c.fields,
+    );
     expect(snapshotSelect).toBeDefined();
     expect(snapshotSelect?.fields).toHaveProperty("layoutType");
     expect(snapshotSelect?.fields).toHaveProperty("categoryId");
@@ -269,7 +291,8 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
   });
 
   it("returns null when the post does not exist", async () => {
-    const { restorePostRevisionAtomically } = await loadModule<RevisionsModule>();
+    const { restorePostRevisionAtomically } =
+      await loadModule<RevisionsModule>();
 
     const txMock = {
       insert: vi.fn(() => ({ values: vi.fn().mockResolvedValue(undefined) })),
@@ -283,7 +306,9 @@ describe("restorePostRevisionAtomically (expanded Branch 6 fields)", () => {
       })),
     };
     mockDb = {
-      transaction: vi.fn(async (fn: (tx: typeof txMock) => Promise<unknown>) => fn(txMock)),
+      transaction: vi.fn(async (fn: (tx: typeof txMock) => Promise<unknown>) =>
+        fn(txMock),
+      ),
     };
 
     const result = await restorePostRevisionAtomically({
@@ -312,9 +337,9 @@ describe("getPostColumnCapabilities advertises new Branch 6 fields", () => {
   });
 
   it("exposes categoryId and featuredImageId flags in addition to the existing capabilities", async () => {
-    const { getPostColumnCapabilities } = await loadModule<typeof import("@/server/dal/post-column-capabilities")>(
-      "@/server/dal/post-column-capabilities",
-    );
+    const { getPostColumnCapabilities } = await loadModule<
+      typeof import("@/server/dal/post-column-capabilities")
+    >("@/server/dal/post-column-capabilities");
     const caps = await getPostColumnCapabilities();
     expect(caps).toHaveProperty("categoryId");
     expect(caps).toHaveProperty("featuredImageId");
@@ -324,9 +349,9 @@ describe("getPostColumnCapabilities advertises new Branch 6 fields", () => {
 
   it("treats categoryId and featuredImageId as unavailable when the schema inspect call fails", async () => {
     mockExecute.mockRejectedValue(new Error("table info unavailable"));
-    const { getPostColumnCapabilities } = await loadModule<typeof import("@/server/dal/post-column-capabilities")>(
-      "@/server/dal/post-column-capabilities",
-    );
+    const { getPostColumnCapabilities } = await loadModule<
+      typeof import("@/server/dal/post-column-capabilities")
+    >("@/server/dal/post-column-capabilities");
     const caps = await getPostColumnCapabilities();
     expect(caps.categoryId).toBe(false);
     expect(caps.featuredImageId).toBe(false);

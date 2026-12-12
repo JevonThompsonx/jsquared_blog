@@ -2,18 +2,18 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
+import { CdnImage } from "@/components/blog/cdn-image";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { SiteHeader } from "@/components/layout/site-header";
 import { PostDate } from "@/components/blog/post-date";
+import { buildAlternates } from "@/lib/seo";
 import {
   getSeriesBySlug,
   listPublishedPostsInSeries,
 } from "@/server/dal/series";
-import { canonicalUrl } from "@/lib/seo";
-import { getPostHref } from "@/lib/utils";
+import { getPostHref, getSeriesHref } from "@/lib/utils";
 
 type SeriesPageProps = { params: Promise<{ slug: string }> };
 
@@ -28,7 +28,7 @@ function normalizeSeriesSlug(rawParams: { slug: string }): string | null {
     return null;
   }
 
-  return parsed.data.slug;
+  return parsed.data.slug.toLowerCase();
 }
 
 export async function generateMetadata({
@@ -37,12 +37,15 @@ export async function generateMetadata({
   const slug = normalizeSeriesSlug(await params);
   if (!slug) return {};
 
+  // Resolve existence before the shell renders so missing series return 404.
   const s = await getSeriesBySlug(slug);
-  if (!s) return {};
+
+  if (!s) notFound();
+
   return {
     title: s.title,
     description: s.description ?? `All posts in the ${s.title} series.`,
-    alternates: { canonical: canonicalUrl(`/series/${s.slug}`) },
+    alternates: buildAlternates(getSeriesHref(s.slug)),
   };
 }
 
@@ -135,12 +138,13 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                       <PostDate
                         className="mt-1 text-xs text-[var(--text-secondary)]"
                         dateString={dateStr}
+                        interactive={false}
                       />
                     </div>
 
                     {/* Thumbnail */}
                     {post.imageUrl ? (
-                      <Image
+                      <CdnImage
                         alt={post.title}
                         className="hidden h-full w-32 shrink-0 object-cover sm:block"
                         height={96}

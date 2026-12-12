@@ -13,8 +13,8 @@ import {
   parsePageParam,
   POSTS_PER_PAGE,
 } from "@/lib/pagination";
-import { canonicalUrl } from "@/lib/seo";
-import { getTagFeedHref, SITE_URL } from "@/lib/utils";
+import { buildAlternates } from "@/lib/seo";
+import { getTagFeedHref, getTagHref } from "@/lib/utils";
 import { countPublishedPostsByTagSlug, getTagBySlug } from "@/server/dal/posts";
 import { listPublishedPostsByTagSlug } from "@/server/queries/posts";
 
@@ -34,7 +34,7 @@ function normalizeTagSlug(rawParams: { slug: string }): string | null {
     return null;
   }
 
-  return parsed.data.slug;
+  return parsed.data.slug.toLowerCase();
 }
 
 export async function generateMetadata({
@@ -45,22 +45,22 @@ export async function generateMetadata({
     return {};
   }
 
+  // A missing tag must 404 during metadata resolution, before the page shell
+  // streams, or the response is a soft 404.
   const tag = await getTagBySlug(slug);
+
   if (!tag) {
-    return {};
+    notFound();
   }
+
   const description =
     tag.description ??
     `Explore all adventures tagged "${tag.name}" on J²Adventures.`;
+
   return {
     title: tag.name,
     description,
-    alternates: {
-      canonical: canonicalUrl(`/tag/${tag.slug}`),
-      types: {
-        "application/rss+xml": `${SITE_URL}${getTagFeedHref(tag.slug)}`,
-      },
-    },
+    alternates: buildAlternates(getTagHref(tag.slug), getTagFeedHref(tag.slug)),
   };
 }
 

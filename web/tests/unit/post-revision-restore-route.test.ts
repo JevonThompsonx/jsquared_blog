@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/rate-limit", () => ({
-  checkRateLimit: vi.fn(() => Promise.resolve({ allowed: true, limit: 10, remaining: 9, resetAt: Date.now() + 60_000 })),
+  checkRateLimit: vi.fn(() =>
+    Promise.resolve({
+      allowed: true,
+      limit: 10,
+      remaining: 9,
+      resetAt: Date.now() + 60_000,
+    }),
+  ),
   getClientIp: vi.fn(() => "127.0.0.1"),
   tooManyRequests: vi.fn(),
 }));
@@ -43,7 +50,8 @@ const MOCK_REVISION = {
   postId: "post-1",
   revisionNum: 3,
   title: "Historical Title",
-  contentJson: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"old content"}]}]}',
+  contentJson:
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"old content"}]}]}',
   excerpt: "old excerpt",
   songTitle: "Old Song",
   songArtist: "Old Artist",
@@ -56,7 +64,8 @@ const MOCK_REVISION = {
 const MOCK_CURRENT_SNAPSHOT = {
   title: "Current Title",
   slug: "current-title",
-  contentJson: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"current content"}]}]}',
+  contentJson:
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"current content"}]}]}',
   excerpt: "current excerpt",
   songTitle: "Current Song",
   songArtist: "Current Artist",
@@ -72,11 +81,17 @@ const MOCK_DERIVED = {
   imageAltWarnings: [],
 };
 
-function makeRequest(postId = "post-1", revisionId = "rev-3"): [Request, { params: Promise<{ postId: string; revisionId: string }> }] {
+function makeRequest(
+  postId = "post-1",
+  revisionId = "rev-3",
+): [Request, { params: Promise<{ postId: string; revisionId: string }> }] {
   return [
-    new Request(`http://localhost/api/admin/posts/${postId}/revisions/${revisionId}/restore`, {
-      method: "POST",
-    }),
+    new Request(
+      `http://localhost/api/admin/posts/${postId}/revisions/${revisionId}/restore`,
+      {
+        method: "POST",
+      },
+    ),
     { params: Promise.resolve({ postId, revisionId }) },
   ];
 }
@@ -214,13 +229,17 @@ describe("POST /api/admin/posts/[postId]/revisions/[revisionId]/restore", () => 
     vi.mocked(requireAdminSession).mockResolvedValue(MOCK_ADMIN_SESSION);
     vi.mocked(getPostRevisionById).mockResolvedValue(MOCK_REVISION);
     vi.mocked(derivePostContent).mockReturnValue(MOCK_DERIVED);
-    vi.mocked(restorePostRevisionAtomically).mockRejectedValue(new Error("transaction failed"));
+    vi.mocked(restorePostRevisionAtomically).mockRejectedValue(
+      new Error("transaction failed"),
+    );
 
     const [req, ctx] = makeRequest();
     const response = await POST(req, ctx);
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to restore revision" });
+    expect(await response.json()).toEqual({
+      error: "Failed to restore revision",
+    });
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
   });
 

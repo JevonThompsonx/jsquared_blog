@@ -1,29 +1,22 @@
 export const dynamic = "force-dynamic";
 
-import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { CdnImage } from "@/components/blog/cdn-image";
 import { HomeFeed } from "@/components/blog/home-feed";
-import { FeedPagination } from "@/components/blog/feed-pagination";
-import { SearchInput } from "@/components/blog/search-input";
 import { ScrollToStories } from "@/components/blog/scroll-to-stories";
 import { SiteHeader } from "@/components/layout/site-header";
-import {
-  getPageOffset,
-  parsePageParam,
-  POSTS_PER_PAGE,
-} from "@/lib/pagination";
-import { getSearchResultsAnnouncement } from "@/lib/feed-announcements";
-import { canonicalUrl } from "@/lib/seo";
+import { buildAlternates } from "@/lib/seo";
 import { listPublishedPosts } from "@/server/queries/posts";
 import { listAllSeasons } from "@/server/dal/seasons";
 
 export const metadata: Metadata = {
-  alternates: { canonical: canonicalUrl("/") },
+  title: { absolute: "J²Adventures — travel stories from the road" },
+  description:
+    "Field notes, maps, and photo-led stories from the places we wander.",
+  alternates: buildAlternates("/"),
 };
-
-const SEARCH_SUGGESTIONS = ["Sierra", "Winter", "Oregon", "Road trip"];
 
 type SeasonalHero = {
   backgroundImage: string;
@@ -44,17 +37,30 @@ function getSeasonalHero(): SeasonalHero {
   };
 }
 
+const POSTS_PER_PAGE = 20;
+const MAX_FEED_POSTS = 100;
+
+/** Clamp `?limit=` to whole pages between one page and the feed cap. */
+export function parseFeedLimit(raw: string | undefined): number {
+  const parsed = Number.parseInt(raw ?? "", 10);
+  if (!Number.isFinite(parsed)) {
+    return POSTS_PER_PAGE;
+  }
+
+  const rounded = Math.ceil(parsed / POSTS_PER_PAGE) * POSTS_PER_PAGE;
+  return Math.min(Math.max(rounded, POSTS_PER_PAGE), MAX_FEED_POSTS);
+}
+
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams?: Promise<{ search?: string; page?: string }>;
+  searchParams?: Promise<{ limit?: string }>;
 }) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  const search = resolvedSearchParams?.search?.trim() ?? "";
-  const page = parsePageParam(resolvedSearchParams?.page);
-  const offset = getPageOffset(page);
-  const posts = await listPublishedPosts(POSTS_PER_PAGE, offset, search);
-  const hasMorePosts = posts.length >= POSTS_PER_PAGE;
+  const limit = parseFeedLimit(resolvedSearchParams?.limit);
+  const posts = await listPublishedPosts(limit, 0);
+  const hasMore = posts.length >= limit && limit < MAX_FEED_POSTS;
+  const nextLimit = Math.min(limit + POSTS_PER_PAGE, MAX_FEED_POSTS);
 
   // Fetch season overrides (graceful — table may not exist yet)
   let seasonOverrides: Record<string, string> = {};
@@ -65,64 +71,6 @@ export default async function HomePage({
     );
   } catch {
     // Degrade silently; auto-generated season names will be used
-  }
-
-  if (search) {
-    const hasMatches = posts.length > 0;
-
-    return (
-      <main
-        id="main-content"
-        style={{ background: "var(--background)" }}
-        tabIndex={-1}
-      >
-        <SiteHeader />
-        <section className="container mx-auto px-4 pb-2 pt-28 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl rounded-[2rem] border border-[var(--border)] bg-[var(--card-bg)]/80 p-6 shadow-[var(--shadow)] backdrop-blur-sm sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
-              Search results
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
-              {hasMatches
-                ? `Results for “${search}”`
-                : `No results for “${search}”`}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              {hasMatches
-                ? "Refine the phrase below or jump into a nearby trail of stories."
-                : "Try a place name, a season, or a road-trip keyword to widen the trail."}
-            </p>
-            <div className="mt-6">
-              <SearchInput
-                autoFocus
-                initialValue={search}
-                key={`search-input:${search.trim().toLowerCase()}`}
-                placeholder="Search stories, places, seasons, and tags…"
-                showSuggestions={!hasMatches}
-                suggestions={SEARCH_SUGGESTIONS}
-              />
-            </div>
-          </div>
-        </section>
-        <HomeFeed
-          key={`feed:${search.trim().toLowerCase()}`}
-          initialOffset={offset}
-          initialPosts={posts}
-          initialSearch={search}
-          prioritizeFirstPost
-          seasonOverrides={seasonOverrides}
-        />
-        <p aria-live="polite" className="sr-only" role="status">
-          {getSearchResultsAnnouncement(posts.length, search)}
-        </p>
-        <FeedPagination
-          basePath="/"
-          hasMore={hasMorePosts}
-          page={page}
-          params={{ search: search || undefined }}
-        />
-      </main>
-    );
   }
 
   const seasonalHero = getSeasonalHero();
@@ -136,7 +84,7 @@ export default async function HomePage({
       <SiteHeader />
 
       <div className="landing-page relative overflow-hidden">
-        <Image
+        <CdnImage
           alt="Hero background"
           className="object-cover"
           fill
@@ -145,7 +93,7 @@ export default async function HomePage({
           sizes="100vw"
         />
         <div className="hero-shell relative z-10">
-          <div className="welcome-text backdrop-blur-sm">
+          <div className="welcome-text">
             {seasonalHero.kicker && (
               <span className="hero-kicker">{seasonalHero.kicker}</span>
             )}
@@ -207,12 +155,11 @@ export default async function HomePage({
         </div>
         <HomeFeed
           key="feed:home"
-          initialOffset={offset}
-          initialPosts={posts}
-          initialSearch=""
+          hasMore={hasMore}
+          nextLimit={nextLimit}
+          posts={posts}
           seasonOverrides={seasonOverrides}
         />
-        <FeedPagination basePath="/" hasMore={hasMorePosts} page={page} />
 
         <section className="container mx-auto px-4 pt-8 pb-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-4xl rounded-[2rem] border border-[var(--border)] bg-[var(--card-bg)]/80 p-8 shadow-[var(--shadow)] backdrop-blur-sm sm:p-10">

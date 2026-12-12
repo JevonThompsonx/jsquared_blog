@@ -14,8 +14,8 @@ import {
   parsePageParam,
   POSTS_PER_PAGE,
 } from "@/lib/pagination";
-import { canonicalUrl } from "@/lib/seo";
-import { getCategoryFeedHref, SITE_URL, slugify } from "@/lib/utils";
+import { buildAlternates } from "@/lib/seo";
+import { getCategoryFeedHref, getCategoryHref, slugify } from "@/lib/utils";
 import { getCategoryNameBySlug } from "@/server/dal/categories";
 import { countPublishedPostsByCategory } from "@/server/dal/posts";
 import { listPublishedPostsByCategory } from "@/server/queries/posts";
@@ -46,7 +46,7 @@ function normalizeCategoryParam(rawParams: {
     return null;
   }
 
-  return parsed.data.category;
+  return slugify(parsed.data.category);
 }
 
 export async function generateMetadata({
@@ -58,17 +58,21 @@ export async function generateMetadata({
     return {};
   }
 
-  const displayName = (await getCategoryNameBySlug(label)) ?? label;
+  // Existence check runs before the shell renders so a missing category
+  // returns a 404 status instead of a 200 soft 404.
+  const displayName = await getCategoryNameBySlug(label);
+
+  if (!displayName) {
+    notFound();
+  }
 
   return {
     title: displayName,
     description: `Explore all ${displayName} adventures on J²Adventures.`,
-    alternates: {
-      canonical: canonicalUrl(`/category/${slugify(label)}`),
-      types: {
-        "application/rss+xml": `${SITE_URL}${getCategoryFeedHref(label)}`,
-      },
-    },
+    alternates: buildAlternates(
+      getCategoryHref(label),
+      getCategoryFeedHref(label),
+    ),
   };
 }
 
@@ -164,27 +168,15 @@ export default async function CategoryPage({
     notFound();
   }
 
-  const exactName = await getCategoryNameBySlug(label);
-  const canonicalSlug = getCategorySlug(label);
-  const canonicalName =
-    exactName || canonicalSlug === label
-      ? null
-      : await getCategoryNameBySlug(canonicalSlug);
-
-  if (!exactName && !canonicalName) {
-    notFound();
-  }
-
-  // Name- or case-variant URLs (/category/Travel%20Notes) redirect to the
-  // canonical slug instead of rendering an empty feed.
-  if (!exactName && canonicalName) {
-    permanentRedirect(`/category/${encodeURIComponent(canonicalSlug)}`);
-  }
-
-  const slug = exactName ? label : canonicalSlug;
-  const displayName = exactName ?? canonicalName ?? slug;
+  const slug = label;
   const page = parsePageParam((await searchParams)?.page);
   const offset = getPageOffset(page);
+
+  const displayName = await getCategoryNameBySlug(label);
+
+  if (!displayName) {
+    notFound();
+  }
 
   const [initialPosts, postCount] = await Promise.all([
     listPublishedPostsByCategory(slug, POSTS_PER_PAGE, offset),

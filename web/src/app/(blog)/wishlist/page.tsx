@@ -1,13 +1,13 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
-import Image from "next/image";
+import { CdnImage } from "@/components/blog/cdn-image";
 import Link from "next/link";
 
 import { WorldMap } from "@/components/blog/world-map";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getPublicEnv } from "@/lib/env";
-import { canonicalUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 import { groupWishlistByLocation } from "@/lib/wishlist/grouping";
 import { getAdminServerSession } from "@/lib/auth/session";
 import type { PublicWishlistPlace } from "@/server/queries/wishlist";
@@ -16,7 +16,7 @@ import { listPublicWishlistPlaces } from "@/server/queries/wishlist";
 export const metadata: Metadata = {
   title: "Travel Wishlist",
   description: "Future destinations J squared wants to explore next.",
-  alternates: { canonical: canonicalUrl("/wishlist") },
+  alternates: { canonical: absoluteUrl("/wishlist") },
 };
 
 export default async function WishlistPage({
@@ -104,14 +104,6 @@ export default async function WishlistPage({
           <p className="mt-2 text-base leading-relaxed text-[var(--text-secondary)]">
             {summary}
           </p>
-          {!wishlistLoadFailed ? (
-            <Link
-              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] underline-offset-4 hover:underline"
-              href={includeVisited ? "/wishlist" : "/wishlist?includeVisited=1"}
-            >
-              {includeVisited ? "Hide visited places" : "Show visited places"}
-            </Link>
-          ) : null}
         </div>
 
         {places.length > 0 && NEXT_PUBLIC_STADIA_MAPS_API_KEY ? (
@@ -292,7 +284,7 @@ export default async function WishlistPage({
                               </p>
                             ) : null}
                             {place.imageUrl ? (
-                              <Image
+                              <CdnImage
                                 alt={place.name}
                                 className="mt-3 max-h-48 w-full rounded-lg object-cover"
                                 data-testid="place-image"

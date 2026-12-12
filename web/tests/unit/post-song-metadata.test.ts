@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { getSongMetadata, normalizeSongMetadataFields } from "@/lib/post-song-metadata";
+import {
+  getSongMetadata,
+  normalizeSongMetadataFields,
+} from "@/lib/post-song-metadata";
 
 describe("normalizeSongMetadataFields", () => {
   it("returns null fields when all inputs are blank", () => {
-    expect(normalizeSongMetadataFields({ songTitle: " ", songArtist: "", songUrl: "  " })).toEqual({
+    expect(
+      normalizeSongMetadataFields({
+        songTitle: " ",
+        songArtist: "",
+        songUrl: "  ",
+      }),
+    ).toEqual({
       songTitle: null,
       songArtist: null,
       songUrl: null,

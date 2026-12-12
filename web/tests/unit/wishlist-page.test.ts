@@ -422,40 +422,4 @@ describe("WishlistPage", () => {
 
     expect(markup).not.toContain('href="/wishlist/banff-gondola"');
   });
-
-  it("asks the DAL to hide visited stops by default and offers an opt-in link", async () => {
-    mockedGetPublicEnv.mockReturnValue({
-      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
-    });
-    mockedGetAdminServerSession.mockResolvedValue(null);
-    mockedListPublicWishlistPlaces.mockResolvedValue([]);
-
-    const markup = renderToStaticMarkup(await WishlistPage());
-
-    expect(mockedListPublicWishlistPlaces).toHaveBeenCalledWith({
-      includeVisited: false,
-    });
-    expect(markup).toContain("Show visited places");
-    expect(markup).toContain('href="/wishlist?includeVisited=1"');
-  });
-
-  it("includes visited stops when the visitor opts in", async () => {
-    mockedGetPublicEnv.mockReturnValue({
-      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
-    });
-    mockedGetAdminServerSession.mockResolvedValue(null);
-    mockedListPublicWishlistPlaces.mockResolvedValue([]);
-
-    const markup = renderToStaticMarkup(
-      await WishlistPage({
-        searchParams: Promise.resolve({ includeVisited: "1" }),
-      }),
-    );
-
-    expect(mockedListPublicWishlistPlaces).toHaveBeenCalledWith({
-      includeVisited: true,
-    });
-    expect(markup).toContain("Hide visited places");
-    expect(markup).toContain('href="/wishlist"');
-  });
 });

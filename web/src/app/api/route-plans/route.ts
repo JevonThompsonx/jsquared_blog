@@ -13,7 +13,11 @@ const ROUTE_PLANNER_RETIRED_RESPONSE = {
 } as const;
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const rl = await checkRateLimit(`route-plans:${getClientIp(request)}`, RATE_LIMIT, RATE_WINDOW_MS);
+  const rl = await checkRateLimit(
+    `route-plans:${getClientIp(request)}`,
+    RATE_LIMIT,
+    RATE_WINDOW_MS,
+  );
   if (!rl.allowed) {
     return tooManyRequests(rl);
   }

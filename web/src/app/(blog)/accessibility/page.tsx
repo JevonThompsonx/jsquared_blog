@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { canonicalUrl } from "@/lib/seo";
+import { buildAlternates } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Accessibility",
   description:
     "Our commitment to making J²Adventures usable for everyone — keyboard navigation, screen readers, color contrast, and how to report a barrier.",
-  alternates: { canonical: canonicalUrl("/accessibility") },
+  alternates: buildAlternates("/accessibility"),
 };
 
 const accessibilityFeatures: ReadonlyArray<{ title: string; body: string }> = [
@@ -201,7 +201,7 @@ export default function AccessibilityPage() {
             accessibility regressions get caught early.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-            This statement was last reviewed on 2026-06-15.
+            This statement was last reviewed on 2026-11-23.
           </p>
         </section>
       </div>

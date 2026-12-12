@@ -7,7 +7,9 @@ type CloseProductionInspectorOptions = {
   inspector: InspectorModule;
 };
 
-export function closeProductionInspectorIfNeeded({ inspector }: CloseProductionInspectorOptions): void {
+export function closeProductionInspectorIfNeeded({
+  inspector,
+}: CloseProductionInspectorOptions): void {
   if (!inspector.url()) {
     return;
   }

@@ -56,6 +56,33 @@ describe("RSS helpers", () => {
     );
   });
 
+  it("adds author, enclosure, and category fields with absolute URLs", () => {
+    const xml = buildRssXml({
+      title: "J²Adventures",
+      description: "Latest stories",
+      siteUrl: "https://jsquaredadventures.com",
+      selfUrl: "https://jsquaredadventures.com/feed.xml",
+      posts: [
+        makePost({
+          imageUrl: "/images/trail.webp",
+          tags: [
+            { id: "tag-1", name: "Hiking", slug: "hiking" },
+            { id: "tag-2", name: "Camp & Fire", slug: "camp-fire" },
+          ],
+        }),
+      ],
+    });
+
+    expect(xml).toContain(
+      "<author>blog@jsquaredadventures.com (J²Adventures)</author>",
+    );
+    expect(xml).toContain(
+      '<enclosure url="https://jsquaredadventures.com/images/trail.webp" type="image/webp" length="0" />',
+    );
+    expect(xml).toContain("<category>Hiking</category>");
+    expect(xml).toContain("<category>Camp &amp; Fire</category>");
+  });
+
   it("creates an RSS response with XML headers", async () => {
     const response = createRssResponse("<rss />");
 

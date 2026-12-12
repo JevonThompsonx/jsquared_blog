@@ -8,7 +8,7 @@ type NewsletterResponseState = {
 };
 
 type NewsletterApiResponse = {
-  status?: "pending" | "skipped";
+  status?: "subscribed" | "skipped";
   reason?: "missing-config";
 };
 
@@ -25,12 +25,11 @@ export function getNewsletterResponseState(
     };
   }
 
-  if (statusCode === 201 && data.status === "pending") {
-    // Deliberately identical for new, pending and already-confirmed addresses:
-    // the response must not reveal whether an address is on the list.
+  if (statusCode === 201 && data.status === "subscribed") {
     return {
       status: "success",
-      message: "Check your inbox to confirm your subscription.",
+      message:
+        "If that address is eligible, check your inbox to confirm your subscription.",
     };
   }
 
@@ -67,7 +66,7 @@ function SubmitButton({ loading }: { loading: boolean }) {
     <button
       type="submit"
       disabled={loading}
-      className="inline-flex h-11 items-center justify-center rounded-md bg-[var(--btn-bg)] px-4 py-2 text-sm font-medium text-[var(--btn-text)] shadow-sm transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--btn-bg)] px-4 py-2 text-sm font-medium text-[var(--btn-text)] shadow-sm transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {loading ? (
         <>
@@ -141,7 +140,11 @@ export function NewsletterSignupForm({
 
   if (state.status === "success") {
     return (
-      <div className="rounded-[1rem] border border-[var(--color-success-soft-border)] bg-[var(--color-success-soft-bg)] p-4 text-center">
+      <div
+        className="newsletter-signup-form rounded-[1rem] border border-[var(--color-success-soft-border)] bg-[var(--color-success-soft-bg)] p-4 text-center"
+        data-print-hide
+        role="status"
+      >
         <p className="text-sm font-medium text-[var(--color-success-text)]">
           {state.message}
         </p>
@@ -150,7 +153,11 @@ export function NewsletterSignupForm({
   }
 
   return (
-    <form action={action} className="w-full max-w-sm">
+    <form
+      action={action}
+      className="newsletter-signup-form w-full max-w-sm"
+      data-print-hide
+    >
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="flex-1">
           <label htmlFor="newsletter-email" className="sr-only">
@@ -161,8 +168,15 @@ export function NewsletterSignupForm({
             name="email"
             type="email"
             required
+            autoComplete="email"
             placeholder="Your email address"
-            className="w-full h-11 rounded-md border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--input-text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            aria-describedby={
+              state.status === "error" || state.status === "rate-limited"
+                ? "newsletter-error"
+                : undefined
+            }
+            aria-invalid={state.status === "error" ? true : undefined}
+            className="w-full h-10 rounded-md border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--input-text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
             disabled={state.status === "loading"}
           />
         </div>
@@ -170,7 +184,11 @@ export function NewsletterSignupForm({
       </div>
 
       {state.status === "error" && (
-        <p className="mt-2 text-sm text-[var(--color-error-text)]" role="alert">
+        <p
+          className="mt-2 text-sm text-[var(--color-error-text)]"
+          id="newsletter-error"
+          role="alert"
+        >
           {state.message}
         </p>
       )}
@@ -178,6 +196,7 @@ export function NewsletterSignupForm({
       {state.status === "rate-limited" && (
         <p
           className="mt-2 text-sm text-[var(--color-warning-text)]"
+          id="newsletter-error"
           role="alert"
         >
           {state.message}

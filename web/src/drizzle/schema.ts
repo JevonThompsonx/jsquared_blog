@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -5,6 +6,7 @@ import {
   real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 export const series = sqliteTable("series", {
@@ -16,15 +18,34 @@ export const series = sqliteTable("series", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-export const users = sqliteTable("users", {
-  id: text("id").primaryKey(),
-  primaryEmail: text("primary_email").notNull(),
-  role: text("role", { enum: ["reader", "author", "admin"] })
-    .notNull()
-    .default("reader"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
-});
+export const users = sqliteTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    primaryEmail: text("primary_email").notNull(),
+    /** Identity-provider display name; profiles.displayName remains the public name. */
+    name: text("name").notNull().default(""),
+    emailVerified: integer("email_verified", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    image: text("image"),
+    role: text("role", { enum: ["reader", "author", "admin"] })
+      .notNull()
+      .default("reader"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => ({
+    primaryEmailUnique: uniqueIndex("users_primary_email_unique").on(
+      table.primaryEmail,
+    ),
+    // WorkOS resolves identities case-insensitively (`lower(primary_email)`),
+    // so the database must enforce the same invariant.
+    primaryEmailLowerUnique: uniqueIndex("users_primary_email_lower_unique").on(
+      sql`lower(${table.primaryEmail})`,
+    ),
+  }),
+);
 
 export const profiles = sqliteTable("profiles", {
   userId: text("user_id")
@@ -45,13 +66,18 @@ export const authAccounts = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
-    provider: text("provider", { enum: ["supabase", "github"] }).notNull(),
+    provider: text("provider", {
+      enum: ["supabase", "github", "workos"],
+    }).notNull(),
     providerUserId: text("provider_user_id").notNull(),
     providerEmail: text("provider_email"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => ({
     userIdIdx: index("auth_accounts_user_id_idx").on(table.userId),
+    providerSubjectUnique: uniqueIndex(
+      "auth_accounts_provider_subject_unique",
+    ).on(table.provider, table.providerUserId),
   }),
 );
 
@@ -71,7 +97,9 @@ export const mediaAssets = sqliteTable(
     ownerUserId: text("owner_user_id")
       .notNull()
       .references(() => users.id),
-    provider: text("provider", { enum: ["cloudinary", "supabase"] }).notNull(),
+    provider: text("provider", {
+      enum: ["cloudinary", "supabase", "local"],
+    }).notNull(),
     publicId: text("public_id").notNull(),
     secureUrl: text("secure_url").notNull(),
     resourceType: text("resource_type", { enum: ["image", "video"] })
@@ -437,29 +465,69 @@ export const postRevisions = sqliteTable(
   }),
 );
 
-// Double opt-in consent record for the newsletter. A row starts as `pending`
-// (email captured, token emailed) and only becomes `confirmed` after the
-// recipient clicks the link. The raw token is never stored, only its hash.
-export const newsletterSubscriptions = sqliteTable(
-  "newsletter_subscriptions",
+// ---------------------------------------------------------------------------
+// Legacy Better Auth tables, retained for one code-rollback cycle. WorkOS uses
+// auth_accounts and the host-scoped wos-session cookie instead.
+// ---------------------------------------------------------------------------
+
+export const betterAuthSessions = sqliteTable(
+  "session",
   {
     id: text("id").primaryKey(),
-    email: text("email").notNull().unique(),
-    status: text("status", { enum: ["pending", "confirmed", "unsubscribed"] })
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
       .notNull()
-      .default("pending"),
-    tokenHash: text("token_hash").notNull(),
-    source: text("source"),
-    consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
-    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (table) => ({
+    userIdIdx: index("session_user_id_idx").on(table.userId),
+  }),
+);
+
+export const betterAuthAccounts = sqliteTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => ({
+    userIdIdx: index("account_user_id_idx").on(table.userId),
+  }),
+);
+
+export const betterAuthVerifications = sqliteTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => ({
-    tokenHashIdx: index("newsletter_subscriptions_token_hash_idx").on(
-      table.tokenHash,
-    ),
-    statusIdx: index("newsletter_subscriptions_status_idx").on(table.status),
+    identifierIdx: index("verification_identifier_idx").on(table.identifier),
   }),
 );

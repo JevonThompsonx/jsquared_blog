@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { getWishlistSurfaceState, parseWishlistLocationSelection } from "@/lib/wishlist/workflow";
+import {
+  getWishlistSurfaceState,
+  parseWishlistLocationSelection,
+} from "@/lib/wishlist/workflow";
 
 describe("wishlist workflow helpers", () => {
   it("parses a validated wishlist location selection payload", () => {
@@ -44,7 +47,9 @@ describe("wishlist workflow helpers", () => {
   });
 
   it("keeps unlinked wishlist items visible on admin and public surfaces", () => {
-    expect(getWishlistSurfaceState({ linkedPostId: null, linkedPostStatus: null })).toEqual({
+    expect(
+      getWishlistSurfaceState({ linkedPostId: null, linkedPostStatus: null }),
+    ).toEqual({
       isCheckedOff: false,
       shouldShowInAdmin: true,
       shouldShowInPublic: true,
@@ -52,7 +57,12 @@ describe("wishlist workflow helpers", () => {
   });
 
   it("keeps draft-linked wishlist items visible until publication", () => {
-    expect(getWishlistSurfaceState({ linkedPostId: "post-1", linkedPostStatus: "draft" })).toEqual({
+    expect(
+      getWishlistSurfaceState({
+        linkedPostId: "post-1",
+        linkedPostStatus: "draft",
+      }),
+    ).toEqual({
       isCheckedOff: true,
       shouldShowInAdmin: true,
       shouldShowInPublic: true,
@@ -60,7 +70,12 @@ describe("wishlist workflow helpers", () => {
   });
 
   it("keeps scheduled linked wishlist items visible until publication", () => {
-    expect(getWishlistSurfaceState({ linkedPostId: "post-1", linkedPostStatus: "scheduled" })).toEqual({
+    expect(
+      getWishlistSurfaceState({
+        linkedPostId: "post-1",
+        linkedPostStatus: "scheduled",
+      }),
+    ).toEqual({
       isCheckedOff: true,
       shouldShowInAdmin: true,
       shouldShowInPublic: true,
@@ -68,7 +83,12 @@ describe("wishlist workflow helpers", () => {
   });
 
   it("removes published linked wishlist items from wishlist surfaces", () => {
-    expect(getWishlistSurfaceState({ linkedPostId: "post-1", linkedPostStatus: "published" })).toEqual({
+    expect(
+      getWishlistSurfaceState({
+        linkedPostId: "post-1",
+        linkedPostStatus: "published",
+      }),
+    ).toEqual({
       isCheckedOff: true,
       shouldShowInAdmin: false,
       shouldShowInPublic: false,

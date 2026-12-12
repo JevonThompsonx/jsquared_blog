@@ -45,9 +45,13 @@ describe("AdminPostCommentsPage route param validation", () => {
   });
 
   it("fails closed on whitespace-only post ids before loading moderation data", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue({ user: { id: "admin-1", role: "admin" } } as never);
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { id: "admin-1", role: "admin" },
+    } as never);
 
-    await expect(AdminPostCommentsPage({ params: Promise.resolve({ postId: "   " }) })).rejects.toThrow(notFoundError);
+    await expect(
+      AdminPostCommentsPage({ params: Promise.resolve({ postId: "   " }) }),
+    ).rejects.toThrow(notFoundError);
 
     expect(getAdminEditablePostById).not.toHaveBeenCalled();
     expect(AdminCommentsPanel).not.toHaveBeenCalled();
@@ -55,24 +59,34 @@ describe("AdminPostCommentsPage route param validation", () => {
   });
 
   it("trims valid post ids before loading moderation data", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue({ user: { id: "admin-1", role: "admin" } } as never);
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { id: "admin-1", role: "admin" },
+    } as never);
     vi.mocked(getAdminEditablePostById).mockResolvedValue(null);
 
-    await expect(AdminPostCommentsPage({ params: Promise.resolve({ postId: "  post-123  " }) })).rejects.toThrow(notFoundError);
+    await expect(
+      AdminPostCommentsPage({
+        params: Promise.resolve({ postId: "  post-123  " }),
+      }),
+    ).rejects.toThrow(notFoundError);
 
     expect(getAdminEditablePostById).toHaveBeenCalledWith("post-123");
     expect(notFound).toHaveBeenCalled();
   });
 
   it("passes the trimmed post id through to the moderation panel", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue({ user: { id: "admin-1", role: "admin" } } as never);
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { id: "admin-1", role: "admin" },
+    } as never);
     vi.mocked(getAdminEditablePostById).mockResolvedValue({
       id: "post-123",
       title: "Admin fixture",
     } as never);
 
     const markup = renderToStaticMarkup(
-      await AdminPostCommentsPage({ params: Promise.resolve({ postId: "  post-123  " }) }),
+      await AdminPostCommentsPage({
+        params: Promise.resolve({ postId: "  post-123  " }),
+      }),
     );
 
     expect(markup).toBeTruthy();
@@ -87,7 +101,11 @@ describe("AdminPostCommentsPage route param validation", () => {
   it("redirects unauthenticated visitors before touching the comments boundary", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(null);
 
-    await expect(AdminPostCommentsPage({ params: Promise.resolve({ postId: "post-123" }) })).rejects.toThrow(redirectError);
+    await expect(
+      AdminPostCommentsPage({
+        params: Promise.resolve({ postId: "post-123" }),
+      }),
+    ).rejects.toThrow(redirectError);
 
     expect(redirect).toHaveBeenCalledWith("/admin");
     expect(getAdminEditablePostById).not.toHaveBeenCalled();

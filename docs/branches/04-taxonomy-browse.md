@@ -15,6 +15,7 @@ Add browse pages for tags and categories so users can discover content by explor
 ## Checklist
 
 ### 4.1 Create tag browse page (`/tags`)
+
 - [x] Create `web/src/app/(blog)/tags/page.tsx`
 - [x] Fetch all tags with post counts (use new DAL function)
 - [x] Display as grid of cards: tag name, slug, post count, description
@@ -24,12 +25,14 @@ Add browse pages for tags and categories so users can discover content by explor
 - [x] Add loading skeleton: `web/src/app/(blog)/tags/loading.tsx`
 
 **Files:**
+
 - `web/src/app/(blog)/tags/page.tsx` (new)
 - `web/src/app/(blog)/tags/loading.tsx` (new)
 
 ---
 
 ### 4.2 Create category browse page (`/categories`)
+
 - [x] Create `web/src/app/(blog)/categories/page.tsx`
 - [x] Fetch all categories with post counts
 - [x] Display as grid of cards: category name, description, post count
@@ -39,18 +42,21 @@ Add browse pages for tags and categories so users can discover content by explor
 - [x] Add loading skeleton: `web/src/app/(blog)/categories/loading.tsx`
 
 **Files:**
+
 - `web/src/app/(blog)/categories/page.tsx` (new)
 - `web/src/app/(blog)/categories/loading.tsx` (new)
 
 ---
 
 ### 4.3 Add navigation links
+
 - [x] Edit `web/src/components/layout/site-header.tsx` or footer
 - [x] Add "Tags" and "Categories" links to nav
 - [x] Or: add to footer (if footer exists from Branch 2)
 - [x] Consider: add to mobile nav as well
 
 **Files:**
+
 - `web/src/components/layout/site-header.tsx` (updated)
 - `web/src/components/layout/mobile-nav.tsx` (updated)
 - `web/src/components/layout/site-footer.tsx` (already covered by Branch 2)
@@ -58,23 +64,27 @@ Add browse pages for tags and categories so users can discover content by explor
 ---
 
 ### 4.4 Add DAL functions
+
 - [x] Add `listAllTagsForBrowse()` to new `web/src/server/dal/taxonomy-browse.ts`
 - [x] Add `listAllCategoriesForBrowse()` to new `web/src/server/dal/taxonomy-browse.ts`
 - [x] Both functions return: name, slug, description, postCount, createdAt, updatedAt
 - [x] Both use existing patterns from `admin-tags.ts`
 
 **Files:**
+
 - `web/src/server/dal/taxonomy-browse.ts` (new)
 
 ---
 
 ### 4.5 Add unit tests
+
 - [x] Test `listAllTagsForBrowse()` returns correct counts
 - [x] Test `listAllCategoriesForBrowse()` returns correct counts
 - [x] Test `/tags` page renders with mock data
 - [x] Test `/categories` page renders with mock data
 
 **Files:**
+
 - `web/tests/unit/taxonomy-browse-dal.test.ts` (new)
 - `web/tests/unit/tags-page.test.tsx` (new)
 - `web/tests/unit/categories-page.test.tsx` (new)

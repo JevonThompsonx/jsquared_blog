@@ -4,10 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import { AdminCommentCard } from "./admin-comment-card";
-import type {
-  CommentModerationAction,
-  CommentVisibility,
-} from "@/server/forms/comments";
 import {
   applyModerationUpdates,
   chunkModerationIds,
@@ -15,6 +11,10 @@ import {
   getBulkModerationMessage,
   getEligibleModerationIds,
 } from "@/lib/admin-comment-bulk";
+import type {
+  CommentModerationAction,
+  CommentVisibility,
+} from "@/server/forms/comments";
 
 export type AdminCommentSortOption = "likes" | "newest" | "oldest";
 
@@ -210,11 +210,6 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
         const json = await resp.json();
         const data = CommentsResponseSchema.parse(json);
         setComments(data.comments);
-        setSelectedIds((current) => {
-          const existing = new Set(data.comments.map((comment) => comment.id));
-          const next = new Set([...current].filter((id) => existing.has(id)));
-          return next.size === current.size ? current : next;
-        });
       } catch {
         setError("Failed to load comments.");
       } finally {

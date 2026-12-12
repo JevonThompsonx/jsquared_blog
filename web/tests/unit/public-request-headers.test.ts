@@ -26,10 +26,16 @@ describe("createIsolatedPublicRequestHeaders", () => {
       "update-profile",
     ];
 
-    const forwardedIps = scopes.map((scope) => createIsolatedPublicRequestHeaders(scope)["x-forwarded-for"]);
+    const forwardedIps = scopes.map(
+      (scope) => createIsolatedPublicRequestHeaders(scope)["x-forwarded-for"],
+    );
 
     expect(new Set(forwardedIps).size).toBe(scopes.length);
-    expect(forwardedIps.every((ip) => /^127\.0\.0\.(?:\d|[1-9]\d|1\d\d|2[0-4]\d|25[0-5])$/.test(ip))).toBe(true);
+    expect(
+      forwardedIps.every((ip) =>
+        /^127\.0\.0\.(?:\d|[1-9]\d|1\d\d|2[0-4]\d|25[0-5])$/.test(ip),
+      ),
+    ).toBe(true);
   });
 
   it("normalizes surrounding whitespace before hashing the scope", () => {
@@ -39,9 +45,11 @@ describe("createIsolatedPublicRequestHeaders", () => {
   });
 
   it("rejects empty or whitespace-only scopes", () => {
-    expect(() => createIsolatedPublicRequestHeaders(""))
-      .toThrowError("Request isolation scope is required");
-    expect(() => createIsolatedPublicRequestHeaders("   "))
-      .toThrowError("Request isolation scope is required");
+    expect(() => createIsolatedPublicRequestHeaders("")).toThrowError(
+      "Request isolation scope is required",
+    );
+    expect(() => createIsolatedPublicRequestHeaders("   ")).toThrowError(
+      "Request isolation scope is required",
+    );
   });
 });

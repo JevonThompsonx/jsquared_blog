@@ -112,9 +112,6 @@ describe("GET /api/posts", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe(
-      "public, s-maxage=60, stale-while-revalidate=300",
-    );
     expect(vi.mocked(listPublishedPosts)).toHaveBeenCalledWith(
       1,
       0,

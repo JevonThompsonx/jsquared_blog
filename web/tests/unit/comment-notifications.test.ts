@@ -7,7 +7,9 @@ import {
 } from "@/server/services/comment-notifications";
 import type { CommentNotificationRecord } from "@/server/dal/comments";
 
-function makeComment(overrides: Partial<CommentNotificationRecord> = {}): CommentNotificationRecord {
+function makeComment(
+  overrides: Partial<CommentNotificationRecord> = {},
+): CommentNotificationRecord {
   return {
     id: "comment-1",
     content: "Loved this stop on the trip.",
@@ -26,7 +28,8 @@ function makeComment(overrides: Partial<CommentNotificationRecord> = {}): Commen
 describe("comment notifications", () => {
   const originalResendApiKey = process.env.RESEND_API_KEY;
   const originalResendFromEmail = process.env.RESEND_FROM_EMAIL;
-  const originalCommentNotificationToEmail = process.env.COMMENT_NOTIFICATION_TO_EMAIL;
+  const originalCommentNotificationToEmail =
+    process.env.COMMENT_NOTIFICATION_TO_EMAIL;
   const originalFetch = globalThis.fetch;
 
   afterEach(() => {
@@ -45,7 +48,8 @@ describe("comment notifications", () => {
     }
 
     if (originalCommentNotificationToEmail) {
-      process.env.COMMENT_NOTIFICATION_TO_EMAIL = originalCommentNotificationToEmail;
+      process.env.COMMENT_NOTIFICATION_TO_EMAIL =
+        originalCommentNotificationToEmail;
     } else {
       delete process.env.COMMENT_NOTIFICATION_TO_EMAIL;
     }
@@ -68,14 +72,18 @@ describe("comment notifications", () => {
   });
 
   it("builds reply emails with both html and text bodies", () => {
-    const payload = buildCommentNotificationPayload(makeComment({ parentId: "parent-1" }));
+    const payload = buildCommentNotificationPayload(
+      makeComment({ parentId: "parent-1" }),
+    );
     const email = buildCommentNotificationEmail(payload);
 
     expect(payload.kind).toBe("reply");
     expect(email.subject).toBe("New reply on Patagonia Notes");
     expect(email.html).toContain("<strong>Type:</strong> reply");
     expect(email.text).toContain("Type: reply");
-    expect(email.text).toContain("https://jsquaredadventures.com/posts/patagonia-notes");
+    expect(email.text).toContain(
+      "https://jsquaredadventures.com/posts/patagonia-notes",
+    );
   });
 
   it("skips sending when resend config is missing", async () => {
@@ -104,9 +112,13 @@ describe("comment notifications", () => {
     process.env.RESEND_API_KEY = "resend-test-key";
     process.env.RESEND_FROM_EMAIL = "noreply@example.com";
     process.env.COMMENT_NOTIFICATION_TO_EMAIL = "owner@example.com";
-    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 200 }));
 
-    const result = await sendCommentNotification(makeComment({ parentId: "parent-1" }));
+    const result = await sendCommentNotification(
+      makeComment({ parentId: "parent-1" }),
+    );
 
     expect(result).toEqual({ status: "sent" });
     expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -122,7 +134,9 @@ describe("comment notifications", () => {
   });
 
   it("returns a failed result when resend send throws", async () => {
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     process.env.RESEND_API_KEY = "resend-test-key";
     process.env.RESEND_FROM_EMAIL = "noreply@example.com";

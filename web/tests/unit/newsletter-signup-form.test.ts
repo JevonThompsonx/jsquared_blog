@@ -32,22 +32,23 @@ describe("newsletter signup form response handling", () => {
     });
   });
 
-  it("shows one generic confirmation message for every accepted address", () => {
-    expect(getNewsletterResponseState(201, { status: "pending" })).toEqual({
+  it("tells the reader to confirm after a 201 subscription", () => {
+    expect(getNewsletterResponseState(201, { status: "subscribed" })).toEqual({
       status: "success",
-      message: "Check your inbox to confirm your subscription.",
+      message:
+        "If that address is eligible, check your inbox to confirm your subscription.",
     });
   });
 
   it("fails closed when the 2xx status code does not match the newsletter result shape", () => {
-    expect(getNewsletterResponseState(200, { status: "pending" })).toEqual({
+    expect(getNewsletterResponseState(200, { status: "subscribed" })).toEqual({
       status: "error",
       message: "Something went wrong. Please try again.",
     });
 
-    expect(getNewsletterResponseState(201, {})).toEqual({
+    expect(getNewsletterResponseState(201, { status: "skipped" })).toEqual({
       status: "error",
-      message: "Something went wrong. Please try again.",
+      message: "Newsletter signup is not available right now.",
     });
   });
 

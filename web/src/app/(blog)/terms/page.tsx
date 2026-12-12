@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { canonicalUrl } from "@/lib/seo";
+import { buildAlternates } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Terms of Use",
   description:
     "The rules for using J²Adventures: accounts, comments, content ownership, disclaimers and liability.",
-  alternates: { canonical: canonicalUrl("/terms") },
+  alternates: buildAlternates("/terms"),
 };
 
 export default function TermsPage() {

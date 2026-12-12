@@ -25,19 +25,14 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@sentry/cli": "2.58.5",
+    "@sentry/cli": "3.8.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.4.1",
     "prettier": "^3.9.6",
-    "vercel": "^50.44.0"
+    "vercel": "^52.0.0"
   },
   "engines": {
     "node": ">=22.13"
   },
-  "packageManager": "pnpm@11.1.1",
-  "pnpm": {
-    "overrides": {
-      "tar": ">=7.5.19"
-    }
-  }
+  "packageManager": "pnpm@11.28.13"
 }

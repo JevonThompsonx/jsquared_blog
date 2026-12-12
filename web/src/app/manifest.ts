@@ -12,15 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#4a5d4e", // Sage green (from the primary theme)
     categories: ["travel", "blog", "lifestyle"],
     icons: [
-      {
-        // SVG is scalable — use `sizes: 'any'` per Web App Manifest spec.
-        src: "/icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-        purpose: "any",
-      },
-      // PNG variants (generated from /icon.svg) so Chrome on Android can
-      // install the PWA on the home screen.
+      // 192/512 PNGs are generated from /icon.svg so Android Chrome can
+      // install the PWA on the home screen (SVG-only manifests are rejected).
       {
         src: "/icon-192.png",
         sizes: "192x192",
@@ -34,32 +27,15 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        // Full-bleed sage background with the mark inside the safe zone, so
-        // Android can crop it to any mask shape.
-        src: "/icon-maskable-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
+        // SVG is scalable — kept for browsers that accept `sizes: 'any'` per
+        // the Web App Manifest spec.
+        src: "/icon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any",
       },
     ],
-    // Real captures of the app shell (light theme, 2026-12-12) for the
-    // install prompt / app listings. `form_factor` differentiates mobile
-    // from desktop.
-    screenshots: [
-      {
-        src: "/screenshots/home-desktop.png",
-        sizes: "1280x720",
-        type: "image/png",
-        form_factor: "wide",
-        label: "J²Adventures home — desktop",
-      },
-      {
-        src: "/screenshots/home-mobile.png",
-        sizes: "390x844",
-        type: "image/png",
-        form_factor: "narrow",
-        label: "J²Adventures home — mobile",
-      },
-    ],
+    // Screenshots are omitted until real captures ship: entries pointing at
+    // missing files produce 404s and PWA console errors.
   };
 }

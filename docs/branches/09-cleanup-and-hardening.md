@@ -15,6 +15,7 @@ Small, unrelated cleanup tasks that don't warrant individual branches. Grouped a
 ## Checklist
 
 ### 9.1 Zod schema for song preview
+
 - [ ] Edit `web/src/app/api/admin/song-preview/route.ts`
 - [ ] Replace manual body validation with Zod schema:
   ```typescript
@@ -26,11 +27,13 @@ Small, unrelated cleanup tasks that don't warrant individual branches. Grouped a
 - [ ] Test: invalid URL returns 400, valid URL works
 
 **Files:**
+
 - `web/src/app/api/admin/song-preview/route.ts`
 
 ---
 
 ### 9.2 Remove or rate-limit `/api/route-plans`
+
 - [ ] Edit `web/src/app/api/route-plans/route.ts`
 - [ ] Option A: Add `checkRateLimit()` (simpler, keeps endpoint as 410)
 - [ ] Option B: Delete the endpoint entirely (cleaner, but requires updating any clients)
@@ -38,11 +41,13 @@ Small, unrelated cleanup tasks that don't warrant individual branches. Grouped a
 - [ ] Test: rapid requests return 429
 
 **Files:**
+
 - `web/src/app/api/route-plans/route.ts`
 
 ---
 
 ### 9.3 Post deletion Cloudinary cleanup
+
 - [ ] Edit `web/src/server/posts/delete.ts`
 - [ ] Before deleting post, fetch associated `mediaAssets` (from `postImages` join)
 - [ ] Call Cloudinary `uploader.destroy()` for each asset
@@ -50,12 +55,14 @@ Small, unrelated cleanup tasks that don't warrant individual branches. Grouped a
 - [ ] Test: delete a post with images, verify Cloudinary assets are removed
 
 **Files:**
+
 - `web/src/server/posts/delete.ts`
 - `web/src/lib/cloudinary/` (use existing `cloudinary.uploader.destroy`)
 
 ---
 
 ### 9.4 Structured request logging in proxy
+
 - [ ] Edit `web/src/proxy.ts`
 - [ ] Add lightweight request logger that logs: method, path, status, duration
 - [ ] Use `console.info` or create a simple logger
@@ -63,9 +70,11 @@ Small, unrelated cleanup tasks that don't warrant individual branches. Grouped a
 - [ ] Test: make requests, verify logs appear
 
 **Files:**
+
 - `web/src/proxy.ts`
 
 **Pattern:**
+
 ```typescript
 const start = Date.now();
 // ... existing proxy logic ...
@@ -75,12 +84,14 @@ console.info(`[proxy] ${method} ${pathname} ${status} ${Date.now() - start}ms`);
 ---
 
 ### 9.5 Cron job health metrics
+
 - [ ] Edit `web/src/app/api/cron/publish-scheduled/route.ts`
 - [ ] After running, log metrics: `scanned: N, published: M, errors: E`
 - [ ] Send metric to Sentry as a breadcrumb or custom event
 - [ ] Test: run cron, verify metrics logged
 
 **Files:**
+
 - `web/src/app/api/cron/publish-scheduled/route.ts`
 
 ---
