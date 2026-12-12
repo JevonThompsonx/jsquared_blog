@@ -10,9 +10,9 @@ One line per document in `docs/`. Start here when you need to know what exists a
 - [`RESPONSIVE-DESIGN-PLAN.md`](./responsive-design-plan.md) — Responsive layout gaps and phase plan (mirrored as R1–R7 in `IMPROVEMENTS.md`).
 - [`REVIEW-PLAN.md`](./REVIEW-PLAN.md) — Phase 1.1 bug-bash tracking: bugs found, fix branches, verification results (complete).
 - [`ROADMAP.md`](./ROADMAP.md) — Master feature-tracking document; branch status table, all 10 branches + patches merged.
-- [`SETUP.md`](./SETUP.md) — Environment setup, database config, running tests, integrations, Vercel deploy.
+- [`SETUP.md`](./SETUP.md) — Environment setup, database config, running tests, integrations. Its Vercel section is legacy/rollback only.
 - [`STYLEGUIDE.md`](./STYLEGUIDE.md) — Design tokens, component patterns, and conventions.
-- [`VERCEL-CLI-REFERENCE.md`](./VERCEL-CLI-REFERENCE.md) — Repo-specific Vercel CLI commands, auth, and troubleshooting.
+- [`VERCEL-CLI-REFERENCE.md`](./VERCEL-CLI-REFERENCE.md) — Legacy Vercel CLI reference. Vercel is suspended (`DEPLOYMENT_DISABLED`); production is the templetonbak origin.
 - [`CHANGELOG.md`](./CHANGELOG.md) — Version history and completed-work log (Keep a Changelog format).
 
 ## Subdirectories

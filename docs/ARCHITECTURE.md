@@ -598,7 +598,7 @@ docs/
   ARCHITECTURE.md             # This file
   CODING.md                   # Codemap and contributor reference
   SETUP.md                    # Setup and configuration guide
-  VERCEL-CLI-REFERENCE.md     # Vercel CLI commands reference
+  VERCEL-CLI-REFERENCE.md     # Legacy Vercel CLI reference (Vercel suspended; rollback only)
   DISASTER-RECOVERY.md        # Post deletion recovery via Turso PITR — gitignored internal doc, absent on fresh clones
   KNOWLEDGE_BASE.md           # Living reference of project-specific gotchas (SQLite/Drizzle/Turso/React/Next.js). Agents add to this when they discover new patterns.
   IMPROVEMENTS.md             # Prioritized feature/backlog tracker
@@ -642,7 +642,7 @@ docs/
 
 - [SETUP.md](./SETUP.md) - Environment setup and configuration
 - [CODING.md](./CODING.md) - Codemap and contributor reference
-- [VERCEL-CLI-REFERENCE.md](./VERCEL-CLI-REFERENCE.md) - Vercel CLI commands
+- [VERCEL-CLI-REFERENCE.md](./VERCEL-CLI-REFERENCE.md) - Legacy Vercel CLI commands (Vercel suspended; rollback only)
 - [INDEX.md](./INDEX.md) - Index of every doc in `docs/`
 - `DISASTER-RECOVERY.md` - Post deletion recovery via Turso PITR — **gitignored internal doc, not present on a fresh clone**
 - [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) - Living reference of project-specific gotchas and workarounds (SQLite, Drizzle, Turso, React 19, Next.js). Agents add to this when they discover new patterns.

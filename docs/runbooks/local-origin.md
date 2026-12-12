@@ -5,6 +5,11 @@ remains the edge; the application, database, media, cron, and rate limiting run
 on the always-on HP Z2 host. The older gaia CT153 release and database are kept
 as a rollback copy but are stopped.
 
+**This runbook plus [`deploy/blog/`](../../deploy/blog/) is the only live deploy
+path.** CT153, the Cloudflare Worker `jsquared-blog`, and Vercel are
+rollback/reference material only. Do not deploy the site to any of them unless
+you are deliberately rolling back with the owner's approval.
+
 ## Topology
 
 | Piece      | Where                                                                                                              |

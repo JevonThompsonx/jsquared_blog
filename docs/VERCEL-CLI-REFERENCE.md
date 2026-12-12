@@ -10,6 +10,11 @@ Repo-specific Vercel CLI notes for the J\u00b2 Adventures app in `web/`.
 
 ## Current status
 
+> **Legacy reference.** Vercel is suspended (`DEPLOYMENT_DISABLED`) and is not
+> the production path. The live origin is templetonbak; see
+> [`runbooks/local-origin.md`](./runbooks/local-origin.md). Use this document
+> only when inspecting or rolling back the old Vercel deployment.
+
 - CLI is installed and runnable from this repo
 - This machine is not authenticated with Vercel yet
 - Until auth is set up, commands like `vercel whoami`, `vercel project ls`, `vercel list`, `vercel logs`, and `vercel inspect` will fail
@@ -188,7 +193,7 @@ pnpm dlx vercel --cwd web --prod --skip-domain
 
 Then promote later if the deployment looks healthy.
 
-Use extra care with production commands because this repo is already linked to GitHub-based Vercel deploys. In normal operation, git-driven deploys should remain the default path, and manual production deploys should be reserved for troubleshooting or urgent recovery.
+Vercel is suspended and no longer the production path. Treat every Vercel command as a rollback/recovery operation, and confirm with the owner before touching the old deployment. Do not re-enable git-driven Vercel deploys while the templetonbak origin is live.
 
 ## Environment variable operations
 

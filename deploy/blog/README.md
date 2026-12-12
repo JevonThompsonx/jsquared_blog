@@ -4,6 +4,10 @@ Versioned copy of the files the blog origin needs on the host. The application
 release is still built from the repository; this directory owns the systemd
 units, the SQLite backup helper, and the deploy/verify gates.
 
+This directory and [`docs/runbooks/local-origin.md`](../../docs/runbooks/local-origin.md)
+are the only live deploy path. Vercel, the Cloudflare Worker, and gaia CT153 are
+rollback/reference only.
+
 ## Contents
 
 | File                            | Live path                             | Mode | Owner     |

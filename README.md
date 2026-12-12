@@ -225,7 +225,7 @@ dashboard values, cutover, live smoke, and rollback.
 
 ## Development Commands
 
-Run these from `web/` (the Vercel deploy root). The root `package.json` mirrors a subset — `dev`, `build`, `lint`, `test` delegate through `pnpm --filter web run …` — so `pnpm run test:e2e` and the `db:*` / `seed:*` scripts only exist at the `web/` level.
+Run these from `web/` (the application package). The root `package.json` mirrors a subset — `dev`, `build`, `lint`, `test` delegate through `pnpm --filter web run …` — so `pnpm run test:e2e` and the `db:*` / `seed:*` scripts only exist at the `web/` level.
 
 ```bash
 cd web
@@ -440,7 +440,7 @@ Start at [`docs/INDEX.md`](./docs/INDEX.md) — it has one line for every docume
 | [docs/KNOWLEDGE_BASE.md](./docs/KNOWLEDGE_BASE.md)             | Living reference of project-specific gotchas (SQLite, Drizzle, Turso, React 19, Next.js). Agents add to this when they discover new patterns. |
 | [docs/IMPROVEMENTS.md](./docs/IMPROVEMENTS.md)                 | Prioritized backlog of tech debt, features, security, and perf work                                                                           |
 | [docs/MODERNIZATION-AUDIT.md](./docs/MODERNIZATION-AUDIT.md)   | Security / efficiency / speed / QoL audit — snapshot dated 2026-08-24, re-verify versions against `web/package.json`                          |
-| [docs/VERCEL-CLI-REFERENCE.md](./docs/VERCEL-CLI-REFERENCE.md) | Vercel CLI operational reference                                                                                                              |
+| [docs/VERCEL-CLI-REFERENCE.md](./docs/VERCEL-CLI-REFERENCE.md) | Legacy Vercel CLI reference (Vercel suspended; rollback only)                                                                                 |
 | [docs/STYLEGUIDE.md](./docs/STYLEGUIDE.md)                     | Design tokens, component patterns, and conventions                                                                                            |
 | [docs/ROADMAP.md](./docs/ROADMAP.md)                           | Active branch tracking and implementation status                                                                                              |
 | [docs/CHANGELOG.md](./docs/CHANGELOG.md)                       | Version history and completed work log                                                                                                        |

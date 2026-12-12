@@ -348,7 +348,10 @@ compliance, or support requirements change.
 
 ---
 
-## Vercel Deployment
+## Vercel Deployment (legacy/rollback only)
+
+> Vercel is suspended (`DEPLOYMENT_DISABLED`). Do not deploy there for production;
+> use [`runbooks/local-origin.md`](./runbooks/local-origin.md) and `deploy/blog/`.
 
 ### Environment Variables
 
