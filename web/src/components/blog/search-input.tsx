@@ -1,11 +1,26 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 
 function SearchIcon({ className }: { className?: string }) {
   return (
-    <svg aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+    >
       <circle cx="11" cy="11" r="7" />
       <path d="M21 21l-4.35-4.35" strokeLinecap="round" />
     </svg>
@@ -14,9 +29,26 @@ function SearchIcon({ className }: { className?: string }) {
 
 function LoadingSpinner({ className }: { className?: string }) {
   return (
-    <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
     </svg>
   );
 }
@@ -46,7 +78,10 @@ export function SearchInput({
   const [isDebouncing, setIsDebouncing] = useState(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const performSearch = (value: string, mode: "push" | "replace" = "replace") => {
+  const performSearch = (
+    value: string,
+    mode: "push" | "replace" = "replace",
+  ) => {
     const params = new URLSearchParams(searchParams?.toString() ?? "");
     const trimmed = value.trim();
 
@@ -56,7 +91,9 @@ export function SearchInput({
       params.delete("search");
     }
 
-    const nextUrl: "/" | `/?${string}` = params.toString() ? `/?${params.toString()}` : "/";
+    const nextUrl: "/" | `/?${string}` = params.toString()
+      ? `/?${params.toString()}`
+      : "/";
 
     startTransition(() => {
       if (mode === "replace") {
@@ -109,7 +146,10 @@ export function SearchInput({
 
   return (
     <div className={`space-y-6 ${className}`}>
-      <form className="relative group mx-auto max-w-2xl" onSubmit={handleSubmit}>
+      <form
+        className="relative group mx-auto max-w-2xl"
+        onSubmit={handleSubmit}
+      >
         <label className="sr-only" htmlFor={inputId}>
           Search stories
         </label>
@@ -125,10 +165,14 @@ export function SearchInput({
         <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
           <button
             aria-label={isLoading ? "Searching stories" : "Search stories"}
-            className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]"
             type="submit"
           >
-            {isLoading ? <LoadingSpinner className="h-5 w-5 animate-spin text-[var(--accent)]" /> : <SearchIcon className="h-5 w-5" />}
+            {isLoading ? (
+              <LoadingSpinner className="h-5 w-5 animate-spin text-[var(--accent)]" />
+            ) : (
+              <SearchIcon className="h-5 w-5" />
+            )}
           </button>
         </div>
       </form>
@@ -143,7 +187,7 @@ export function SearchInput({
               <button
                 aria-label={`Search for ${term}`}
                 key={term}
-                className="rounded-full border border-[var(--border)] bg-[var(--card-bg)]/50 px-4 py-1.5 text-sm font-medium text-[var(--text-primary)] transition-all hover:border-[var(--primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--primary)] hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] active:translate-y-0"
+                className="min-h-11 rounded-full border border-[var(--border)] bg-[var(--card-bg)]/50 px-4 py-1.5 text-sm font-medium text-[var(--text-primary)] transition-all hover:border-[var(--primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--primary)] hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] active:translate-y-0"
                 onClick={() => handleSuggestionClick(term)}
                 type="button"
               >

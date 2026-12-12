@@ -16,15 +16,18 @@ export async function GET() {
       }),
     );
   } catch (error) {
-    console.error("[feed.xml] Failed to list published posts:", (error as Error).message);
-    return createRssResponse(
-      buildRssXml({
-        title: "J²Adventures",
-        description: "Travel stories and adventures from J²Adventures.",
-        siteUrl: SITE_URL,
-        selfUrl: `${SITE_URL}/feed.xml`,
-        posts: [],
-      }),
+    console.error(
+      "[feed.xml] Failed to list published posts:",
+      (error as Error).message,
     );
+    // Do not serve an empty 200 feed on failure: readers would treat it as
+    // "no posts" and may drop the existing items. 503 keeps the last good copy.
+    return new Response("Feed temporarily unavailable", {
+      status: 503,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Retry-After": "300",
+      },
+    });
   }
 }

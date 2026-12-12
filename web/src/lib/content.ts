@@ -2,6 +2,7 @@ import sanitizeHtml, { type Attributes, type IFrame } from "sanitize-html";
 import { z } from "zod";
 
 import { normalizeThoughtsBlockSummary } from "@/lib/tiptap/thoughts-block";
+import { getVideoEmbedSrc } from "@/lib/video-embed";
 
 const tiptapMarkSchema = z.object({
   type: z.string().optional(),
@@ -95,17 +96,53 @@ function safeJsonParse(value: string): unknown {
   return JSON.parse(value);
 }
 
+function isInternalHref(href: string): boolean {
+  return href.startsWith("/") || href.startsWith("#");
+}
+
 function sanitizeHref(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }
 
   const trimmed = value.trim();
-  if (/^(https?:|mailto:)/i.test(trimmed)) {
+  if (!trimmed) {
+    return null;
+  }
+
+  // Reject control characters that can be used to smuggle a scheme past
+  // naive checks (e.g. "java\tscript:").
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+    return null;
+  }
+
+  if (/^(https?:|mailto:|tel:)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  // In-site links: root-relative paths and in-page anchors. Protocol-relative
+  // URLs ("//evil.example") and backslash variants are not internal.
+  if (trimmed.startsWith("#")) {
+    return trimmed.length > 1 ? trimmed : null;
+  }
+
+  if (
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.startsWith("/\\")
+  ) {
     return trimmed;
   }
 
   return null;
+}
+
+function linkAttributes(href: string): Attributes {
+  if (isInternalHref(href)) {
+    return { href };
+  }
+
+  return { href, target: "_blank", rel: "noreferrer" };
 }
 
 function sanitizeImageSrc(value: unknown): string | null {
@@ -148,6 +185,8 @@ const RICH_TEXT_ALLOWED_TAGS = [
   "code",
   "details",
   "em",
+  "figcaption",
+  "figure",
   "h1",
   "h2",
   "h3",
@@ -155,7 +194,9 @@ const RICH_TEXT_ALLOWED_TAGS = [
   "h5",
   "h6",
   "hr",
+  "iframe",
   "img",
+  "input",
   "li",
   "ol",
   "p",
@@ -163,6 +204,14 @@ const RICH_TEXT_ALLOWED_TAGS = [
   "s",
   "strong",
   "summary",
+  "table",
+  "tbody",
+  "td",
+  "tfoot",
+  "th",
+  "thead",
+  "tr",
+  "u",
   "ul",
 ] as const;
 
@@ -172,9 +221,23 @@ const richTextSanitizerOptions: sanitizeHtml.IOptions = {
   allowedTags: [...RICH_TEXT_ALLOWED_TAGS],
   allowedAttributes: {
     a: ["href", "target", "rel"],
+    iframe: [
+      "src",
+      "title",
+      "loading",
+      "allowfullscreen",
+      "referrerpolicy",
+      "allow",
+      "width",
+      "height",
+    ],
     img: ["src", "alt", "title", "loading", "width", "height", "decoding"],
+    input: ["type", "checked", "disabled"],
+    td: ["colspan", "rowspan"],
+    th: ["colspan", "rowspan"],
+    ul: ["class"],
   },
-  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemes: ["http", "https", "mailto", "tel"],
   allowedSchemesAppliedToAttributes: ["href", "src"],
   allowProtocolRelative: false,
   disallowedTagsMode: "discard",
@@ -184,6 +247,7 @@ const richTextSanitizerOptions: sanitizeHtml.IOptions = {
   ),
   parseStyleAttributes: false,
   transformTags: {
+    h1: () => ({ tagName: "h2", attribs: {} }),
     a: (_tagName: string, attributes: Attributes) => {
       const href = sanitizeHref(attributes.href);
       if (!href) {
@@ -192,11 +256,7 @@ const richTextSanitizerOptions: sanitizeHtml.IOptions = {
 
       return {
         tagName: "a",
-        attribs: {
-          href,
-          target: "_blank",
-          rel: "noreferrer",
-        },
+        attribs: linkAttributes(href),
       };
     },
     img: (_tagName: string, attributes: Attributes) => {
@@ -224,6 +284,47 @@ const richTextSanitizerOptions: sanitizeHtml.IOptions = {
         },
       };
     },
+    input: (_tagName: string, attributes: Attributes) => ({
+      // Checklist boxes are the only input the renderer emits: force a
+      // disabled checkbox so stored HTML cannot smuggle another input type.
+      tagName: "input",
+      attribs: {
+        type: "checkbox",
+        disabled: "disabled",
+        ...(attributes.checked !== undefined ? { checked: "checked" } : {}),
+      },
+    }),
+    iframe: (_tagName: string, attributes: Attributes) => {
+      // Only the two embed URLs the renderer can produce survive, whatever a
+      // stored document or a paste claims.
+      const src = typeof attributes.src === "string" ? attributes.src : "";
+      const isAllowed =
+        /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/.test(
+          src,
+        ) || /^https:\/\/player\.vimeo\.com\/video\/\d{6,12}$/.test(src);
+
+      if (!isAllowed) {
+        return { tagName: "iframe", attribs: EMPTY_HTML_ATTRIBUTES };
+      }
+
+      return {
+        tagName: "iframe",
+        attribs: {
+          src,
+          title: "Embedded video",
+          loading: "lazy",
+          allowfullscreen: "true",
+          referrerpolicy: "strict-origin-when-cross-origin",
+        },
+      };
+    },
+    ul: (_tagName: string, attributes: Attributes) => ({
+      tagName: "ul",
+      attribs:
+        attributes.class === "task-list"
+          ? { class: "task-list" }
+          : EMPTY_HTML_ATTRIBUTES,
+    }),
   },
   exclusiveFilter(frame: IFrame) {
     if (frame.tag === "a" && !frame.attribs.href) {
@@ -231,6 +332,10 @@ const richTextSanitizerOptions: sanitizeHtml.IOptions = {
     }
 
     if (frame.tag === "img" && !frame.attribs.src) {
+      return true;
+    }
+
+    if (frame.tag === "iframe" && !frame.attribs.src) {
       return true;
     }
 
@@ -251,6 +356,8 @@ function applyMarks(text: string, marks?: TiptapMark[]): string {
         return `<em>${output}</em>`;
       case "strike":
         return `<s>${output}</s>`;
+      case "underline":
+        return `<u>${output}</u>`;
       case "code":
         return `<code>${output}</code>`;
       case "link": {
@@ -259,7 +366,12 @@ function applyMarks(text: string, marks?: TiptapMark[]): string {
           return output;
         }
 
-        return `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${output}</a>`;
+        const attributes = linkAttributes(href);
+        const target = attributes.target
+          ? ` target="${attributes.target}"`
+          : "";
+        const rel = attributes.rel ? ` rel="${attributes.rel}"` : "";
+        return `<a href="${escapeHtml(href)}"${target}${rel}>${output}</a>`;
       }
       default:
         return output;
@@ -269,6 +381,17 @@ function applyMarks(text: string, marks?: TiptapMark[]): string {
 
 function renderChildren(nodes?: TiptapNode[]): string {
   return (nodes ?? []).map((node) => renderTiptapNode(node)).join("");
+}
+
+function renderTableCell(tag: "th" | "td", node: TiptapNode): string {
+  const spanAttribute = (name: "colspan" | "rowspan"): string => {
+    const value = node.attrs?.[name];
+    return typeof value === "number" && Number.isInteger(value) && value > 1
+      ? ` ${name}="${value}"`
+      : "";
+  };
+
+  return `<${tag}${spanAttribute("colspan")}${spanAttribute("rowspan")}>${renderChildren(node.content)}</${tag}>`;
 }
 
 function renderTiptapNode(node: TiptapNode): string {
@@ -281,10 +404,12 @@ function renderTiptapNode(node: TiptapNode): string {
       return applyMarks(escapeHtml(node.text ?? ""), node.marks);
     case "heading": {
       const rawLevel = node.attrs?.level;
-      const level =
+      const validLevel =
         typeof rawLevel === "number" && rawLevel >= 1 && rawLevel <= 6
           ? rawLevel
           : 2;
+      // The page title is the only h1: clamp body headings to h2-h6.
+      const level = Math.max(2, validLevel);
       return `<h${level}>${renderChildren(node.content)}</h${level}>`;
     }
     case "bulletList":
@@ -295,6 +420,44 @@ function renderTiptapNode(node: TiptapNode): string {
       return `<li>${renderChildren(node.content)}</li>`;
     case "blockquote":
       return `<blockquote>${renderChildren(node.content)}</blockquote>`;
+    case "table":
+      return `<table>${renderChildren(node.content)}</table>`;
+    case "tableRow":
+      return `<tr>${renderChildren(node.content)}</tr>`;
+    case "tableHeader":
+      return renderTableCell("th", node);
+    case "tableCell":
+      return renderTableCell("td", node);
+    case "taskList":
+      return `<ul class="task-list">${renderChildren(node.content)}</ul>`;
+    case "taskItem": {
+      const checked = node.attrs?.checked === true;
+      const checkbox = checked
+        ? '<input type="checkbox" checked disabled />'
+        : '<input type="checkbox" disabled />';
+      return `<li>${checkbox}${renderChildren(node.content)}</li>`;
+    }
+    case "videoEmbed": {
+      const provider =
+        node.attrs?.provider === "vimeo"
+          ? "vimeo"
+          : node.attrs?.provider === "youtube"
+            ? "youtube"
+            : null;
+      if (!provider) {
+        return "";
+      }
+
+      const src = getVideoEmbedSrc({
+        provider,
+        videoId:
+          typeof node.attrs?.videoId === "string" ? node.attrs.videoId : "",
+      });
+
+      return src
+        ? `<iframe src="${escapeHtml(src)}" title="Embedded video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+        : "";
+    }
     case "thoughtsBlock": {
       const summary = normalizeThoughtsBlockSummary(
         typeof node.attrs?.summary === "string" ? node.attrs.summary : null,
@@ -322,7 +485,15 @@ function renderTiptapNode(node: TiptapNode): string {
       const height = sanitizeImageDimension(node.attrs?.height);
       const widthAttribute = width ? ` width="${width}"` : "";
       const heightAttribute = height ? ` height="${height}"` : "";
-      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttribute}${widthAttribute}${heightAttribute} loading="lazy" decoding="async" />`;
+      const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttribute}${widthAttribute}${heightAttribute} loading="lazy" decoding="async" />`;
+      const caption =
+        typeof node.attrs?.caption === "string"
+          ? node.attrs.caption.trim()
+          : "";
+
+      return caption
+        ? `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`
+        : img;
     }
     default:
       return renderChildren(node.content);
@@ -374,6 +545,126 @@ export function deriveExcerptFromContent(
   }
 
   return plainText.slice(0, maxLength) || null;
+}
+
+// Types the public renderer can represent. Anything outside these sets would be
+// silently dropped when the editor re-saves a post, so the admin UI warns first.
+const RENDERABLE_TIPTAP_NODE_TYPES = new Set([
+  "doc",
+  "paragraph",
+  "text",
+  "heading",
+  "bulletList",
+  "orderedList",
+  "listItem",
+  "blockquote",
+  "thoughtsBlock",
+  "table",
+  "tableRow",
+  "tableHeader",
+  "tableCell",
+  "taskList",
+  "taskItem",
+  "videoEmbed",
+  "codeBlock",
+  "hardBreak",
+  "horizontalRule",
+  "image",
+]);
+
+const RENDERABLE_TIPTAP_MARK_TYPES = new Set([
+  "bold",
+  "italic",
+  "strike",
+  "underline",
+  "code",
+  "link",
+]);
+
+export type UnsupportedContentType = {
+  kind: "node" | "mark";
+  type: string;
+};
+
+function collectUnsupportedContentTypes(
+  node: TiptapNode,
+  unsupported: Map<string, UnsupportedContentType>,
+): void {
+  if (node.type && !RENDERABLE_TIPTAP_NODE_TYPES.has(node.type)) {
+    unsupported.set(`node:${node.type}`, { kind: "node", type: node.type });
+  }
+
+  for (const mark of node.marks ?? []) {
+    if (mark.type && !RENDERABLE_TIPTAP_MARK_TYPES.has(mark.type)) {
+      unsupported.set(`mark:${mark.type}`, { kind: "mark", type: mark.type });
+    }
+  }
+
+  for (const child of node.content ?? []) {
+    collectUnsupportedContentTypes(child, unsupported);
+  }
+}
+
+export function findUnsupportedTiptapContent(
+  document: TiptapDocument,
+): UnsupportedContentType[] {
+  const unsupported = new Map<string, UnsupportedContentType>();
+  collectUnsupportedContentTypes(document, unsupported);
+  return [...unsupported.values()];
+}
+
+export type ContentConversionWarning = {
+  id: "legacy-html" | "invalid-json" | "unsupported-content";
+  message: string;
+};
+
+export function getContentConversionWarnings(
+  contentJson: string | null | undefined,
+  contentFormat?: "tiptap-json" | "legacy-html" | null,
+): ContentConversionWarning[] {
+  if (!contentJson) {
+    return [];
+  }
+
+  const warnings: ContentConversionWarning[] = [];
+  const legacy =
+    contentFormat === "legacy-html" || isLegacyHtmlContent(contentJson);
+
+  if (legacy) {
+    warnings.push({
+      id: "legacy-html",
+      message:
+        "This post was saved as legacy HTML. Saving it from the visual editor converts it to Tiptap JSON and can drop formatting the editor cannot represent.",
+    });
+  }
+
+  const document = parseCanonicalTiptapDocument(contentJson);
+
+  if (!document) {
+    if (!legacy) {
+      warnings.push({
+        id: "invalid-json",
+        message:
+          "The stored story body is not valid Tiptap JSON. Saving from the editor would replace it with the current editor content.",
+      });
+    }
+
+    return warnings;
+  }
+
+  const unsupported = findUnsupportedTiptapContent(document);
+
+  if (unsupported.length > 0) {
+    const labels = unsupported
+      .map((item) => `${item.kind} "${item.type}"`)
+      .join(", ");
+    warnings.push({
+      id: "unsupported-content",
+      message: `Saving will drop content the public renderer does not support: ${labels}.`,
+    });
+  }
+
+  return warnings;
 }
 
 function collectImageAltWarnings(

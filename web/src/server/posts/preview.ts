@@ -7,6 +7,14 @@ import { getDb } from "@/lib/db";
 
 const PREVIEW_TOKEN_TTL_MS = 1000 * 60 * 60 * 24;
 
+// The token is exchanged for this short-lived, HttpOnly cookie so it leaves the
+// URL (and therefore browser history and server logs) after the first load.
+export const PREVIEW_COOKIE_MAX_AGE_SECONDS = 60 * 30;
+
+export function getPreviewCookieName(postId: string): string {
+  return `j2_preview_${postId}`;
+}
+
 export type PostPreviewAccess = {
   postId: string;
   previewPath: `/preview/${string}`;
@@ -17,10 +25,15 @@ export type PostPreviewAccess = {
 async function sha256Hex(value: string): Promise<string> {
   const encoded = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", encoded);
-  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
-export async function createPostPreviewAccess(postId: string, issuedByUserId: string): Promise<PostPreviewAccess> {
+export async function createPostPreviewAccess(
+  postId: string,
+  issuedByUserId: string,
+): Promise<PostPreviewAccess> {
   const db = getDb();
   const existingPost = await db.query.posts.findFirst({
     where: eq(posts.id, postId),
@@ -49,13 +62,17 @@ export async function createPostPreviewAccess(postId: string, issuedByUserId: st
 
   return {
     postId,
-    previewPath: `/preview/${postId}?token=${token}`,
+    // Fragment, not query string: the browser never sends it to the server.
+    previewPath: `/preview/${postId}#token=${token}`,
     token,
     expiresAt: expiresAt.toISOString(),
   };
 }
 
-export async function validatePostPreviewToken(postId: string, token: string): Promise<boolean> {
+export async function validatePostPreviewToken(
+  postId: string,
+  token: string,
+): Promise<boolean> {
   const trimmedToken = token.trim();
   if (!trimmedToken) {
     return false;
@@ -92,5 +109,10 @@ export async function revokePostPreviewTokens(postId: string): Promise<void> {
   await db
     .update(postPreviewTokens)
     .set({ revokedAt: new Date() })
-    .where(and(eq(postPreviewTokens.postId, postId), isNull(postPreviewTokens.revokedAt)));
+    .where(
+      and(
+        eq(postPreviewTokens.postId, postId),
+        isNull(postPreviewTokens.revokedAt),
+      ),
+    );
 }

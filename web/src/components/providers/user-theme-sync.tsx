@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { hasStoredThemePreference, useNextTheme } from "@/components/theme/theme-provider";
+import {
+  hasStoredThemePreference,
+  useNextTheme,
+} from "@/components/theme/theme-provider";
 
 type ThemeMode = "light" | "dark";
 type ThemeLook = "sage" | "lichen";
@@ -12,7 +14,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object";
 }
 
-function parseThemePref(raw: string): { mode: ThemeMode; lightLook: ThemeLook; darkLook: ThemeLook } | null {
+function parseThemePref(
+  raw: string,
+): { mode: ThemeMode; lightLook: ThemeLook; darkLook: ThemeLook } | null {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) {
@@ -44,18 +48,10 @@ export function UserThemeSync() {
   const { restorePreference } = useNextTheme();
   const synced = useRef(false);
 
-  const supabase = useMemo(() => {
-    try {
-      return getSupabaseBrowserClient();
-    } catch {
-      return null;
-    }
-  }, []);
-
   useEffect(() => {
-    if (synced.current || !supabase) return;
+    if (synced.current) return;
 
-    // If localStorage already has a theme, nothing to do — it's already applied
+    // If localStorage already has a theme, nothing to do - it's already applied
     // by NextThemeProvider on mount.
     if (hasStoredThemePreference()) {
       synced.current = true;
@@ -64,34 +60,48 @@ export function UserThemeSync() {
 
     synced.current = true;
 
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) return;
+    // Load Supabase after hydration instead of shipping it in the public shell
+    // bundle (T6.5). A missing/blocked client just means no remote restore.
+    void import("@/lib/supabase/client").then(
+      async ({ getSupabaseBrowserClient }) => {
+        let supabase;
+        try {
+          supabase = getSupabaseBrowserClient();
+        } catch {
+          return;
+        }
 
-      const res = await fetch("/api/account/profile", {
-        headers: { Authorization: `Bearer ${data.session.access_token}` },
-      });
-      if (!res.ok) return;
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
 
-      const json: unknown = await res.json();
-      if (!isRecord(json)) {
-        return;
-      }
+        const res = await fetch("/api/account/profile", {
+          headers: { Authorization: `Bearer ${data.session.access_token}` },
+        });
+        if (!res.ok) return;
 
-      const profile = json["profile"];
-      if (!isRecord(profile)) {
-        return;
-      }
+        const json: unknown = await res.json();
+        if (!isRecord(json)) {
+          return;
+        }
 
-      const raw = typeof profile["themePreference"] === "string" ? profile["themePreference"] : null;
-      if (!raw) return;
+        const profile = json["profile"];
+        if (!isRecord(profile)) {
+          return;
+        }
 
-      const pref = parseThemePref(raw);
-      if (pref) {
-        restorePreference(pref.mode, pref.lightLook, pref.darkLook);
-      }
-    })();
-  }, [supabase, restorePreference]);
+        const raw =
+          typeof profile["themePreference"] === "string"
+            ? profile["themePreference"]
+            : null;
+        if (!raw) return;
+
+        const pref = parseThemePref(raw);
+        if (pref) {
+          restorePreference(pref.mode, pref.lightLook, pref.darkLook);
+        }
+      },
+    );
+  }, [restorePreference]);
 
   return null;
 }

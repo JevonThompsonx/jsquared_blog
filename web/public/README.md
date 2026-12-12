@@ -2,16 +2,25 @@
 
 ## PWA Icons
 
-The app uses an SVG icon (`icon.svg`) for PWA support. For full Android PWA home-screen install support, PNG icons are needed:
+The manifest (`web/src/app/manifest.ts`) declares the scalable SVG icon plus the
+PNG variants Chrome on Android needs for home-screen install:
 
-1. Generate 192x192 and 512x512 PNGs from `icon.svg`
-2. Place them as `icon-192.png` and `icon-512.png` in this directory
-3. Uncomment the PNG icon entries in `web/src/app/manifest.ts`
+- `icon.svg` — source art (512×512 viewBox)
+- `icon-192.png`, `icon-512.png` — generated from `icon.svg`, `purpose: any`
+- `icon-maskable-512.png` — full-bleed sage background with the mark inside the
+  safe zone, `purpose: maskable`
+
+To regenerate after changing `icon.svg` (ffmpeg decodes the SVG via librsvg):
+
+```sh
+ffmpeg -i icon.svg -vf scale=192:192 -frames:v 1 icon-192.png
+ffmpeg -i icon.svg -vf scale=512:512 -frames:v 1 icon-512.png
+ffmpeg -i icon.svg -vf "scale=410:410,pad=512:512:51:51:color=#4a5d4e" -frames:v 1 icon-maskable-512.png
+```
 
 ## Screenshots
 
-PWA manifests can include screenshots for app store listings. To add them:
-
-1. Capture screenshots from the live site (light/dark modes)
-2. Save as `screenshots/home-desktop.png` (1280x720) and `screenshots/home-mobile.png` (390x844)
-3. The manifest entries in `web/src/app/manifest.ts` already reference these paths
+`screenshots/home-desktop.png` (1280×720, wide) and
+`screenshots/home-mobile.png` (390×844, narrow) are real captures of the app
+shell referenced by the manifest's `screenshots` entries. Recapture them from a
+running dev server with Playwright when the shell changes.

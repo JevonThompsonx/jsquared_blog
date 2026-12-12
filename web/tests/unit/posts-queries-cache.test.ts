@@ -135,4 +135,12 @@ describe("listPublishedPosts caching", () => {
     expect(posts).toHaveLength(1);
     expect(posts[0]?.slug).toBe("patagonia");
   });
+
+  it("derives list descriptions from the excerpt instead of full content", async () => {
+    listPublishedPostRecordsMock.mockResolvedValue([sampleRecord]);
+
+    const posts = await listPublishedPosts(12, 0);
+
+    expect(posts[0]?.description).toBe("Excerpt");
+  });
 });

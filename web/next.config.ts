@@ -3,7 +3,9 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const isProduction = process.env.NODE_ENV === "production";
-const bundleAnalyzer = withBundleAnalyzer({ enabled: process.env.ANALYZE === "true" });
+const bundleAnalyzer = withBundleAnalyzer({
+  enabled: process.env.ANALYZE === "true",
+});
 
 // 6.S.1: CSP is now set dynamically per-request by proxy.ts (with a per-request nonce).
 // next.config.ts only sets the remaining non-CSP security headers.
@@ -23,7 +25,8 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()",
+    value:
+      "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()",
   },
   {
     key: "Cross-Origin-Opener-Policy",
@@ -84,6 +87,10 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // WebP only: the sharp/libvips build available here reports no AVIF
+    // encoder (`sharp.format.avif.output === false`), so enabling image/avif
+    // would risk failing optimizer requests. Next's default is WebP.
+    formats: ["image/webp"],
     remotePatterns: [
       {
         protocol: "https",
@@ -117,29 +124,31 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default bundleAnalyzer(withSentryConfig(nextConfig, {
-  org: "jsquared-vf",
-  project: "jsquaredblog",
+export default bundleAnalyzer(
+  withSentryConfig(nextConfig, {
+    org: "jsquared-vf",
+    project: "jsquaredblog",
 
-  // Upload source maps to Sentry for readable stack traces in production.
-  // Set SENTRY_AUTH_TOKEN in Vercel environment variables (do not commit).
-  authToken: process.env.SENTRY_AUTH_TOKEN,
+    // Upload source maps to Sentry for readable stack traces in production.
+    // Set SENTRY_AUTH_TOKEN in Vercel environment variables (do not commit).
+    authToken: process.env.SENTRY_AUTH_TOKEN,
 
-  // Upload a wider set of client files for better stack trace resolution
-  widenClientFileUpload: true,
+    // Upload a wider set of client files for better stack trace resolution
+    widenClientFileUpload: true,
 
-  // Proxy Sentry requests through a first-party path to reduce ad-blocker noise
-  tunnelRoute: "/_err",
+    // Proxy Sentry requests through a first-party path to reduce ad-blocker noise
+    tunnelRoute: "/_err",
 
-  // Suppress non-CI source map upload logs
-  silent: !process.env.CI,
+    // Suppress non-CI source map upload logs
+    silent: !process.env.CI,
 
-  webpack: {
-    // Tree-shake Sentry debug logging from webpack bundles.
-    treeshake: {
-      removeDebugLogging: true,
+    webpack: {
+      // Tree-shake Sentry debug logging from webpack bundles.
+      treeshake: {
+        removeDebugLogging: true,
+      },
+      // Automatically instrument supported server functions in webpack builds.
+      autoInstrumentServerFunctions: true,
     },
-    // Automatically instrument supported server functions in webpack builds.
-    autoInstrumentServerFunctions: true,
-  },
-}));
+  }),
+);

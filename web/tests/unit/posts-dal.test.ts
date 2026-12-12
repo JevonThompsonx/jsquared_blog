@@ -117,7 +117,11 @@ vi.mock("drizzle-orm", () => {
     count: vi.fn(() => ({ op: "count_star" })),
     desc: vi.fn((col: unknown) => ({ op: "desc", col })),
     eq,
-    inArray: vi.fn((col: unknown, vals: unknown) => ({ op: "inArray", col, vals })),
+    inArray: vi.fn((col: unknown, vals: unknown) => ({
+      op: "inArray",
+      col,
+      vals,
+    })),
     ne: vi.fn((col: unknown, val: unknown) => ({ op: "ne", col, val })),
     sql: Object.assign(
       vi.fn((strings: TemplateStringsArray) => ({ op: "sql", strings })),
@@ -210,6 +214,17 @@ describe("listPublishedPostRecordsByCategory", () => {
       (call) => call.col === "status" && call.val === "published",
     );
     expect(statusMatch).toBeDefined();
+  });
+
+  it("does not select full post content in list queries", async () => {
+    buildPostsByCategoryChain([]);
+
+    await listPublishedPostRecordsByCategory("van-life", 20, 0);
+
+    const selection = mockSelect.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(selection).not.toHaveProperty("contentJson");
+    expect(selection).not.toHaveProperty("contentHtml");
+    expect(selection).toHaveProperty("contentPlainText");
   });
 });
 

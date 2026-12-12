@@ -169,6 +169,13 @@
       "when": 1779024000000,
       "tag": "0023_post_revisions_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797060235979,
+      "tag": "0024_newsletter_subscriptions",
+      "breakpoints": true
     }
   ]
 }

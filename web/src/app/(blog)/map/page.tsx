@@ -3,8 +3,10 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import type { MapPost } from "@/components/blog/world-map";
 import { WorldMapClient } from "@/components/blog/world-map-client";
 import { getPublicEnv } from "@/lib/env";
+import { canonicalUrl } from "@/lib/seo";
 import { listAllPublishedPosts } from "@/server/queries/posts";
 import { listPublicWishlistPlaces } from "@/server/queries/wishlist";
 import type { BlogPost } from "@/types/blog";
@@ -12,6 +14,7 @@ import type { BlogPost } from "@/types/blog";
 export const metadata: Metadata = {
   title: "Adventure Map",
   description: "Every J²Adventures story, pinned to the place it happened.",
+  alternates: { canonical: canonicalUrl("/map") },
 };
 
 // MapLibre (~700KB) is code-split via the client wrapper below
@@ -55,6 +58,21 @@ export default async function MapPage({
   const wishlistCount = wishlistPlaces.filter(
     (p) => p.locationLat !== null && p.locationLng !== null,
   ).length;
+  // The map only needs a small subset of each post; keep the client payload
+  // free of content, tags, images and other fields the map never reads.
+  const mapPosts: MapPost[] = allPosts.map((post) => ({
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    locationName: post.locationName,
+    locationLat: post.locationLat,
+    locationLng: post.locationLng,
+    locationZoom: post.locationZoom,
+    iovanderUrl: post.iovanderUrl,
+    imageUrl: post.imageUrl,
+    category: post.category,
+    createdAt: post.createdAt,
+  }));
   const summary = mapLoadFailed
     ? "Story locations are temporarily unavailable."
     : showWishlist
@@ -91,7 +109,7 @@ export default async function MapPage({
           <div aria-label="Explore posts by location" role="region">
             <WorldMapClient
               apiKey={NEXT_PUBLIC_STADIA_MAPS_API_KEY}
-              posts={allPosts}
+              posts={mapPosts}
               wishlistPlaces={showWishlist ? wishlistPlaces : []}
             />
           </div>

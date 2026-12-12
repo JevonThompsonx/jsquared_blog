@@ -20,13 +20,18 @@ vi.mock("@/server/dal/profiles", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "127.0.0.1"),
-  tooManyRequests: vi.fn(() => NextResponse.json({ error: "Too many requests" }, { status: 429 })),
+  tooManyRequests: vi.fn(() =>
+    NextResponse.json({ error: "Too many requests" }, { status: 429 }),
+  ),
 }));
 
 import { GET, PATCH } from "@/app/api/account/profile/route";
 import { checkRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { getRequestSupabaseUser } from "@/lib/supabase/server";
-import { ensurePublicAppUser, getPublicAppUserBySupabaseId } from "@/server/auth/public-users";
+import {
+  ensurePublicAppUser,
+  getPublicAppUserBySupabaseId,
+} from "@/server/auth/public-users";
 import { getProfileByUserId, updateProfileFields } from "@/server/dal/profiles";
 
 function makeSupabaseUser(id = "supabase-user-1"): User {
@@ -47,7 +52,9 @@ describe("GET /api/account/profile", () => {
   it("returns 401 when unauthenticated", async () => {
     vi.mocked(getRequestSupabaseUser).mockResolvedValue(null);
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
@@ -61,10 +68,15 @@ describe("GET /api/account/profile", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response).toBe(throttled);
     expect(vi.mocked(getPublicAppUserBySupabaseId)).not.toHaveBeenCalled();
@@ -92,7 +104,9 @@ describe("GET /api/account/profile", () => {
       themePreference: null,
     });
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -131,7 +145,9 @@ describe("GET /api/account/profile", () => {
       themePreference: null,
     });
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response.status).toBe(200);
     expect(vi.mocked(ensurePublicAppUser)).toHaveBeenCalledWith(supabaseUser);
@@ -187,7 +203,9 @@ describe("GET /api/account/profile", () => {
       avatarUrl: null,
     });
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response.status).toBe(200);
     expect(vi.mocked(ensurePublicAppUser)).toHaveBeenCalledWith(supabaseUser);
@@ -230,7 +248,9 @@ describe("GET /api/account/profile", () => {
       avatarUrl: null,
     });
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Profile not found" });
@@ -251,9 +271,13 @@ describe("GET /api/account/profile", () => {
       displayName: "Reader",
       avatarUrl: null,
     });
-    vi.mocked(getProfileByUserId).mockRejectedValue(new Error("database offline"));
+    vi.mocked(getProfileByUserId).mockRejectedValue(
+      new Error("database offline"),
+    );
 
-    const response = await GET(new Request("http://localhost/api/account/profile"));
+    const response = await GET(
+      new Request("http://localhost/api/account/profile"),
+    );
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Failed to load profile" });
@@ -268,10 +292,12 @@ describe("PATCH /api/account/profile", () => {
   it("returns 401 when unauthenticated", async () => {
     vi.mocked(getRequestSupabaseUser).mockResolvedValue(null);
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ displayName: "Reader" }),
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ displayName: "Reader" }),
+      }),
+    );
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
@@ -285,13 +311,18 @@ describe("PATCH /api/account/profile", () => {
       remaining: 0,
       resetAt: Date.now() + 60_000,
     });
-    const throttled = NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    const throttled = NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429 },
+    );
     vi.mocked(tooManyRequests).mockReturnValue(throttled);
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ displayName: "Reader" }),
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ displayName: "Reader" }),
+      }),
+    );
 
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: "Too many requests" });
@@ -314,11 +345,13 @@ describe("PATCH /api/account/profile", () => {
       avatarUrl: null,
     });
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: "{",
-      headers: { "content-type": "application/json" },
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: "{",
+        headers: { "content-type": "application/json" },
+      }),
+    );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid JSON" });
@@ -341,11 +374,37 @@ describe("PATCH /api/account/profile", () => {
       avatarUrl: null,
     });
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ displayName: "" }),
-      headers: { "content-type": "application/json" },
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ displayName: "" }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Invalid profile update" });
+    expect(vi.mocked(updateProfileFields)).not.toHaveBeenCalled();
+  });
+
+  it("rejects an avatar hosted outside Cloudinary or Supabase", async () => {
+    vi.mocked(getRequestSupabaseUser).mockResolvedValue(makeSupabaseUser());
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: true,
+      limit: 20,
+      remaining: 19,
+      resetAt: Date.now() + 60_000,
+    });
+
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          avatarUrl: "https://tracker.example/pixel.gif",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid profile update" });
@@ -369,17 +428,22 @@ describe("PATCH /api/account/profile", () => {
     });
     vi.mocked(updateProfileFields).mockResolvedValue(undefined);
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ displayName: "Updated Reader" }),
-      headers: { "content-type": "application/json" },
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ displayName: "Updated Reader" }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(vi.mocked(updateProfileFields)).toHaveBeenCalledWith("public-user-1", {
-      displayName: "Updated Reader",
-    });
+    expect(vi.mocked(updateProfileFields)).toHaveBeenCalledWith(
+      "public-user-1",
+      {
+        displayName: "Updated Reader",
+      },
+    );
   });
 
   it("passes explicit null-clearing fields through to updateProfileFields", async () => {
@@ -399,18 +463,23 @@ describe("PATCH /api/account/profile", () => {
     });
     vi.mocked(updateProfileFields).mockResolvedValue(undefined);
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ avatarUrl: null, themePreference: null }),
-      headers: { "content-type": "application/json" },
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ avatarUrl: null, themePreference: null }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(vi.mocked(updateProfileFields)).toHaveBeenCalledWith("public-user-1", {
-      avatarUrl: null,
-      themePreference: null,
-    });
+    expect(vi.mocked(updateProfileFields)).toHaveBeenCalledWith(
+      "public-user-1",
+      {
+        avatarUrl: null,
+        themePreference: null,
+      },
+    );
   });
 
   it("returns 200 and forwards successful profile updates", async () => {
@@ -430,23 +499,28 @@ describe("PATCH /api/account/profile", () => {
     });
     vi.mocked(updateProfileFields).mockResolvedValue(undefined);
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({
-        displayName: "Updated Reader",
-        avatarUrl: "https://example.com/avatar.png",
-        themePreference: "dark",
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          displayName: "Updated Reader",
+          avatarUrl: "https://res.cloudinary.com/demo/image/upload/avatar.png",
+          themePreference: "dark",
+        }),
+        headers: { "content-type": "application/json" },
       }),
-      headers: { "content-type": "application/json" },
-    }));
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(vi.mocked(updateProfileFields)).toHaveBeenCalledWith("public-user-1", {
-      displayName: "Updated Reader",
-      avatarUrl: "https://example.com/avatar.png",
-      themePreference: "dark",
-    });
+    expect(vi.mocked(updateProfileFields)).toHaveBeenCalledWith(
+      "public-user-1",
+      {
+        displayName: "Updated Reader",
+        avatarUrl: "https://res.cloudinary.com/demo/image/upload/avatar.png",
+        themePreference: "dark",
+      },
+    );
   });
 
   it("returns a safe 500 when profile updates fail unexpectedly", async () => {
@@ -466,13 +540,17 @@ describe("PATCH /api/account/profile", () => {
     });
     vi.mocked(updateProfileFields).mockRejectedValue(new Error("write failed"));
 
-    const response = await PATCH(new Request("http://localhost/api/account/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ displayName: "Updated Reader" }),
-      headers: { "content-type": "application/json" },
-    }));
+    const response = await PATCH(
+      new Request("http://localhost/api/account/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ displayName: "Updated Reader" }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Failed to update profile" });
+    expect(await response.json()).toEqual({
+      error: "Failed to update profile",
+    });
   });
 });

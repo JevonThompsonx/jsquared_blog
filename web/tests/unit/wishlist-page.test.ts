@@ -5,16 +5,29 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 vi.mock("next/image", () => ({
-  default: ({ alt, src, width, height, sizes, ...props }: React.ImgHTMLAttributes<HTMLImageElement> & { src: string }) =>
+  default: ({
+    alt,
+    src,
+    width,
+    height,
+    sizes,
+    ...props
+  }: React.ImgHTMLAttributes<HTMLImageElement> & { src: string }) =>
     createElement("img", { alt, src, width, height, sizes, ...props }),
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header"),
 }));
 
 vi.mock("@/components/blog/world-map", () => ({
-  WorldMap: ({ posts }: { posts: Array<{ id: string }> }) => createElement("div", { "data-testid": "world-map" }, `Map markers: ${posts.length}`),
+  WorldMap: ({ posts }: { posts: Array<{ id: string }> }) =>
+    createElement(
+      "div",
+      { "data-testid": "world-map" },
+      `Map markers: ${posts.length}`,
+    ),
 }));
 
 vi.mock("@/server/queries/wishlist", () => ({
@@ -35,8 +48,10 @@ import WishlistPage from "@/app/(blog)/wishlist/page";
 import { listPublicWishlistPlaces } from "@/server/queries/wishlist";
 
 const mockedGetPublicEnv = getPublicEnv as unknown as ReturnType<typeof vi.fn>;
-const mockedListPublicWishlistPlaces = listPublicWishlistPlaces as unknown as ReturnType<typeof vi.fn>;
-const mockedGetAdminServerSession = getAdminServerSession as unknown as ReturnType<typeof vi.fn>;
+const mockedListPublicWishlistPlaces =
+  listPublicWishlistPlaces as unknown as ReturnType<typeof vi.fn>;
+const mockedGetAdminServerSession =
+  getAdminServerSession as unknown as ReturnType<typeof vi.fn>;
 
 describe("WishlistPage", () => {
   afterEach(() => {
@@ -44,7 +59,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders an empty state when there are no public wishlist places", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedListPublicWishlistPlaces.mockResolvedValue([]);
     mockedGetAdminServerSession.mockResolvedValue(null);
 
@@ -56,7 +73,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders the wishlist map and list when public places exist", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key" });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -91,17 +110,31 @@ describe("WishlistPage", () => {
   });
 
   it("renders the wishlist shell when loading places fails", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key" });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
-    mockedListPublicWishlistPlaces.mockRejectedValue(new Error("database unavailable"));
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockedListPublicWishlistPlaces.mockRejectedValue(
+      new Error("database unavailable"),
+    );
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     const markup = renderToStaticMarkup(await WishlistPage());
 
     expect(markup).toContain("Travel Wishlist");
-    expect(markup).toContain("Wishlist temporarily unavailable. Please try again later.");
-    expect(markup.match(/Wishlist temporarily unavailable\. Please try again later\./g)?.length).toBe(1);
-    expect(markup).not.toContain("No destinations are on the public wishlist yet.");
+    expect(markup).toContain(
+      "Wishlist temporarily unavailable. Please try again later.",
+    );
+    expect(
+      markup.match(
+        /Wishlist temporarily unavailable\. Please try again later\./g,
+      )?.length,
+    ).toBe(1);
+    expect(markup).not.toContain(
+      "No destinations are on the public wishlist yet.",
+    );
     expect(markup).not.toContain("Map markers:");
     expect(markup).not.toContain('data-testid="public-wishlist-list"');
     expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -112,7 +145,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders a location group header for each distinct locationName", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -155,7 +190,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders a visitedYear badge when the place has a visitedYear", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -182,7 +219,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders a place image when imageUrl is present", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -209,7 +248,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders the place image with next/image sizing attributes (width, height, sizes)", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -240,7 +281,9 @@ describe("WishlistPage", () => {
   });
 
   it("does not render a place image when imageUrl is null", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -266,8 +309,12 @@ describe("WishlistPage", () => {
   });
 
   it("renders an admin edit link per place when an admin session is active", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
-    mockedGetAdminServerSession.mockResolvedValue({ user: { id: "admin-1", role: "admin" } });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
+    mockedGetAdminServerSession.mockResolvedValue({
+      user: { id: "admin-1", role: "admin" },
+    });
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
         id: "place-99",
@@ -293,7 +340,9 @@ describe("WishlistPage", () => {
   });
 
   it("does not render admin edit links for non-admin visitors", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -319,7 +368,9 @@ describe("WishlistPage", () => {
   });
 
   it("renders an internal destination link when detailSlug is present", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -345,7 +396,9 @@ describe("WishlistPage", () => {
   });
 
   it("does not render an internal destination link when detailSlug is absent", async () => {
-    mockedGetPublicEnv.mockReturnValue({ NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined });
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
     mockedGetAdminServerSession.mockResolvedValue(null);
     mockedListPublicWishlistPlaces.mockResolvedValue([
       {
@@ -369,5 +422,40 @@ describe("WishlistPage", () => {
 
     expect(markup).not.toContain('href="/wishlist/banff-gondola"');
   });
-});
 
+  it("asks the DAL to hide visited stops by default and offers an opt-in link", async () => {
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
+    mockedGetAdminServerSession.mockResolvedValue(null);
+    mockedListPublicWishlistPlaces.mockResolvedValue([]);
+
+    const markup = renderToStaticMarkup(await WishlistPage());
+
+    expect(mockedListPublicWishlistPlaces).toHaveBeenCalledWith({
+      includeVisited: false,
+    });
+    expect(markup).toContain("Show visited places");
+    expect(markup).toContain('href="/wishlist?includeVisited=1"');
+  });
+
+  it("includes visited stops when the visitor opts in", async () => {
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
+    });
+    mockedGetAdminServerSession.mockResolvedValue(null);
+    mockedListPublicWishlistPlaces.mockResolvedValue([]);
+
+    const markup = renderToStaticMarkup(
+      await WishlistPage({
+        searchParams: Promise.resolve({ includeVisited: "1" }),
+      }),
+    );
+
+    expect(mockedListPublicWishlistPlaces).toHaveBeenCalledWith({
+      includeVisited: true,
+    });
+    expect(markup).toContain("Hide visited places");
+    expect(markup).toContain('href="/wishlist"');
+  });
+});

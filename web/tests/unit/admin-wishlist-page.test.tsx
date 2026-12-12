@@ -30,6 +30,7 @@ vi.mock("@/app/admin/wishlist/actions", () => ({
   updateWishlistPlaceAction: vi.fn(),
   deleteWishlistPlaceAction: vi.fn(),
   checkOffWishlistPlaceAction: vi.fn(),
+  importIOverlanderPlaceAction: vi.fn(),
 }));
 
 vi.mock("@/components/admin/wishlist-location-autocomplete", () => ({
@@ -56,7 +57,9 @@ describe("AdminWishlistPage", () => {
   });
 
   it("redirects non-admin visitors before loading wishlist data", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue({ user: { id: "reader-1", role: "reader" } } as never);
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { id: "reader-1", role: "reader" },
+    } as never);
 
     await expect(AdminWishlistPage()).rejects.toThrow(redirectError);
 
@@ -65,7 +68,9 @@ describe("AdminWishlistPage", () => {
   });
 
   it("renders the wishlist management shell for admins", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue({ user: { id: "admin-1", role: "admin" } } as never);
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { id: "admin-1", role: "admin" },
+    } as never);
     vi.mocked(listAdminWishlistPlaces).mockResolvedValue([
       {
         id: "place-1",
@@ -96,7 +101,9 @@ describe("AdminWishlistPage", () => {
     expect(markup).toContain("admin-wishlist-create-form");
     expect(markup).toContain("admin-wishlist-update-form");
     expect(markup).toContain("admin-wishlist-delete-form");
-    expect(markup).toContain('<input type="checkbox" name="isPublic" checked=""');
+    expect(markup).toContain(
+      '<input type="checkbox" name="isPublic" checked=""',
+    );
     expect(markup).toContain('name="visitedYear"');
     expect(markup).toContain('name="imageUrl"');
     expect(markup).toContain('name="detailSlug"');

@@ -19,16 +19,23 @@ export default function ErrorPage({
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col items-start justify-center px-4 py-14 text-[var(--foreground)] sm:px-6 sm:py-16">
       <FeedbackPanel
-        actions={(
+        actions={
           <>
-            <button className="rounded-full bg-[var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white" onClick={reset} type="button">
+            <button
+              className="rounded-full bg-[var(--btn-bg)] px-5 py-3 text-sm font-semibold text-[var(--btn-text)]"
+              onClick={reset}
+              type="button"
+            >
               Try again
             </button>
-            <Link className="rounded-full border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)]" href="/">
+            <Link
+              className="rounded-full border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)]"
+              href="/"
+            >
               Return home
             </Link>
           </>
-        )}
+        }
         description="That page hit a snag. Try again, head back to the homepage, or return to the editor if you were in the middle of publishing."
         eyebrow="Trail interrupted"
         title="Something went sideways."

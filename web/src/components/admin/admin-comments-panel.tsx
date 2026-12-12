@@ -4,11 +4,34 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import { AdminCommentCard } from "./admin-comment-card";
-import type { CommentModerationAction, CommentVisibility } from "@/server/forms/comments";
+import type {
+  CommentModerationAction,
+  CommentVisibility,
+} from "@/server/forms/comments";
+import {
+  applyModerationUpdates,
+  chunkModerationIds,
+  getBulkModerationAvailability,
+  getBulkModerationMessage,
+  getEligibleModerationIds,
+} from "@/lib/admin-comment-bulk";
 
 export type AdminCommentSortOption = "likes" | "newest" | "oldest";
 
-const ADMIN_COMMENT_SORT_OPTIONS: AdminCommentSortOption[] = ["newest", "oldest", "likes"];
+const ADMIN_COMMENT_SORT_OPTIONS: AdminCommentSortOption[] = [
+  "newest",
+  "oldest",
+  "likes",
+];
+
+type BulkActionable = "hide" | "unhide" | "flag" | "unflag";
+
+const BULK_ACTIONS: { action: BulkActionable; label: string }[] = [
+  { action: "hide", label: "Hide" },
+  { action: "unhide", label: "Unhide" },
+  { action: "flag", label: "Flag" },
+  { action: "unflag", label: "Unflag" },
+];
 
 export type AdminCommentDTO = {
   id: string;
@@ -72,7 +95,9 @@ const ModerateResponseSchema = z.object({
   ),
 });
 
-export type AdminCommentThread = AdminCommentDTO & { replies: AdminCommentDTO[] };
+export type AdminCommentThread = AdminCommentDTO & {
+  replies: AdminCommentDTO[];
+};
 
 type CommentSummaryStat = {
   label: string;
@@ -103,7 +128,10 @@ function getOptimisticComment(
   return { ...comment, isFlagged: false };
 }
 
-function buildThreads(flat: AdminCommentDTO[], sortBy: AdminCommentSortOption): AdminCommentThread[] {
+function buildThreads(
+  flat: AdminCommentDTO[],
+  sortBy: AdminCommentSortOption,
+): AdminCommentThread[] {
   const topLevel = flat.filter((c) => !c.parentId);
   const replyMap = new Map<string, AdminCommentDTO[]>();
 
@@ -116,7 +144,13 @@ function buildThreads(flat: AdminCommentDTO[], sortBy: AdminCommentSortOption): 
 
   // Sort replies oldest-first always — create sorted copies in place
   for (const [parentId, replies] of replyMap) {
-    replyMap.set(parentId, [...replies].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
+    replyMap.set(
+      parentId,
+      [...replies].sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      ),
+    );
   }
 
   // Sort top-level by the selected option
@@ -127,10 +161,16 @@ function buildThreads(flat: AdminCommentDTO[], sortBy: AdminCommentSortOption): 
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   } else if (sortBy === "oldest") {
-    sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    sorted.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
   } else {
     // newest
-    sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    sorted.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
   }
 
   return sorted.map((c) => ({ ...c, replies: replyMap.get(c.id) ?? [] }));
@@ -142,41 +182,60 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState<AdminCommentSortOption>("newest");
   const [error, setError] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<CommentModerationAction | null>(
+    null,
+  );
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
 
-  const fetchComments = useCallback(async (preserveExisting: boolean) => {
-    if (preserveExisting) {
-      setIsRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-
-    setError(null);
-
-    try {
-      const searchParams = new URLSearchParams({ sort: sortBy });
-      const resp = await fetch(`/api/admin/posts/${encodeURIComponent(postId)}/comments?${searchParams.toString()}`);
-      if (!resp.ok) {
-        throw new Error("Failed to load admin comments");
+  const fetchComments = useCallback(
+    async (preserveExisting: boolean) => {
+      if (preserveExisting) {
+        setIsRefreshing(true);
+      } else {
+        setLoading(true);
       }
-      const json = await resp.json();
-      const data = CommentsResponseSchema.parse(json);
-      setComments(data.comments);
-    } catch {
-      setError("Failed to load comments.");
-    } finally {
-      setLoading(false);
-      setIsRefreshing(false);
-      hasLoadedRef.current = true;
-    }
-  }, [postId, sortBy]);
+
+      setError(null);
+
+      try {
+        const searchParams = new URLSearchParams({ sort: sortBy });
+        const resp = await fetch(
+          `/api/admin/posts/${encodeURIComponent(postId)}/comments?${searchParams.toString()}`,
+        );
+        if (!resp.ok) {
+          throw new Error("Failed to load admin comments");
+        }
+        const json = await resp.json();
+        const data = CommentsResponseSchema.parse(json);
+        setComments(data.comments);
+        setSelectedIds((current) => {
+          const existing = new Set(data.comments.map((comment) => comment.id));
+          const next = new Set([...current].filter((id) => existing.has(id)));
+          return next.size === current.size ? current : next;
+        });
+      } catch {
+        setError("Failed to load comments.");
+      } finally {
+        setLoading(false);
+        setIsRefreshing(false);
+        hasLoadedRef.current = true;
+      }
+    },
+    [postId, sortBy],
+  );
 
   useEffect(() => {
     void fetchComments(hasLoadedRef.current);
   }, [fetchComments]);
 
-  const handleModerate = async (commentId: string, action: CommentModerationAction) => {
-    const previousComment = comments.find((comment) => comment.id === commentId) ?? null;
+  const handleModerate = async (
+    commentId: string,
+    action: CommentModerationAction,
+  ) => {
+    const previousComment =
+      comments.find((comment) => comment.id === commentId) ?? null;
 
     if (!previousComment) {
       throw new Error("Comment not found");
@@ -210,7 +269,9 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
         throw new Error("Comment no longer exists");
       }
 
-      const updatedComment = result.comments.find((comment) => comment.commentId === commentId);
+      const updatedComment = result.comments.find(
+        (comment) => comment.commentId === commentId,
+      );
       if (!updatedComment) {
         throw new Error("Moderation response was incomplete");
       }
@@ -244,11 +305,111 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
     }
   };
 
-  const threads = useMemo(() => buildThreads(comments, sortBy), [comments, sortBy]);
+  const toggleSelected = (commentId: string) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(commentId)) {
+        next.delete(commentId);
+      } else {
+        next.add(commentId);
+      }
+      return next;
+    });
+  };
+
+  const selectedComments = useMemo(
+    () => comments.filter((comment) => selectedIds.has(comment.id)),
+    [comments, selectedIds],
+  );
+  const bulkAvailability = useMemo(
+    () => getBulkModerationAvailability(selectedComments),
+    [selectedComments],
+  );
+  const allSelected =
+    comments.length > 0 &&
+    comments.every((comment) => selectedIds.has(comment.id));
+  const isIndeterminate =
+    !allSelected && comments.some((comment) => selectedIds.has(comment.id));
+
+  const toggleSelectAll = () => {
+    setSelectedIds(
+      allSelected ? new Set() : new Set(comments.map((comment) => comment.id)),
+    );
+  };
+
+  const handleBulkModerate = async (action: CommentModerationAction) => {
+    const ids = getEligibleModerationIds(selectedComments, action);
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    const snapshot = comments;
+    setBulkAction(action);
+    setBulkMessage(null);
+    setComments((current) =>
+      current.map((comment) =>
+        ids.includes(comment.id)
+          ? getOptimisticComment(comment, action)
+          : comment,
+      ),
+    );
+
+    try {
+      let updatedCount = 0;
+      let unchangedCount = 0;
+      const missingIds: string[] = [];
+
+      for (const chunk of chunkModerationIds(ids)) {
+        const response = await fetch("/api/admin/comments/moderate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ commentIds: chunk, action }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to moderate comments");
+        }
+
+        const result = ModerateResponseSchema.parse(await response.json());
+        updatedCount += result.updatedCount;
+        unchangedCount += result.unchangedCount;
+        missingIds.push(...result.missingIds);
+        setComments((current) =>
+          applyModerationUpdates(current, result.comments),
+        );
+      }
+
+      setSelectedIds(new Set());
+      setBulkMessage(
+        getBulkModerationMessage(action, {
+          updatedCount,
+          unchangedCount,
+          missingIds,
+        }),
+      );
+    } catch {
+      setComments(snapshot);
+      setBulkMessage("Bulk action failed. Please try again.");
+    } finally {
+      setBulkAction(null);
+    }
+  };
+
+  const threads = useMemo(
+    () => buildThreads(comments, sortBy),
+    [comments, sortBy],
+  );
   const summaryStats = useMemo<CommentSummaryStat[]>(() => {
-    const topLevelCount = comments.filter((comment) => comment.parentId === null).length;
-    const hiddenCount = comments.filter((comment) => comment.visibility === "hidden").length;
-    const deletedCount = comments.filter((comment) => comment.visibility === "deleted").length;
+    const topLevelCount = comments.filter(
+      (comment) => comment.parentId === null,
+    ).length;
+    const hiddenCount = comments.filter(
+      (comment) => comment.visibility === "hidden",
+    ).length;
+    const deletedCount = comments.filter(
+      (comment) => comment.visibility === "deleted",
+    ).length;
     const flaggedCount = comments.filter((comment) => comment.isFlagged).length;
 
     return [
@@ -267,7 +428,10 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
           <div className="h-4 w-28 rounded-full bg-[var(--accent-soft)]" />
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 xl:grid-cols-5">
             {[0, 1, 2, 3, 4].map((item) => (
-              <div key={item} className="rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3">
+              <div
+                key={item}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3"
+              >
                 <div className="h-3 w-16 rounded-full bg-[var(--surface-strong)]" />
                 <div className="mt-3 h-7 w-10 rounded-full bg-[var(--surface-strong)]" />
               </div>
@@ -276,7 +440,10 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
         </div>
 
         {[0, 1, 2].map((item) => (
-          <div key={item} className="animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 sm:p-6">
+          <div
+            key={item}
+            className="animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 sm:p-6"
+          >
             <div className="flex flex-wrap items-center gap-3">
               <div className="h-4 w-28 rounded-full bg-[var(--surface-strong)]" />
               <div className="h-4 w-20 rounded-full bg-[var(--surface-strong)]" />
@@ -303,9 +470,13 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Thread review</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+              Thread review
+            </p>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-secondary)]">
-              Review the full conversation in place. Hidden and deleted comments stay visible here so moderation decisions keep their original context.
+              Review the full conversation in place. Hidden and deleted comments
+              stay visible here so moderation decisions keep their original
+              context.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -333,8 +504,13 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
                       : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]";
 
               return (
-                <div key={stat.label} className={`rounded-2xl border px-4 py-3 ${toneClasses}`}>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-80">{stat.label}</p>
+                <div
+                  key={stat.label}
+                  className={`rounded-2xl border px-4 py-3 ${toneClasses}`}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-80">
+                    {stat.label}
+                  </p>
                   <p className="mt-2 text-2xl font-semibold">{stat.value}</p>
                 </div>
               );
@@ -374,6 +550,71 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
         </div>
       ) : null}
 
+      {comments.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)] px-4 py-3">
+          <input
+            aria-label="Select all comments"
+            checked={allSelected}
+            className="h-5 w-5 cursor-pointer rounded border-[var(--border)] accent-[var(--accent)]"
+            onChange={toggleSelectAll}
+            ref={(element) => {
+              if (element) {
+                element.indeterminate = isIndeterminate;
+              }
+            }}
+            type="checkbox"
+          />
+          <span className="text-sm font-semibold text-[var(--foreground)]">
+            {selectedIds.size > 0
+              ? `${selectedIds.size} selected`
+              : "Select comments to moderate in bulk"}
+          </span>
+          {bulkMessage ? (
+            <p
+              aria-live="polite"
+              className="text-sm text-[var(--text-secondary)]"
+              role="status"
+            >
+              {bulkMessage}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {selectedIds.size > 0 ? (
+        <div
+          aria-label="Bulk moderation actions"
+          className="fixed bottom-3 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-3 rounded-[0.75rem] border border-[var(--border)] bg-[var(--surface-strong)] px-4 py-3 text-[var(--text-primary)] shadow-[var(--card-shell-shadow)] backdrop-blur-[12px] sm:bottom-6 sm:left-auto sm:right-6 sm:w-auto sm:gap-4 sm:px-5"
+          role="region"
+        >
+          <span className="text-sm font-semibold">
+            {selectedIds.size} selected
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {BULK_ACTIONS.map(({ action, label }) => (
+              <button
+                aria-label={`${label} selected comments`}
+                className="rounded-full border border-[var(--border)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-[background-color,border-color] duration-150 ease-in-out hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-50"
+                disabled={bulkAction !== null || !bulkAvailability[action]}
+                key={action}
+                onClick={() => void handleBulkModerate(action)}
+                type="button"
+              >
+                {bulkAction === action ? "Applying..." : label}
+              </button>
+            ))}
+            <button
+              className="rounded-full border border-[var(--border)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-[background-color,border-color] duration-150 ease-in-out hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
+              disabled={bulkAction !== null}
+              onClick={() => setSelectedIds(new Set())}
+              type="button"
+            >
+              Clear selection
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {threads.length === 0 ? (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card-bg)] py-12 text-center text-[var(--text-secondary)]">
           No comments have been posted on this story.
@@ -381,7 +622,7 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
       ) : (
         <div
           aria-busy={isRefreshing}
-          className={`space-y-8 transition-opacity duration-300 ${isRefreshing ? "pointer-events-none opacity-70" : ""}`}
+          className={`space-y-8 transition-opacity duration-300 ${isRefreshing ? "pointer-events-none opacity-70" : ""} ${selectedIds.size > 0 ? "pb-28" : ""}`}
         >
           {threads.map((thread) => (
             <div key={thread.id} className="space-y-4">
@@ -389,6 +630,8 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
                 comment={thread}
                 isReply={false}
                 onModerate={handleModerate}
+                onSelectedChange={() => toggleSelected(thread.id)}
+                selected={selectedIds.has(thread.id)}
               />
               {thread.replies.map((reply) => (
                 <AdminCommentCard
@@ -396,6 +639,8 @@ export function AdminCommentsPanel({ postId }: { postId: string }) {
                   comment={reply}
                   isReply
                   onModerate={handleModerate}
+                  onSelectedChange={() => toggleSelected(reply.id)}
+                  selected={selectedIds.has(reply.id)}
                 />
               ))}
             </div>

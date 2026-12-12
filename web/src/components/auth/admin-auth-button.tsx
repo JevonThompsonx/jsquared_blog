@@ -7,7 +7,10 @@ type AdminAuthButtonProps = {
   disabled?: boolean;
 };
 
-export function AdminAuthButton({ isSignedIn, disabled = false }: AdminAuthButtonProps) {
+export function AdminAuthButton({
+  isSignedIn,
+  disabled = false,
+}: AdminAuthButtonProps) {
   if (isSignedIn) {
     return (
       <button
@@ -22,7 +25,7 @@ export function AdminAuthButton({ isSignedIn, disabled = false }: AdminAuthButto
 
   return (
     <button
-      className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-semibold text-white"
+      className="rounded-full bg-[var(--btn-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-text)]"
       disabled={disabled}
       onClick={() => signIn("github", { callbackUrl: "/admin" })}
       type="button"

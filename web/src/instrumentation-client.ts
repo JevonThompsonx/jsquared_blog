@@ -1,5 +1,13 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { shouldEnableSessionReplay } from "@/lib/observability";
+
+// Session Replay is only started on authenticated surfaces; the public shell
+// keeps error and tracing capture without replay's recording overhead.
+const enableSessionReplay =
+  typeof window !== "undefined" &&
+  shouldEnableSessionReplay(window.location.pathname);
+
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
@@ -12,8 +20,8 @@ Sentry.init({
   tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
 
   // Session Replay: record 10% of all sessions, 100% of sessions that hit an error
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
+  replaysSessionSampleRate: enableSessionReplay ? 0.1 : 0,
+  replaysOnErrorSampleRate: enableSessionReplay ? 1.0 : 0,
 
   // Structured logs forwarded to Sentry's Logs product
   enableLogs: true,
@@ -21,9 +29,17 @@ Sentry.init({
   // Disable client reports (SDK telemetry about dropped events)
   sendClientReports: false,
 
-  integrations: [
-    Sentry.replayIntegration(),
-  ],
+  integrations: enableSessionReplay
+    ? [
+        // Replay is privacy-first: never capture form values, visible text or
+        // media that could contain emails or personal details (SEC-1 / T2.2).
+        Sentry.replayIntegration({
+          maskAllInputs: true,
+          maskAllText: true,
+          blockAllMedia: true,
+        }),
+      ]
+    : [],
 
   debug: false,
   enabled: process.env.NODE_ENV === "production",

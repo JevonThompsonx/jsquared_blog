@@ -3,14 +3,31 @@ import "server-only";
 import { and, asc, desc, eq, like, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { categories, comments, mediaAssets, postBookmarks, postImages, postTags, posts, series, tags } from "@/drizzle/schema";
+import {
+  categories,
+  comments,
+  mediaAssets,
+  postBookmarks,
+  postImages,
+  postTags,
+  posts,
+  series,
+  tags,
+} from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
 import { getPostColumnCapabilities } from "@/server/dal/post-column-capabilities";
 import { hasPostViewCountColumn } from "@/server/dal/posts";
 import { listLinksForPost } from "@/server/dal/post-links";
 
 const adminPostStatusSchema = z.enum(["draft", "published", "scheduled"]);
-const adminPostSortSchema = z.enum(["updated-desc", "created-desc", "created-asc", "published-desc", "title-asc", "views-desc"]);
+const adminPostSortSchema = z.enum([
+  "updated-desc",
+  "created-desc",
+  "created-asc",
+  "published-desc",
+  "title-asc",
+  "views-desc",
+]);
 
 export const adminPostListFiltersSchema = z.object({
   query: z.string().trim().max(120).optional().default(""),
@@ -42,7 +59,8 @@ export type AdminPostRecord = {
 
 export type AdminEditablePostRecord = AdminPostRecord & {
   categoryId: string | null;
-  layoutType: "standard" | "split-horizontal" | "split-vertical" | "hover" | null;
+  layoutType:
+    "standard" | "split-horizontal" | "split-vertical" | "hover" | null;
   contentJson: string;
   contentFormat: "tiptap-json" | "legacy-html";
   contentHtml: string | null;
@@ -84,6 +102,7 @@ export type AdminCategoryRecord = {
   id: string;
   name: string;
   slug: string;
+  updatedAt?: Date | null;
 };
 
 export type AdminPostCounts = {
@@ -110,7 +129,12 @@ function buildAdminPostWhere(filters: AdminPostListFilters) {
   }
 
   if (filters.category) {
-    clauses.push(or(eq(categories.slug, filters.category), eq(categories.name, filters.category)));
+    clauses.push(
+      or(
+        eq(categories.slug, filters.category),
+        eq(categories.name, filters.category),
+      ),
+    );
   }
 
   if (filters.query) {
@@ -136,7 +160,10 @@ function getAdminViewCountSelection(hasViewCount: boolean) {
   return hasViewCount ? posts.viewCount : sql<number>`0`;
 }
 
-function getAdminPostOrder(sort: AdminPostListFilters["sort"], hasViewCount: boolean) {
+function getAdminPostOrder(
+  sort: AdminPostListFilters["sort"],
+  hasViewCount: boolean,
+) {
   switch (sort) {
     case "created-desc":
       return [desc(posts.createdAt), desc(posts.updatedAt)];
@@ -147,14 +174,18 @@ function getAdminPostOrder(sort: AdminPostListFilters["sort"], hasViewCount: boo
     case "title-asc":
       return [asc(posts.title), desc(posts.updatedAt)];
     case "views-desc":
-      return hasViewCount ? [desc(posts.viewCount), desc(posts.updatedAt)] : [desc(posts.updatedAt), desc(posts.createdAt)];
+      return hasViewCount
+        ? [desc(posts.viewCount), desc(posts.updatedAt)]
+        : [desc(posts.updatedAt), desc(posts.createdAt)];
     case "updated-desc":
     default:
       return [desc(posts.updatedAt), desc(posts.createdAt)];
   }
 }
 
-export async function listAdminPostRecords(rawFilters?: Partial<AdminPostListFilters>): Promise<AdminPostListResult> {
+export async function listAdminPostRecords(
+  rawFilters?: Partial<AdminPostListFilters>,
+): Promise<AdminPostListResult> {
   const filters = adminPostListFiltersSchema.parse(rawFilters ?? {});
   const db = getDb();
   const hasViewCount = await hasPostViewCountColumn();
@@ -226,7 +257,9 @@ export async function getAdminPostCounts(): Promise<AdminPostCounts> {
   };
 }
 
-export async function getAdminEditablePostById(postId: string): Promise<AdminEditablePostRecord | null> {
+export async function getAdminEditablePostById(
+  postId: string,
+): Promise<AdminEditablePostRecord | null> {
   const db = getDb();
   const caps = await getPostColumnCapabilities();
   const rows = await db
@@ -326,7 +359,12 @@ export async function getAdminEditablePostById(postId: string): Promise<AdminEdi
     songUrl: post.songUrl ?? null,
     tags: postTagRows,
     galleryImages: galleryRows,
-    links: linkRows.map((l) => ({ id: l.id, label: l.label, url: l.url, sortOrder: l.sortOrder })),
+    links: linkRows.map((l) => ({
+      id: l.id,
+      label: l.label,
+      url: l.url,
+      sortOrder: l.sortOrder,
+    })),
     commentCount: post.commentCount,
     bookmarkCount: post.bookmarkCount,
   };
@@ -334,10 +372,23 @@ export async function getAdminEditablePostById(postId: string): Promise<AdminEdi
 
 export async function listAdminCategories(): Promise<AdminCategoryRecord[]> {
   const db = getDb();
-  return db.select({ id: categories.id, name: categories.name, slug: categories.slug }).from(categories).orderBy(categories.name);
+  return db
+    .select({
+      id: categories.id,
+      name: categories.name,
+      slug: categories.slug,
+      updatedAt: categories.updatedAt,
+    })
+    .from(categories)
+    .orderBy(categories.name);
 }
 
-export async function listAllAdminTags(): Promise<Array<{ id: string; name: string; slug: string }>> {
+export async function listAllAdminTags(): Promise<
+  Array<{ id: string; name: string; slug: string }>
+> {
   const db = getDb();
-  return db.select({ id: tags.id, name: tags.name, slug: tags.slug }).from(tags).orderBy(tags.name);
+  return db
+    .select({ id: tags.id, name: tags.name, slug: tags.slug })
+    .from(tags)
+    .orderBy(tags.name);
 }

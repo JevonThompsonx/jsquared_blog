@@ -29,7 +29,7 @@
 | 7 | `feat/performance-and-reliability` | ✅ Merged | [#50](https://github.com/JevonThompsonx/jsquared_blog/pull/50) | 2026-06-15 | 5-6h | Caching, image opt, Sentry, rate limits |
 | 8 | `feat/site-search` | ✅ Merged | [#51](https://github.com/JevonThompsonx/jsquared_blog/pull/51) | 2026-06-15 | 4-6h | /search page, Cmd+K shortcut |
 | 9 | `chore/cleanup-and-hardening` | ✅ Merged | [#52](https://github.com/JevonThompsonx/jsquared_blog/pull/52) | 2026-06-15 | 3-4h | Zod validation, Cloudinary cleanup, logging |
-| 10 | `feat/polish` | ✅ Merged | [#53](https://github.com/JevonThompsonx/jsquared_blog/pull/53) | 2026-06-15 | 4-5h | Print styles, a11y, PWA, social links |
+| 10 | `feat/polish` | ✅ Merged | [#53](https://github.com/JevonThompsonx/jsquared_blog/pull/53) | 2026-06-15 | 4-5h | Print styles, a11y, PWA manifest (PNG icons/screenshots pending), social links |
 | patch | `fix/footer-polish` | ✅ Merged | [#46](https://github.com/JevonThompsonx/jsquared_blog/pull/46) | 2026-06-15 | 30min | Removed "All rights reserved", gradient transition above footer |
 | docs | `docs/knowledge-base` | ✅ Merged | [#45](https://github.com/JevonThompsonx/jsquared_blog/pull/45) | 2026-06-15 | 1h | KNOWLEDGE_BASE.md created, LESSONS.md merged in |
 

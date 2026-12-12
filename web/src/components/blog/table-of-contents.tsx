@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 
 import type { TocHeading } from "@/lib/content";
+import { rafThrottle } from "@/lib/raf-throttle";
 
 export function TableOfContents({ headings }: { headings: TocHeading[] }) {
-  const [activeId, setActiveId] = useState<string | null>(headings[0]?.id ?? null);
+  const [activeId, setActiveId] = useState<string | null>(
+    headings[0]?.id ?? null,
+  );
   const [isOpen, setIsOpen] = useState(true);
 
   useEffect(() => {
-    function update() {
+    const update = rafThrottle(() => {
       // 128px = sticky header (~80px) + some breathing room
       const threshold = window.scrollY + 128;
       let current: string | null = null;
@@ -20,11 +23,14 @@ export function TableOfContents({ headings }: { headings: TocHeading[] }) {
         }
       }
       setActiveId(current);
-    }
+    });
 
     window.addEventListener("scroll", update, { passive: true });
     update();
-    return () => window.removeEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      update.cancel();
+    };
   }, [headings]);
 
   return (
@@ -66,10 +72,13 @@ export function TableOfContents({ headings }: { headings: TocHeading[] }) {
                       ? "text-[var(--primary)]"
                       : "text-[var(--text-primary)] opacity-75 hover:bg-[var(--card-bg)] hover:opacity-100"
                   }`}
+                  aria-current={isActive ? "location" : undefined}
                   href={`#${h.id}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    document.getElementById(h.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    document
+                      .getElementById(h.id)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
                     setTimeout(() => setActiveId(h.id), 50);
                   }}
                 >

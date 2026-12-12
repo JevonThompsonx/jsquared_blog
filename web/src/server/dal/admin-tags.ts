@@ -12,6 +12,7 @@ export type AdminTagRecord = {
   slug: string;
   description: string | null;
   postCount: number;
+  updatedAt?: Date | null;
 };
 
 export type AdminTagWithTimestamps = AdminTagRecord & {
@@ -20,7 +21,10 @@ export type AdminTagWithTimestamps = AdminTagRecord & {
 };
 
 export class TagInUseError extends Error {
-  constructor(public readonly tagId: string, public readonly postCount: number) {
+  constructor(
+    public readonly tagId: string,
+    public readonly postCount: number,
+  ) {
     super(`Tag ${tagId} still has ${postCount} post(s) attached`);
     this.name = "TagInUseError";
   }
@@ -71,7 +75,9 @@ function toDate(value: unknown): Date {
   return new Date(0);
 }
 
-function normalizeDescription(description: string | null | undefined): string | null {
+function normalizeDescription(
+  description: string | null | undefined,
+): string | null {
   if (description === null || description === undefined) return null;
   const trimmed = description.trim();
   return trimmed ? trimmed : null;
@@ -87,6 +93,7 @@ export async function listAllTagsWithCounts(): Promise<AdminTagRecord[]> {
       slug: tags.slug,
       description: tags.description,
       postCount: count(postTags.postId),
+      updatedAt: tags.updatedAt,
     })
     .from(tags)
     .leftJoin(postTags, eq(postTags.tagId, tags.id))
@@ -96,12 +103,21 @@ export async function listAllTagsWithCounts(): Promise<AdminTagRecord[]> {
   return rows.map((r) => ({ ...r, postCount: Number(r.postCount) }));
 }
 
-export async function updateTagDescription(tagId: string, description: string | null): Promise<void> {
+export async function updateTagDescription(
+  tagId: string,
+  description: string | null,
+): Promise<void> {
   const db = getDb();
-  await db.update(tags).set({ description: description ?? null }).where(eq(tags.id, tagId));
+  await db
+    .update(tags)
+    .set({ description: description ?? null })
+    .where(eq(tags.id, tagId));
 }
 
-export async function tagSlugExists(slug: string, excludeId?: string): Promise<boolean> {
+export async function tagSlugExists(
+  slug: string,
+  excludeId?: string,
+): Promise<boolean> {
   const db = getDb();
   const rows = await db
     .select({ id: tags.id })
@@ -114,7 +130,9 @@ function buildTagId(slug: string): string {
   return `tag-${slug}`;
 }
 
-export async function createTag(input: CreateTagInput): Promise<CreateTagResult> {
+export async function createTag(
+  input: CreateTagInput,
+): Promise<CreateTagResult> {
   const name = input.name.trim();
   if (!name) {
     throw new Error("Tag name is required");
@@ -146,14 +164,21 @@ export async function createTag(input: CreateTagInput): Promise<CreateTagResult>
   return { id, createdAt: now, updatedAt: now };
 }
 
-export async function updateTag(input: UpdateTagInput): Promise<UpdateTagResult> {
+export async function updateTag(
+  input: UpdateTagInput,
+): Promise<UpdateTagResult> {
   if (!input.id?.trim()) {
     throw new Error("Tag id is required");
   }
 
   const db = getDb();
   const updatedAt = new Date();
-  const update: Partial<{ name: string; slug: string; description: string | null; updatedAt: Date }> = {
+  const update: Partial<{
+    name: string;
+    slug: string;
+    description: string | null;
+    updatedAt: Date;
+  }> = {
     updatedAt,
   };
 
@@ -166,7 +191,8 @@ export async function updateTag(input: UpdateTagInput): Promise<UpdateTagResult>
   }
 
   if (input.slug !== null && input.slug !== undefined) {
-    const slug = input.slug.trim() || (input.name ? slugify(input.name.trim()) : "");
+    const slug =
+      input.slug.trim() || (input.name ? slugify(input.name.trim()) : "");
     if (!slug) {
       throw new Error("Tag slug is required");
     }
@@ -211,13 +237,21 @@ export type TagDateLike = {
   updatedAt?: Date | null;
 };
 
-export function normalizeTagDates<T extends TagDateLike>(record: T): T & {
+export function normalizeTagDates<T extends TagDateLike>(
+  record: T,
+): T & {
   createdAt: Date;
   updatedAt: Date;
 } {
   return {
     ...record,
-    createdAt: record.createdAt instanceof Date ? record.createdAt : toDate(record.createdAt),
-    updatedAt: record.updatedAt instanceof Date ? record.updatedAt : toDate(record.updatedAt),
+    createdAt:
+      record.createdAt instanceof Date
+        ? record.createdAt
+        : toDate(record.createdAt),
+    updatedAt:
+      record.updatedAt instanceof Date
+        ? record.updatedAt
+        : toDate(record.updatedAt),
   };
 }

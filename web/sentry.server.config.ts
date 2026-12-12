@@ -24,8 +24,9 @@ Sentry.init({
   // is attached explicitly + minimally via Sentry.setUser from a session context.
   sendDefaultPii: false,
 
-  // Attach local variable values to stack frames for richer server-side traces
-  includeLocalVariables: true,
+  // Do NOT attach local variable values to stack frames: they routinely hold
+  // request bodies, tokens and personal data (SEC-1 / T2.2).
+  includeLocalVariables: false,
 
   // Structured logs forwarded to Sentry's Logs product
   enableLogs: true,

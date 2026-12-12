@@ -6,10 +6,11 @@ vi.mock("@/server/queries/posts", () => ({
 
 vi.mock("@/server/feeds/rss", () => ({
   buildRssXml: vi.fn(() => "<rss />"),
-  createRssResponse: vi.fn((xml: string) =>
-    new Response(xml, {
-      headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
-    }),
+  createRssResponse: vi.fn(
+    (xml: string) =>
+      new Response(xml, {
+        headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
+      }),
   ),
 }));
 
@@ -40,5 +41,23 @@ describe("GET /feed.xml", () => {
     );
     expect(vi.mocked(createRssResponse)).toHaveBeenCalledWith("<rss />");
     expect(await response.text()).toBe("<rss />");
+  });
+
+  it("returns 503 instead of an empty 200 feed when the database fails", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      vi.mocked(listAllPublishedPosts).mockRejectedValue(new Error("db down"));
+
+      const response = await GET();
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Retry-After")).toBe("300");
+      expect(vi.mocked(buildRssXml)).not.toHaveBeenCalled();
+      expect(vi.mocked(createRssResponse)).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

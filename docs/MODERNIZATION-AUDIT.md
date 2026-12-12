@@ -37,10 +37,11 @@
 - **Action:** Centralize tracing config; apply the server's `tracesSampler` logic (or a client-equivalent) to client traces; confirm `replaysOnErrorSampleRate: 1.0` is intended and the 10% session replay is acceptable cost/PII-wise.
 - **Effort:** Low.
 
-### SEC-3 — CSP has no `report-to`/`report-uri` (violations invisible)
+### SEC-3 — CSP has no `report-to`/`report-uri` (violations invisible) ✅ Resolved
 - **Where:** `web/src/proxy.ts` builds CSP but never appends a reporting directive.
-- **Cross-ref:** `IMPROVEMENTS.md` **S5** (open).
+- **Cross-ref:** `IMPROVEMENTS.md` **S5** (shipped).
 - **Action:** Add a `/api/csp-report` route + `report-to` directive (or Sentry reporting), gated to log-only initially.
+- **Resolved (2026-12-11):** `/api/csp-report` exists and `web/src/proxy.ts:149-170` sets `report-to csp-endpoint`, `report-uri /api/csp-report` and the `Reporting-Endpoints` header.
 - **Effort:** Low–Medium.
 
 ### SEC-4 — `dangerouslySetInnerHTML` for post body relies entirely on upstream sanitization
@@ -181,7 +182,7 @@
 
 **Later (privacy + polish):**
 7. **SEC-1 / SEC-2** — Revisit `sendDefaultPii`, centralize Sentry sampling.
-8. **SEC-3 / SEC-4** — CSP reporting + sanitizer test fixtures.
+8. **SEC-4** — sanitizer XSS test fixtures (SEC-3 CSP reporting now shipped).
 9. **EFF-2 / SPD-4** — N+1 audit, image CLS audit.
 
 ---
@@ -213,8 +214,32 @@
 - **next-auth lockfile = `4.24.14`** (audit body's one "4.24.15" mention is a typo; baseline noted). No action.
 
 ### 📋 Wave 2 queue (remaining — all need code changes)
-- **SECURITY:** SEC-1 flip `sendDefaultPii`→`false` in all 3 live files + hashed `Sentry.setUser({id})`; SEC-2 centralize Sentry sampling (client/edge→server sampler); SEC-3 add CSP `report-to` + `/api/csp-report`; SEC-4 sanitizer XSS test fixtures; SEC-5 plan Auth.js v5 migration.
+- **SECURITY:** SEC-1 flip `sendDefaultPii`→`false` in all 3 live files + hashed `Sentry.setUser({id})`; SEC-2 centralize Sentry sampling (client/edge→server sampler); SEC-4 sanitizer XSS test fixtures; SEC-5 plan Auth.js v5 migration.
 - **RELIABILITY:** delete the 3 orphaned social-link tests in `about-page.test.tsx` (AGENTS.md bans the feature; section removed in `87723ba`) → returns suite to 1120/1120.
 - **EFFICIENCY:** EFF-1 pilot `'use cache'`; EFF-2 N+1 feed audit; EFF-3 lazy-import in-memory limiter; EFF-4 dedupe `react-map-gl`→`@vis.gl/react-maplibre`.
 - **SPEED:** SPD-1 Turbopack dev/build; SPD-2 `next/dynamic` MapLibre; SPD-3 `next/dynamic` Tiptap; SPD-4 image CLS audit; SPD-6 cache Playwright browsers in CI.
 - **QoL/DX:** QOL-1 `.gitattributes` + renormalize CRLF map files; QOL-2 add `typecheck` scripts (root+web); QOL-3 pin `@types/node` to runtime; QOL-4 `.nvmrc`/Volta; QOL-6 track TS 7 native.
+
+---
+
+## Dependency audit triage (2026-12-11)
+
+`pnpm audit --prod` went from **49 vulns (4 critical, 17 high, 24 moderate, 4 low)** to
+**15 (0 critical, 5 high, 9 moderate, 1 low)**.
+
+**Fixed**
+- `next` 16.3.4 → 16.5.1 (4 critical RCE/SSRF/DoS advisories; Next's own security gate also
+  refused to build 16.4.1).
+- `@sentry/nextjs` 10.73.0 → 10.75.2 (critical middleware bypass when the tunnel route is used).
+- `zod` 4.5.4 → 4.6.6 (high, memory exhaustion while validating oversized collections).
+- Overrides raised/added in `pnpm-workspace.yaml`: `postcss` ≥8.5.18, `ws` ≥8.23.0,
+  `nanoid` ≥3.3.18 <4, `fast-uri` ≥3.1.9 <4, `source-map-js` ≥1.2.2 <2,
+  `prosemirror-view` ≥1.42.3 <2, `sharp` ≥0.35.5.
+
+**Accepted exceptions (reviewed, not silently ignored)**
+- `brace-expansion` (5 high, DoS): build-time only, reachable through glob/minimatch on
+  developer and CI input, never from request data. Forcing 5.x globally risks breaking older
+  minimatch consumers, so it is deferred to the toolchain upgrade.
+
+**CI gate:** `pnpm audit --prod --audit-level=critical` is now a blocking step in the Security
+audit job; the high-level audit stays advisory (`continue-on-error: true`).

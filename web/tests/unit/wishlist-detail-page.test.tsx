@@ -13,11 +13,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/image", () => ({
-  default: ({ alt, src }: { alt: string; src: string }) => createElement("img", { alt, src }),
+  default: ({ alt, src }: { alt: string; src: string }) =>
+    createElement("img", { alt, src }),
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () => createElement("div", { "data-testid": "site-header" }, "Header"),
+  SiteHeader: () =>
+    createElement("div", { "data-testid": "site-header" }, "Header"),
 }));
 
 vi.mock("@/components/blog/world-map", () => ({
@@ -40,7 +42,9 @@ vi.mock("@/server/queries/wishlist", () => ({
   getMultiSiteDetailBySlug: vi.fn().mockResolvedValue(null),
 }));
 
-import WishlistDetailPage, { generateMetadata } from "@/app/(blog)/wishlist/[slug]/page";
+import WishlistDetailPage, {
+  generateMetadata,
+} from "@/app/(blog)/wishlist/[slug]/page";
 import { getPublicWishlistPlaceBySlug } from "@/server/queries/wishlist";
 
 describe("WishlistDetailPage", () => {
@@ -70,7 +74,9 @@ describe("WishlistDetailPage", () => {
     });
 
     const markup = renderToStaticMarkup(
-      await WishlistDetailPage({ params: Promise.resolve({ slug: "banff-gondola" }) }),
+      await WishlistDetailPage({
+        params: Promise.resolve({ slug: "banff-gondola" }),
+      }),
     );
 
     expect(markup).toContain("Banff Gondola");
@@ -103,17 +109,26 @@ describe("WishlistDetailPage", () => {
       isPinned: false,
     });
 
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "banff-gondola" }) });
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "banff-gondola" }),
+    });
 
     expect(metadata.title).toBe("Banff Gondola | Travel Wishlist");
-    expect(metadata.description).toBe("Ride above the valley for a full alpine view.");
+    expect(metadata.description).toBe(
+      "Ride above the valley for a full alpine view.",
+    );
+    expect(metadata.alternates?.canonical).toBe(
+      "https://jsquaredadventures.com/wishlist/banff-gondola",
+    );
   });
 
   it("notFounds when the destination slug is not public", async () => {
     vi.mocked(getPublicWishlistPlaceBySlug).mockResolvedValue(null);
 
     await expect(
-      WishlistDetailPage({ params: Promise.resolve({ slug: "missing-place" }) }),
+      WishlistDetailPage({
+        params: Promise.resolve({ slug: "missing-place" }),
+      }),
     ).rejects.toThrow(notFoundError);
   });
 });

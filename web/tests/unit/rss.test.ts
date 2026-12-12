@@ -12,6 +12,7 @@ function makePost(overrides: Partial<BlogPost> = {}): BlogPost {
     excerpt: "Fresh catch & campfire stories.",
     imageUrl: "https://images.example.com/trail.jpg",
     category: "Travel",
+    categorySlug: "travel",
     createdAt: "2026-03-19T12:00:00.000Z",
     updatedAt: "2026-03-20T12:00:00.000Z",
     publishedAt: "2026-03-21T12:00:00.000Z",
@@ -41,19 +42,26 @@ describe("RSS helpers", () => {
       posts: [makePost()],
     });
 
-    expect(xml).toContain("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-    expect(xml).toContain("<rss version=\"2.0\"");
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain('<rss version="2.0"');
     expect(xml).toContain("<title>J2 &amp; Adventures</title>");
     expect(xml).toContain("<description>Latest &lt;stories&gt;</description>");
-    expect(xml).toContain("<link>https://jsquaredadventures.com/posts/coastal-trails</link>");
+    expect(xml).toContain(
+      "<link>https://jsquaredadventures.com/posts/coastal-trails</link>",
+    );
     expect(xml).toContain("<title>Fish &amp; Chips &lt;Trail&gt;</title>");
     expect(xml).toContain("Fresh catch &amp; campfire stories.");
+    expect(xml).toContain(
+      `<pubDate>${new Date("2026-03-21T12:00:00.000Z").toUTCString()}</pubDate>`,
+    );
   });
 
   it("creates an RSS response with XML headers", async () => {
     const response = createRssResponse("<rss />");
 
-    expect(response.headers.get("Content-Type")).toBe("application/rss+xml; charset=utf-8");
+    expect(response.headers.get("Content-Type")).toBe(
+      "application/rss+xml; charset=utf-8",
+    );
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=1800");
     expect(await response.text()).toBe("<rss />");
   });

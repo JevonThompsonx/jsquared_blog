@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { Lora } from "next/font/google";
 import Script from "next/script";
 
@@ -7,6 +6,9 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { AppProviders } from "@/components/providers/app-providers";
 import { ServiceWorkerRegistry } from "@/components/pwa-registry";
 import { BackToTop } from "@/components/ui/back-to-top";
+import { SiteJsonLd } from "@/components/seo/site-json-ld";
+import { ResourceHints } from "@/components/seo/resource-hints";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 import "./globals.css";
 
@@ -26,34 +28,39 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://jsquaredadventures.com"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://jsquaredadventures.com",
+  ),
   title: {
     default: "J²Adventures",
     template: "%s | J²Adventures",
   },
-  description: "Travel stories, maps, camps, hikes, and photo-led field notes from J²Adventures.",
+  description:
+    "Travel stories, maps, camps, hikes, and photo-led field notes from J²Adventures.",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     shortcut: ["/favicon.ico"],
   },
   openGraph: {
     title: "J²Adventures",
-    description: "Travel stories, maps, camps, hikes, and photo-led field notes from J²Adventures.",
+    description:
+      "Travel stories, maps, camps, hikes, and photo-led field notes from J²Adventures.",
     siteName: "J²Adventures",
     type: "website",
+    images: [{ ...DEFAULT_OG_IMAGE }],
   },
   twitter: {
     card: "summary_large_image",
     title: "J²Adventures",
-    description: "Travel stories, maps, camps, hikes, and photo-led field notes from J²Adventures.",
+    description:
+      "Travel stories, maps, camps, hikes, and photo-led field notes from J²Adventures.",
+    images: [{ ...DEFAULT_OG_IMAGE }],
   },
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // 6.S.1: Read nonce injected by middleware so the Plausible <Script> is whitelisted by CSP
-  const headersList = await headers();
-  const nonce = headersList.get("x-nonce") ?? undefined;
-
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={lora.variable} data-scroll-behavior="smooth">
       <body className="antialiased">
@@ -62,14 +69,19 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </a>
         <AppProviders>{children}</AppProviders>
         <SiteFooter />
+        <SiteJsonLd />
+        <ResourceHints />
         <BackToTop />
         <ServiceWorkerRegistry />
         {process.env.NODE_ENV === "production" ? (
           <Script
             data-api="/_stats/api/event"
-            data-domain={process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL).hostname : "jsquaredadventures.com"}
+            data-domain={
+              process.env.NEXT_PUBLIC_SITE_URL
+                ? new URL(process.env.NEXT_PUBLIC_SITE_URL).hostname
+                : "jsquaredadventures.com"
+            }
             defer
-            nonce={nonce}
             src="/_stats/js/script.js"
             strategy="afterInteractive"
           />

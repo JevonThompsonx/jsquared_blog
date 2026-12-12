@@ -14,6 +14,9 @@ const chainApi = {
   toggleHeading: vi.fn(() => chainApi),
   toggleBold: vi.fn(() => chainApi),
   toggleItalic: vi.fn(() => chainApi),
+  toggleUnderline: vi.fn(() => chainApi),
+  toggleStrike: vi.fn(() => chainApi),
+  toggleCode: vi.fn(() => chainApi),
   toggleBulletList: vi.fn(() => chainApi),
   toggleOrderedList: vi.fn(() => chainApi),
   toggleBlockquote: vi.fn(() => chainApi),
@@ -47,7 +50,8 @@ const fakeEditor = {
 };
 
 vi.mock("@/app/admin/actions", () => ({
-  validatePostContentWarningsAction: (...args: unknown[]) => validateWarningsSpy(...args),
+  validatePostContentWarningsAction: (...args: unknown[]) =>
+    validateWarningsSpy(...args),
 }));
 
 vi.mock("browser-image-compression", () => ({
@@ -55,7 +59,11 @@ vi.mock("browser-image-compression", () => ({
 }));
 
 vi.mock("next/image", () => ({
-  default: ({ alt, src, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => (
+  default: ({
+    alt,
+    src,
+    ...props
+  }: React.ImgHTMLAttributes<HTMLImageElement>) => (
     // eslint-disable-next-line @next/next/no-img-element
     <img alt={alt} src={src} {...props} />
   ),
@@ -73,9 +81,12 @@ vi.mock("@tiptap/extension-link", () => ({
   default: { configure: () => ({}) },
 }));
 
-vi.mock("@tiptap/extension-image", () => ({
-  default: { configure: () => ({}) },
-}));
+vi.mock("@tiptap/extension-image", () => {
+  // The editor now wraps the stock image node with a caption extension, which
+  // calls `Image.extend(...)` at module load.
+  const image = { configure: () => ({}) };
+  return { default: { ...image, extend: () => image } };
+});
 
 vi.mock("@tiptap/extension-placeholder", () => ({
   default: { configure: () => ({}) },
@@ -86,7 +97,9 @@ vi.mock("@tiptap/react", async () => {
 
   return {
     EditorContent: () => <div data-testid="editor-content" />,
-    useEditor: (options: { onCreate?: (payload: { editor: typeof fakeEditor }) => void }) => {
+    useEditor: (options: {
+      onCreate?: (payload: { editor: typeof fakeEditor }) => void;
+    }) => {
       React.useEffect(() => {
         options.onCreate?.({ editor: fakeEditor });
       }, [options]);
@@ -112,7 +125,10 @@ vi.mock("emoji-picker-react", () => ({
 
     return (
       <div data-testid="emoji-picker-native">
-        <button type="button" onClick={() => props.onEmojiClick({ emoji: "😀" })}>
+        <button
+          type="button"
+          onClick={() => props.onEmojiClick({ emoji: "😀" })}
+        >
           😀
         </button>
       </div>
@@ -187,7 +203,9 @@ describe("PostRichTextEditor emoji picker", () => {
 
     expect(emojiPickerPropsSpy).toHaveBeenCalled();
     expect(container.textContent).toContain("😀");
-    expect(container.querySelector('[data-testid="emoji-picker-native"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-testid="emoji-picker-native"]'),
+    ).not.toBeNull();
   });
 
   it("does not call editor.getHTML while rendering derived stats", async () => {
@@ -215,6 +233,8 @@ describe("PostRichTextEditor emoji picker", () => {
     });
 
     expect(insertContentSpy).toHaveBeenCalledWith("😀");
-    expect(container.querySelector('[data-testid="emoji-picker-native"]')).toBeNull();
+    expect(
+      container.querySelector('[data-testid="emoji-picker-native"]'),
+    ).toBeNull();
   });
 });

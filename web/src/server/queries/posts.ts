@@ -21,6 +21,7 @@ import {
   listTagsForPost,
   searchPublishedPostRecords,
   type PublishedPostRecord,
+  type PublishedPostSummaryRecord,
   type PublishedPostTagRecord,
 } from "@/server/dal/posts";
 import { listLinksForPost } from "@/server/dal/post-links";
@@ -48,6 +49,18 @@ function getRenderedPostDescription(
   );
 }
 
+function getSummaryDescription(
+  post: Pick<PublishedPostSummaryRecord, "excerpt" | "contentPlainText">,
+): string | null {
+  return post.excerpt ?? post.contentPlainText ?? null;
+}
+
+function getSummaryReadingTime(
+  post: Pick<PublishedPostSummaryRecord, "excerpt" | "contentPlainText">,
+): number {
+  return getReadingTimeMinutes(post.contentPlainText ?? post.excerpt);
+}
+
 function timestampToIso(value: Date | number | null): string {
   if (value instanceof Date) {
     return value.toISOString();
@@ -73,7 +86,9 @@ function getPostReadingTime(
   return getReadingTimeMinutes(getRenderedPostDescription(post));
 }
 
-async function withTags(postRows: PublishedPostRecord[]): Promise<BlogPost[]> {
+async function withTags(
+  postRows: PublishedPostSummaryRecord[],
+): Promise<BlogPost[]> {
   if (postRows.length === 0) {
     return [];
   }
@@ -106,10 +121,14 @@ async function withTags(postRows: PublishedPostRecord[]): Promise<BlogPost[]> {
     id: post.id,
     slug: post.slug,
     title: post.title,
-    description: getRenderedPostDescription(post),
+    description: getSummaryDescription(post),
     excerpt: post.excerpt,
     imageUrl: cdnImageUrl(post.imageUrl),
+    imageWidth: post.imageWidth ?? null,
+    imageHeight: post.imageHeight ?? null,
+    imageAlt: post.imageAlt ?? null,
     category: post.category ?? null,
+    categorySlug: post.categorySlug ?? null,
     createdAt: timestampToIso(post.publishedAt ?? post.createdAt),
     updatedAt: timestampToIso(post.updatedAt),
     publishedAt: timestampToOptionalIso(post.publishedAt),
@@ -126,7 +145,7 @@ async function withTags(postRows: PublishedPostRecord[]): Promise<BlogPost[]> {
     song: getSongMetadata(post),
     viewCount: post.viewCount,
     commentCount: commentCounts.get(post.id) ?? 0,
-    readingTimeMinutes: getPostReadingTime(post),
+    readingTimeMinutes: getSummaryReadingTime(post),
   }));
 }
 
@@ -168,7 +187,11 @@ async function getPublishedPostFromTursoBySlug(
     description: getRenderedPostDescription(post),
     excerpt: post.excerpt,
     imageUrl: cdnImageUrl(post.imageUrl),
+    imageWidth: post.imageWidth ?? null,
+    imageHeight: post.imageHeight ?? null,
+    imageAlt: post.imageAlt ?? null,
     category: post.category ?? null,
+    categorySlug: post.categorySlug ?? null,
     createdAt: timestampToIso(post.publishedAt ?? post.createdAt),
     updatedAt: timestampToIso(post.updatedAt),
     publishedAt: timestampToOptionalIso(post.publishedAt),
@@ -310,6 +333,7 @@ export async function getPostForPreview(id: string): Promise<BlogPost | null> {
     excerpt: post.excerpt,
     imageUrl: cdnImageUrl(post.imageUrl),
     category: post.category ?? null,
+    categorySlug: post.categorySlug ?? null,
     createdAt: timestampToIso(post.publishedAt ?? post.createdAt),
     updatedAt: timestampToIso(post.updatedAt),
     publishedAt: timestampToOptionalIso(post.publishedAt),
@@ -340,12 +364,11 @@ export async function getRelatedPosts(
   limit = 3,
 ): Promise<BlogPost[]> {
   const currentTagSlugs = post.tags.map((tag) => tag.slug);
-  const emptyRecordsPromise: Promise<PublishedPostRecord[]> = Promise.resolve(
-    [],
-  );
+  const emptyRecordsPromise: Promise<PublishedPostSummaryRecord[]> =
+    Promise.resolve([]);
   const [categoryRows, tagRows, recentRows] = await Promise.all([
-    post.category
-      ? listPublishedPostRecordsByCategory(post.category, 12, 0)
+    post.categorySlug
+      ? listPublishedPostRecordsByCategory(post.categorySlug, 12, 0)
       : emptyRecordsPromise,
     currentTagSlugs.length > 0
       ? listPublishedPostRecordsByTagSlugs(currentTagSlugs, 18, post.id)
@@ -353,7 +376,7 @@ export async function getRelatedPosts(
     listRecentPublishedPostRecords(18, post.id),
   ]);
 
-  const candidateRecordMap = new Map<string, PublishedPostRecord>();
+  const candidateRecordMap = new Map<string, PublishedPostSummaryRecord>();
 
   for (const record of [...categoryRows, ...tagRows, ...recentRows]) {
     if (

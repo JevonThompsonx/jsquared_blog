@@ -73,9 +73,10 @@ Many items in this backlog have been organized into the 10-branch implementation
 - **Action:** Add Zod transform; surface clear error if a non-numeric ID is present.
 - **Effort:** Low
 
-### S5. CSP report-uri / report-to
+### [x] S5. CSP report-uri / report-to
 - **Why:** CSP is set per-request via nonce but there's no `report-uri` or `report-to` so violations are invisible.
 - **Action:** Add a `report-to` directive pointing to a Sentry/Cloudflare endpoint, or a simple `/api/csp-report` route that logs.
+- **Shipped:** `/api/csp-report` route plus `report-to`/`report-uri` and `Reporting-Endpoints` in `web/src/proxy.ts`.
 - **Effort:** Low–Medium
 
 ---
@@ -112,8 +113,8 @@ Many items in this backlog have been organized into the 10-branch implementation
 ## Features
 
 ### F1. Full-text search
-- **Why:** Current search is title/description/category/tags only. Real travel blogs benefit from full-text across post body.
-- **Action:** Either: (a) SQLite FTS5 in Turso, (b) embed-based semantic search via OpenAI/Cohere + Upstash Vector. (a) is simpler.
+- **Why:** Search already matches title, excerpt, category, tags **and post body** (`contentPlainText` LIKE in `web/src/server/dal/posts.ts:169`). Remaining gap: no FTS5 ranking/stemming, so results are unranked substring matches.
+- **Action:** Add SQLite FTS5 in Turso for ranked full-text search (or embed-based semantic search via Upstash Vector).
 - **Effort:** Medium–High
 
 ### [x] F2. RSS feed per category / per tag
@@ -281,12 +282,11 @@ The full plan lives in `docs/responsive-design-plan.md`. Phases are roughly:
 **Completed in v0.5.0:** M4, M5, D2, S1, S2, S4, D3, D4, O2, O5, F2, F4, F6, F7, F8, F11, P2, R3, R4
 
 **Next sprint (1–2 weeks):**
-- S5 (CSP report-uri)
 - F12 (comment bulk moderation)
 - O3 (bundle size budget in CI)
 
 **Next month:**
-- F1 (full-text search — the biggest UX win)
+- F1 (ranked full-text search via FTS5 — body search already ships)
 - F3, F5 (newsletter UI, iOverlander import)
 - P1, P3, P4, P5 (perf deep-dive)
 

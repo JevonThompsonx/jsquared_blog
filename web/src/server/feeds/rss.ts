@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { BlogPost } from "@/types/blog";
+import { getPostDates } from "@/lib/post-dates";
 import { escapeXml, getCanonicalPostUrl, htmlToPlainText } from "@/lib/utils";
 
 type FeedOptions = {
@@ -11,19 +12,28 @@ type FeedOptions = {
   posts: BlogPost[];
 };
 
-export function buildRssXml({ title, description, siteUrl, selfUrl, posts }: FeedOptions): string {
+export function buildRssXml({
+  title,
+  description,
+  siteUrl,
+  selfUrl,
+  posts,
+}: FeedOptions): string {
   const buildDate = new Date().toUTCString();
   const items = posts
     .map((post) => {
-      const descriptionText = escapeXml(htmlToPlainText(post.description).slice(0, 300));
+      const descriptionText = escapeXml(
+        htmlToPlainText(post.description).slice(0, 300),
+      );
       const postUrl = getCanonicalPostUrl(post);
+      const { published } = getPostDates(post);
 
       return `
         <item>
           <title>${escapeXml(post.title)}</title>
           <link>${postUrl}</link>
           <guid>${postUrl}</guid>
-          <pubDate>${new Date(post.publishedAt ?? post.createdAt).toUTCString()}</pubDate>
+          <pubDate>${new Date(published).toUTCString()}</pubDate>
           <description>${descriptionText}</description>
         </item>`;
     })

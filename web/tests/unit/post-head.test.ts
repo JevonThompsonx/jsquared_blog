@@ -23,13 +23,21 @@ describe("post JSON-LD head", () => {
       excerpt: "<p>Morning light over the dunes.</p>",
       imageUrl: "https://images.example.com/featured.jpg",
       category: "Travel",
+      categorySlug: "travel",
       createdAt: "2026-03-01T10:00:00.000Z",
       updatedAt: "2026-03-02T11:00:00.000Z",
       publishedAt: "2026-03-01T12:00:00.000Z",
       status: "published",
       layoutType: "standard",
       tags: [],
-      images: [{ id: "img-1", imageUrl: "https://images.example.com/gallery.jpg", altText: "Dunes", sortOrder: 1 }],
+      images: [
+        {
+          id: "img-1",
+          imageUrl: "https://images.example.com/gallery.jpg",
+          altText: "Dunes",
+          sortOrder: 1,
+        },
+      ],
       source: "turso",
       locationName: null,
       locationLat: null,
@@ -48,17 +56,21 @@ describe("post JSON-LD head", () => {
       memberSince: new Date("2024-01-01T00:00:00.000Z"),
     });
 
-    const element = await Head({ params: Promise.resolve({ slug: "desert-sunrise" }) });
+    const element = await Head({
+      params: Promise.resolve({ slug: "desert-sunrise" }),
+    });
 
     expect(element).not.toBeNull();
 
     const markup = renderToStaticMarkup(element);
     expect(markup).toContain('type="application/ld+json"');
 
-    const json = markup.match(/<script[^>]*>(.*)<\/script>/)?.[1];
-    expect(json).toBeTruthy();
+    const payloads = [...markup.matchAll(/<script[^>]*>(.*?)<\/script>/g)].map(
+      (match) => JSON.parse(match[1] ?? "{}"),
+    );
+    const payload = payloads.find((entry) => entry["@type"] === "BlogPosting");
+    expect(payload).toBeTruthy();
 
-    const payload = JSON.parse(json ?? "{}");
     expect(payload).toMatchObject({
       "@context": "https://schema.org",
       "@type": "BlogPosting",
@@ -77,12 +89,21 @@ describe("post JSON-LD head", () => {
       "https://images.example.com/featured.jpg",
       "https://images.example.com/gallery.jpg",
     ]);
+
+    const breadcrumb = payloads.find(
+      (entry) => entry["@type"] === "BreadcrumbList",
+    );
+    expect(
+      breadcrumb?.itemListElement.map((item: { name: string }) => item.name),
+    ).toEqual(["Home", "Travel", "Desert Sunrise"]);
   });
 
   it("returns null when the post is missing", async () => {
     vi.mocked(getPublishedPostBySlug).mockResolvedValue(null);
 
-    const element = await Head({ params: Promise.resolve({ slug: "missing-post" }) });
+    const element = await Head({
+      params: Promise.resolve({ slug: "missing-post" }),
+    });
 
     expect(element).toBeNull();
   });

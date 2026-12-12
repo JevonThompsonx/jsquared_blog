@@ -16,7 +16,6 @@ A production travel blog platform built around the live Next.js app in `web/`. I
 | **Public Auth** | Supabase Auth |
 | **Admin Auth** | Auth.js + GitHub OAuth |
 | **Storage** | Cloudinary |
-| **Routing / geocoding** | Geoapify |
 | **Email** | Resend (newsletter + comment notifications) |
 | **Rate limiting** | Upstash Redis in deployed envs, in-memory locally/tests |
 | **Observability** | Sentry (optional) |
@@ -100,12 +99,6 @@ Optional integrations and operational variables:
 
 ```bash
 NEXT_PUBLIC_STADIA_MAPS_API_KEY=...
-ROUTING_PROVIDER=geoapify
-GEOCODING_PROVIDER=geoapify
-GEOAPIFY_API_KEY=...
-ROUTE_PLANNER_TIMEOUT_MS=10000
-GEOCODING_TIMEOUT_MS=8000
-ROUTE_PLANNER_MAX_STOPS=10
 RESEND_API_KEY=...
 RESEND_FROM_EMAIL=...
 COMMENT_NOTIFICATION_TO_EMAIL=...
@@ -314,7 +307,7 @@ GET  /categories                   # Category browse index
 GET  /map                          # World map of posts
 GET  /wishlist                     # Public travel wishlist
 GET  /wishlist/[slug]              # Public wishlist item detail
-GET  /route-planner                # Travel route planner (needs Geoapify)
+GET  /route-planner                # Retired; permanent redirect to /wishlist
 GET  /admin/wishlist               # Admin wishlist editor
 GET  /admin/tags                   # Admin tag management
 GET  /admin/categories             # Admin category management
@@ -339,7 +332,7 @@ GET  /api/account/profile
 PATCH /api/account/profile
 POST /api/account/avatar
 POST /api/newsletter
-POST /api/route-plans              # Route planner (needs Geoapify)
+POST /api/route-plans              # Retired; returns 410 with redirectTo /wishlist
 POST /api/csp-report               # Log-only CSP violation collector
 
 GET  /api/admin/posts

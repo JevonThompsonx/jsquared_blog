@@ -5,6 +5,11 @@ import { redirect } from "next/navigation";
 
 import { requireAdminSession } from "@/lib/auth/session";
 import { geocodeLocation } from "@/lib/geocode";
+import {
+  extractIOverlanderPlaceName,
+  isIOverlanderHostname,
+  parseIOverlanderPlaceUrl,
+} from "@/lib/ioverlander";
 import { slugify } from "@/lib/utils";
 import {
   createAdminWishlistPlace,
@@ -17,7 +22,9 @@ import {
   adminWishlistPlaceIdSchema,
   adminWishlistPlaceUpdateFormSchema,
 } from "@/server/forms/admin-wishlist-place";
-export async function createWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function createWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -46,14 +53,18 @@ export async function createWishlistPlaceAction(formData: FormData): Promise<voi
 
   const geo = await geocodeLocation(parsed.data.locationName);
   if (!geo) {
-    throw new Error("Could not geocode location. Please try a different location name.");
+    throw new Error(
+      "Could not geocode location. Please try a different location name.",
+    );
   }
 
   try {
     // Auto-generate detailSlug for multi-site items that have none
     const detailSlug =
       parsed.data.detailSlug ??
-      (parsed.data.itemType === "multi" ? slugify(parsed.data.name) || null : null);
+      (parsed.data.itemType === "multi"
+        ? slugify(parsed.data.name) || null
+        : null);
 
     await createAdminWishlistPlace({
       ...parsed.data,
@@ -64,7 +75,10 @@ export async function createWishlistPlaceAction(formData: FormData): Promise<voi
       createdByUserId: session.user.id,
     });
   } catch (error) {
-    console.error("[admin wishlist] Failed to create wishlist destination", error);
+    console.error(
+      "[admin wishlist] Failed to create wishlist destination",
+      error,
+    );
     throw new Error("Failed to save wishlist destination");
   }
 
@@ -72,11 +86,16 @@ export async function createWishlistPlaceAction(formData: FormData): Promise<voi
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after create", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after create",
+      error,
+    );
   }
 }
 
-export async function updateWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function updateWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -106,14 +125,18 @@ export async function updateWishlistPlaceAction(formData: FormData): Promise<voi
 
   const geo = await geocodeLocation(parsed.data.locationName);
   if (!geo) {
-    throw new Error("Could not geocode location. Please try a different location name.");
+    throw new Error(
+      "Could not geocode location. Please try a different location name.",
+    );
   }
 
   try {
     // Auto-generate detailSlug for multi-site items that have none
     const detailSlug =
       parsed.data.detailSlug ??
-      (parsed.data.itemType === "multi" ? slugify(parsed.data.name) || null : null);
+      (parsed.data.itemType === "multi"
+        ? slugify(parsed.data.name) || null
+        : null);
 
     await updateAdminWishlistPlace({
       ...parsed.data,
@@ -123,7 +146,10 @@ export async function updateWishlistPlaceAction(formData: FormData): Promise<voi
       zoom: geo.zoom,
     });
   } catch (error) {
-    console.error("[admin wishlist] Failed to update wishlist destination", error);
+    console.error(
+      "[admin wishlist] Failed to update wishlist destination",
+      error,
+    );
     throw new Error("Failed to save wishlist destination");
   }
 
@@ -131,11 +157,16 @@ export async function updateWishlistPlaceAction(formData: FormData): Promise<voi
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after update", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after update",
+      error,
+    );
   }
 }
 
-export async function deleteWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function deleteWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -149,7 +180,10 @@ export async function deleteWishlistPlaceAction(formData: FormData): Promise<voi
   try {
     await deleteAdminWishlistPlace(parsedId.data);
   } catch (error) {
-    console.error("[admin wishlist] Failed to delete wishlist destination", error);
+    console.error(
+      "[admin wishlist] Failed to delete wishlist destination",
+      error,
+    );
     throw new Error("Failed to delete wishlist destination");
   }
 
@@ -157,11 +191,16 @@ export async function deleteWishlistPlaceAction(formData: FormData): Promise<voi
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after delete", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after delete",
+      error,
+    );
   }
 }
 
-export async function checkOffWishlistPlaceAction(formData: FormData): Promise<void> {
+export async function checkOffWishlistPlaceAction(
+  formData: FormData,
+): Promise<void> {
   const session = await requireAdminSession();
   if (!session?.user?.id || session.user.role !== "admin") {
     redirect("/admin?error=AccessDenied");
@@ -174,7 +213,8 @@ export async function checkOffWishlistPlaceAction(formData: FormData): Promise<v
     return;
   }
 
-  const linkedPostIdRaw = (formData.get("linkedPostId") as string | null)?.trim() ?? "";
+  const linkedPostIdRaw =
+    (formData.get("linkedPostId") as string | null)?.trim() ?? "";
   let linkedPostId: string | null = null;
   if (linkedPostIdRaw) {
     const linkedParsed = adminWishlistPlaceIdSchema.safeParse(linkedPostIdRaw);
@@ -190,6 +230,75 @@ export async function checkOffWishlistPlaceAction(formData: FormData): Promise<v
     revalidatePath("/admin/wishlist");
     revalidatePath("/wishlist");
   } catch (error) {
-    console.error("[admin wishlist] Revalidation failed for /admin/wishlist after check-off", error);
+    console.error(
+      "[admin wishlist] Revalidation failed for /admin/wishlist after check-off",
+      error,
+    );
   }
+}
+
+const IOVERLANDER_FETCH_TIMEOUT_MS = 10_000;
+const IOVERLANDER_MAX_HTML_LENGTH = 200_000;
+
+export async function importIOverlanderPlaceAction(
+  formData: FormData,
+): Promise<void> {
+  const session = await requireAdminSession();
+  if (!session?.user?.id || session.user.role !== "admin") {
+    redirect("/admin?error=AccessDenied");
+  }
+
+  const url = parseIOverlanderPlaceUrl(String(formData.get("url") ?? ""));
+  if (!url) {
+    redirect(
+      `/admin/wishlist?${new URLSearchParams({
+        importError: "Enter a valid https iOverlander place URL.",
+      }).toString()}`,
+    );
+  }
+
+  let name: string | null = null;
+
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: { "User-Agent": "J2AdventuresWishlistImport/1.0" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(IOVERLANDER_FETCH_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      throw new Error(`iOverlander returned ${response.status}`);
+    }
+
+    // A redirect must stay on iOverlander: the host allowlist is what keeps
+    // this server-side fetch from being an SSRF primitive.
+    if (!isIOverlanderHostname(new URL(response.url).hostname)) {
+      throw new Error("iOverlander redirected to another host");
+    }
+
+    const html = (await response.text()).slice(0, IOVERLANDER_MAX_HTML_LENGTH);
+    name = extractIOverlanderPlaceName(html);
+  } catch (error) {
+    console.error("[admin wishlist] Failed to import from iOverlander", error);
+    redirect(
+      `/admin/wishlist?${new URLSearchParams({
+        importError:
+          "Could not read that iOverlander page. Enter the destination manually.",
+      }).toString()}`,
+    );
+  }
+
+  if (!name) {
+    redirect(
+      `/admin/wishlist?${new URLSearchParams({
+        importError:
+          "No place name found on that page. Enter the destination manually.",
+      }).toString()}`,
+    );
+  }
+
+  redirect(
+    `/admin/wishlist?${new URLSearchParams({ importName: name, importUrl: url }).toString()}`,
+  );
 }

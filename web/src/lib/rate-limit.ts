@@ -29,17 +29,25 @@ export type RateLimitResult = {
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the client IP from standard proxy headers injected by Vercel.
- * Falls back to "unknown" if no header is present (e.g. localhost).
+ * Returns the client IP from proxy headers. `x-real-ip` is set by the Vercel
+ * edge from the connecting socket and cannot be spoofed by the client, so it
+ * wins. `x-forwarded-for` is only a fallback, and only its rightmost hop is
+ * trusted: the leftmost entry is whatever the client sent.
+ *
+ * Retention: callers use this only as part of a rate-limit key. Counter entries
+ * expire with their window (in-memory sweep here; Upstash keys carry the window
+ * TTL), so the raw IP is not retained beyond that window.
  */
 export function getClientIp(request: Request): string {
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const last = forwarded.split(",").at(-1)?.trim();
+    if (last) return last;
   }
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
+
   return "unknown";
 }
 
@@ -118,7 +126,11 @@ function sweep(now: number): void {
   }
 }
 
-function checkInMemory(key: string, limit: number, windowMs: number): RateLimitResult {
+function checkInMemory(
+  key: string,
+  limit: number,
+  windowMs: number,
+): RateLimitResult {
   const now = Date.now();
 
   sweepCounter++;
@@ -131,7 +143,12 @@ function checkInMemory(key: string, limit: number, windowMs: number): RateLimitR
 
   if (!entry || entry.resetAt <= now) {
     store.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, limit, remaining: limit - 1, resetAt: now + windowMs };
+    return {
+      allowed: true,
+      limit,
+      remaining: limit - 1,
+      resetAt: now + windowMs,
+    };
   }
 
   if (entry.count >= limit) {
@@ -140,7 +157,12 @@ function checkInMemory(key: string, limit: number, windowMs: number): RateLimitR
 
   const newCount = entry.count + 1;
   store.set(key, { ...entry, count: newCount });
-  return { allowed: true, limit, remaining: limit - newCount, resetAt: entry.resetAt };
+  return {
+    allowed: true,
+    limit,
+    remaining: limit - newCount,
+    resetAt: entry.resetAt,
+  };
 }
 
 // ---------------------------------------------------------------------------

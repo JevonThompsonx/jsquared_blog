@@ -2,26 +2,36 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { SVGProps } from "react";
 import { z } from "zod";
 
 import { FilteredFeed } from "@/components/blog/filtered-feed";
+import { FeedPagination } from "@/components/blog/feed-pagination";
 import { SiteHeader } from "@/components/layout/site-header";
-import { getCategoryFeedHref, SITE_URL } from "@/lib/utils";
+import {
+  getPageOffset,
+  parsePageParam,
+  POSTS_PER_PAGE,
+} from "@/lib/pagination";
+import { canonicalUrl } from "@/lib/seo";
+import { getCategoryFeedHref, SITE_URL, slugify } from "@/lib/utils";
 import { getCategoryNameBySlug } from "@/server/dal/categories";
 import { countPublishedPostsByCategory } from "@/server/dal/posts";
 import { listPublishedPostsByCategory } from "@/server/queries/posts";
 
 type CategoryPageProps = {
   params: Promise<{ category: string }>;
+  searchParams?: Promise<{ page?: string }>;
 };
 
 const categoryParamsSchema = z.object({
   category: z.string().trim().min(1),
 });
 
-function normalizeCategoryParam(rawParams: { category: string }): string | null {
+function normalizeCategoryParam(rawParams: {
+  category: string;
+}): string | null {
   let decodedCategory: string;
 
   try {
@@ -39,7 +49,9 @@ function normalizeCategoryParam(rawParams: { category: string }): string | null 
   return parsed.data.category;
 }
 
-export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: CategoryPageProps): Promise<Metadata> {
   const label = normalizeCategoryParam(await params);
 
   if (!label) {
@@ -49,9 +61,10 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   const displayName = (await getCategoryNameBySlug(label)) ?? label;
 
   return {
-    title: `${displayName} – J²Adventures`,
+    title: displayName,
     description: `Explore all ${displayName} adventures on J²Adventures.`,
     alternates: {
+      canonical: canonicalUrl(`/category/${slugify(label)}`),
       types: {
         "application/rss+xml": `${SITE_URL}${getCategoryFeedHref(label)}`,
       },
@@ -60,7 +73,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 }
 
 function getCategorySlug(name: string): string {
-  return name.toLowerCase().replace(/\s+/g, "-");
+  return slugify(name);
 }
 
 function CategoryIcon({ slug }: { slug: string }) {
@@ -141,37 +154,68 @@ function CategoryIcon({ slug }: { slug: string }) {
   }
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: CategoryPageProps) {
   const label = normalizeCategoryParam(await params);
 
   if (!label) {
     notFound();
   }
 
-  const displayName = (await getCategoryNameBySlug(label)) ?? label;
+  const exactName = await getCategoryNameBySlug(label);
+  const canonicalSlug = getCategorySlug(label);
+  const canonicalName =
+    exactName || canonicalSlug === label
+      ? null
+      : await getCategoryNameBySlug(canonicalSlug);
 
-  const slug = getCategorySlug(label);
+  if (!exactName && !canonicalName) {
+    notFound();
+  }
+
+  // Name- or case-variant URLs (/category/Travel%20Notes) redirect to the
+  // canonical slug instead of rendering an empty feed.
+  if (!exactName && canonicalName) {
+    permanentRedirect(`/category/${encodeURIComponent(canonicalSlug)}`);
+  }
+
+  const slug = exactName ? label : canonicalSlug;
+  const displayName = exactName ?? canonicalName ?? slug;
+  const page = parsePageParam((await searchParams)?.page);
+  const offset = getPageOffset(page);
+
   const [initialPosts, postCount] = await Promise.all([
-    listPublishedPostsByCategory(label, 20, 0),
-    countPublishedPostsByCategory(label),
+    listPublishedPostsByCategory(slug, POSTS_PER_PAGE, offset),
+    countPublishedPostsByCategory(slug),
   ]);
 
   return (
-    <main id="main-content" className="min-h-screen" style={{ background: "var(--background)" }} tabIndex={-1}>
+    <main
+      id="main-content"
+      className="min-h-screen"
+      style={{ background: "var(--background)" }}
+      tabIndex={-1}
+    >
       <SiteHeader />
 
       {/* Category hero */}
-      <div className="border-b border-[var(--border)]" style={{ background: "var(--card-bg)" }}>
+      <div
+        className="border-b border-[var(--border)]"
+        style={{ background: "var(--card-bg)" }}
+      >
         <div className="container mx-auto max-w-5xl px-4 pb-10 pt-28 sm:px-6 sm:pb-14 lg:px-8">
           <div className="flex items-start gap-4 sm:gap-6">
-
             {/* Category icon badge */}
             <div className="group/badge mt-0.5 flex h-12 w-12 shrink-0 cursor-default items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--accent-soft)] shadow-sm transition-all duration-200 hover:scale-110 hover:border-[var(--primary)] hover:shadow-md sm:h-14 sm:w-14">
               <CategoryIcon slug={slug} />
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--text-secondary)]">Category</p>
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--text-secondary)]">
+                Category
+              </p>
               <h1 className="mt-1 text-balance text-3xl font-bold leading-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
                 {displayName}
               </h1>
@@ -189,16 +233,21 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 </Link>
               </div>
             </div>
-
           </div>
         </div>
       </div>
 
       <FilteredFeed
-        apiParams={{ category: label }}
+        apiParams={{ category: slug }}
         emptyDescription="No adventures have been posted in this category yet. Check back soon."
         emptyTitle={`No ${displayName} adventures yet.`}
+        initialOffset={offset}
         initialPosts={initialPosts}
+      />
+      <FeedPagination
+        basePath={`/category/${encodeURIComponent(slug)}`}
+        hasMore={offset + initialPosts.length < postCount}
+        page={page}
       />
     </main>
   );

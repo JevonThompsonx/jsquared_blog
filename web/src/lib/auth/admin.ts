@@ -1,10 +1,14 @@
 import "server-only";
 
 import type { NextAuthOptions } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import GitHubProvider from "next-auth/providers/github";
 
 import { getServerEnv } from "@/lib/env";
-import { ensureGitHubAdminUser, getAdminAccountByGitHubId } from "@/server/auth/admin-users";
+import {
+  ensureGitHubAdminUser,
+  getAdminAccountByGitHubId,
+} from "@/server/auth/admin-users";
 
 function parseAllowlist(value: string | undefined): string[] {
   return (value ?? "")
@@ -28,15 +32,23 @@ function canAccessAdmin(identity: { id?: number | string | null }) {
 
 function hasGitHubProviderConfig() {
   const env = getServerEnv();
-  return Boolean(env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET && env.AUTH_SECRET);
+  return Boolean(
+    env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET && env.AUTH_SECRET,
+  );
 }
 
 type AdminToken = {
   userId?: string;
   role?: "reader" | "author" | "admin";
+  githubId?: string;
   githubLogin?: string;
   avatarUrl?: string | null;
 };
+
+// Admin sessions are short-lived and revalidated on every read, so removing a
+// GitHub id from the allowlist (or demoting the account) revokes access
+// promptly instead of waiting out NextAuth's 30-day JWT default.
+export const ADMIN_SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
 
 type GitHubProfile = {
   id: number | null;
@@ -72,6 +84,16 @@ function parseGitHubProfile(profile: unknown): GitHubProfile | null {
   };
 }
 
+function revokeAdminToken(token: JWT): JWT {
+  const revoked = { ...token } as Record<string, unknown>;
+  delete revoked.userId;
+  delete revoked.role;
+  delete revoked.githubId;
+  delete revoked.githubLogin;
+  delete revoked.avatarUrl;
+  return revoked as JWT;
+}
+
 export function buildAdminAuthOptions(): NextAuthOptions {
   const env = getServerEnv();
   const githubClientId = env.AUTH_GITHUB_ID;
@@ -81,7 +103,7 @@ export function buildAdminAuthOptions(): NextAuthOptions {
     return {
       secret: env.AUTH_SECRET,
       providers: [],
-      session: { strategy: "jwt" },
+      session: { strategy: "jwt", maxAge: ADMIN_SESSION_MAX_AGE_SECONDS },
     };
   }
 
@@ -89,6 +111,7 @@ export function buildAdminAuthOptions(): NextAuthOptions {
     secret: env.AUTH_SECRET,
     session: {
       strategy: "jwt",
+      maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
     },
     pages: {
       signIn: "/admin",
@@ -108,7 +131,11 @@ export function buildAdminAuthOptions(): NextAuthOptions {
 
         const githubProfile = parseGitHubProfile(profile);
 
-        if (!githubProfile?.id || !githubProfile.login || !canAccessAdmin({ id: githubProfile.id })) {
+        if (
+          !githubProfile?.id ||
+          !githubProfile.login ||
+          !canAccessAdmin({ id: githubProfile.id })
+        ) {
           return false;
         }
 
@@ -127,12 +154,15 @@ export function buildAdminAuthOptions(): NextAuthOptions {
           const githubProfile = parseGitHubProfile(profile);
 
           if (githubProfile?.id) {
-            const adminAccount = await getAdminAccountByGitHubId(String(githubProfile.id));
+            const adminAccount = await getAdminAccountByGitHubId(
+              String(githubProfile.id),
+            );
             if (adminAccount) {
               return {
                 ...token,
                 userId: adminAccount.userId,
                 role: adminAccount.role,
+                githubId: String(githubProfile.id),
                 githubLogin: githubProfile.login ?? undefined,
                 avatarUrl: adminAccount.avatarUrl,
               } satisfies typeof token & AdminToken;
@@ -140,17 +170,34 @@ export function buildAdminAuthOptions(): NextAuthOptions {
           }
         }
 
-        // On every subsequent JWT refresh, preserve existing custom fields.
-        // NextAuth decodes the signed JWT and passes all fields back in `token`,
-        // so this is a no-op in the normal case, but makes the intent explicit
-        // and ensures the fields survive any token re-issue edge cases.
         const existingToken = token as typeof token & Partial<AdminToken>;
+
+        // Revalidate on every session read: the GitHub id must still be on the
+        // allowlist and the persisted account must still be an admin. Tokens
+        // issued before this check existed have no githubId and are revoked so
+        // they cannot outlive the allowlist for their original 30-day expiry.
+        if (
+          !existingToken.githubId ||
+          !canAccessAdmin({ id: existingToken.githubId })
+        ) {
+          return revokeAdminToken(token);
+        }
+
+        const adminAccount = await getAdminAccountByGitHubId(
+          existingToken.githubId,
+        );
+
+        if (!adminAccount || adminAccount.role !== "admin") {
+          return revokeAdminToken(token);
+        }
+
         return {
           ...token,
-          ...(existingToken.userId !== undefined && { userId: existingToken.userId }),
-          ...(existingToken.role !== undefined && { role: existingToken.role }),
-          ...(existingToken.githubLogin !== undefined && { githubLogin: existingToken.githubLogin }),
-          ...(existingToken.avatarUrl !== undefined && { avatarUrl: existingToken.avatarUrl }),
+          userId: adminAccount.userId,
+          role: adminAccount.role,
+          githubId: existingToken.githubId,
+          githubLogin: existingToken.githubLogin,
+          avatarUrl: adminAccount.avatarUrl,
         };
       },
       async session({ session, token }) {

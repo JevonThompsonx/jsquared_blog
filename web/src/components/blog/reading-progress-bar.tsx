@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { rafThrottle } from "@/lib/raf-throttle";
+
 const MILESTONE_THRESHOLDS = [0.25, 0.5, 0.75, 1] as const;
 
 type Milestone = (typeof MILESTONE_THRESHOLDS)[number];
@@ -25,14 +27,19 @@ export function ReadingProgressBar() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    function handleScroll() {
-      const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+    const handleScroll = rafThrottle(() => {
+      const { scrollTop, scrollHeight, clientHeight } =
+        document.documentElement;
       const scrollable = scrollHeight - clientHeight;
       setProgress(scrollable > 0 ? scrollTop / scrollable : 0);
-    }
+    });
 
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      handleScroll.cancel();
+    };
   }, []);
 
   // Derive the announcement string from progress directly. React keeps the

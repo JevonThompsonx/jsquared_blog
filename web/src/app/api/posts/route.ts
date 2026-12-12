@@ -2,8 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
+import { PUBLIC_API_CACHE_CONTROL } from "@/lib/api-cache";
 import { captureException } from "@/lib/sentry";
-import { listPublishedPosts, listPublishedPostsByCategory, listPublishedPostsByTagSlug } from "@/server/queries/posts";
+import {
+  listPublishedPosts,
+  listPublishedPostsByCategory,
+  listPublishedPostsByTagSlug,
+} from "@/server/queries/posts";
 
 // GET /api/posts
 // Query: limit (1–50, default 20), offset (>=0, default 0), search (string <=200),
@@ -43,7 +48,10 @@ export async function GET(request: Request): Promise<NextResponse> {
   });
 
   if (!parse.success) {
-    return NextResponse.json({ error: "Invalid query parameters" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid query parameters" },
+      { status: 400 },
+    );
   }
 
   const { limit, offset, search, category, tag } = parse.data;
@@ -58,15 +66,21 @@ export async function GET(request: Request): Promise<NextResponse> {
       posts = await listPublishedPosts(limit, offset, search);
     }
 
-    return NextResponse.json({
-      posts,
-      limit,
-      offset,
-      hasMore: posts.length === limit,
-    });
+    return NextResponse.json(
+      {
+        posts,
+        limit,
+        offset,
+        hasMore: posts.length === limit,
+      },
+      { headers: { "Cache-Control": PUBLIC_API_CACHE_CONTROL } },
+    );
   } catch (error) {
     console.error("[posts] Failed to list posts", error);
     captureException(error, { route: "posts" });
-    return NextResponse.json({ error: "Failed to load posts" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to load posts" },
+      { status: 500 },
+    );
   }
 }

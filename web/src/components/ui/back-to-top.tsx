@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { rafThrottle } from "@/lib/raf-throttle";
+
 const SCROLL_THRESHOLD_PX = 500;
 
 function prefersReducedMotion(): boolean {
@@ -13,15 +15,16 @@ export function BackToTop() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    function onScroll() {
+    const onScroll = rafThrottle(() => {
       setVisible(window.scrollY > SCROLL_THRESHOLD_PX);
-    }
+    });
 
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      onScroll.cancel();
     };
   }, []);
 

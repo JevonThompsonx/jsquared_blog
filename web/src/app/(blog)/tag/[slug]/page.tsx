@@ -6,13 +6,21 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { FilteredFeed } from "@/components/blog/filtered-feed";
+import { FeedPagination } from "@/components/blog/feed-pagination";
 import { SiteHeader } from "@/components/layout/site-header";
+import {
+  getPageOffset,
+  parsePageParam,
+  POSTS_PER_PAGE,
+} from "@/lib/pagination";
+import { canonicalUrl } from "@/lib/seo";
 import { getTagFeedHref, SITE_URL } from "@/lib/utils";
 import { countPublishedPostsByTagSlug, getTagBySlug } from "@/server/dal/posts";
 import { listPublishedPostsByTagSlug } from "@/server/queries/posts";
 
 type TagPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ page?: string }>;
 };
 
 const tagParamsSchema = z.object({
@@ -29,7 +37,9 @@ function normalizeTagSlug(rawParams: { slug: string }): string | null {
   return parsed.data.slug;
 }
 
-export async function generateMetadata({ params }: TagPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: TagPageProps): Promise<Metadata> {
   const slug = normalizeTagSlug(await params);
   if (!slug) {
     return {};
@@ -39,11 +49,14 @@ export async function generateMetadata({ params }: TagPageProps): Promise<Metada
   if (!tag) {
     return {};
   }
-  const description = tag.description ?? `Explore all adventures tagged "${tag.name}" on J²Adventures.`;
+  const description =
+    tag.description ??
+    `Explore all adventures tagged "${tag.name}" on J²Adventures.`;
   return {
-    title: `${tag.name} – J²Adventures`,
+    title: tag.name,
     description,
     alternates: {
+      canonical: canonicalUrl(`/tag/${tag.slug}`),
       types: {
         "application/rss+xml": `${SITE_URL}${getTagFeedHref(tag.slug)}`,
       },
@@ -51,15 +64,18 @@ export async function generateMetadata({ params }: TagPageProps): Promise<Metada
   };
 }
 
-export default async function TagPage({ params }: TagPageProps) {
+export default async function TagPage({ params, searchParams }: TagPageProps) {
   const slug = normalizeTagSlug(await params);
   if (!slug) {
     notFound();
   }
 
+  const page = parsePageParam((await searchParams)?.page);
+  const offset = getPageOffset(page);
+
   const [tag, initialPosts, postCount] = await Promise.all([
     getTagBySlug(slug),
-    listPublishedPostsByTagSlug(slug, 20, 0),
+    listPublishedPostsByTagSlug(slug, POSTS_PER_PAGE, offset),
     countPublishedPostsByTagSlug(slug),
   ]);
 
@@ -68,21 +84,32 @@ export default async function TagPage({ params }: TagPageProps) {
   }
 
   return (
-    <main id="main-content" className="min-h-screen" style={{ background: "var(--background)" }} tabIndex={-1}>
+    <main
+      id="main-content"
+      className="min-h-screen"
+      style={{ background: "var(--background)" }}
+      tabIndex={-1}
+    >
       <SiteHeader />
 
       {/* Tag hero */}
-      <div className="border-b border-[var(--border)]" style={{ background: "var(--card-bg)" }}>
+      <div
+        className="border-b border-[var(--border)]"
+        style={{ background: "var(--card-bg)" }}
+      >
         <div className="container mx-auto max-w-5xl px-4 pb-10 pt-28 sm:px-6 sm:pb-14 lg:px-8">
           <div className="flex items-start gap-4 sm:gap-6">
-
             {/* # badge */}
             <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--accent-soft)] sm:h-14 sm:w-14">
-              <span className="text-xl font-black text-[var(--accent)] sm:text-2xl">#</span>
+              <span className="text-xl font-black text-[var(--accent)] sm:text-2xl">
+                #
+              </span>
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--accent)]">Tag</p>
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--accent)]">
+                Tag
+              </p>
               <h1 className="mt-1 text-balance text-3xl font-bold leading-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
                 {tag.name}
               </h1>
@@ -106,7 +133,6 @@ export default async function TagPage({ params }: TagPageProps) {
                 </Link>
               </div>
             </div>
-
           </div>
         </div>
       </div>
@@ -115,7 +141,13 @@ export default async function TagPage({ params }: TagPageProps) {
         apiParams={{ tag: slug }}
         emptyDescription="No adventures have been tagged with this label yet. Check back soon."
         emptyTitle={`No adventures tagged "${tag.name}" yet.`}
+        initialOffset={offset}
         initialPosts={initialPosts}
+      />
+      <FeedPagination
+        basePath={`/tag/${encodeURIComponent(slug)}`}
+        hasMore={offset + initialPosts.length < postCount}
+        page={page}
       />
     </main>
   );

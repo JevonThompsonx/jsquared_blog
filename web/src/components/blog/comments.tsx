@@ -5,15 +5,31 @@ import { usePathname } from "next/navigation";
 import { z } from "zod";
 
 import { getAuthorHref } from "@/lib/utils";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Session } from "@supabase/supabase-js";
 
 import { resolveCommentMutationComments } from "@/lib/comment-mutation-response";
-import { formatCommentDate } from "@/lib/comment-utils";
+import {
+  COMMENT_MAX_LENGTH,
+  formatCommentDate,
+  getCommentCharacterCounter,
+} from "@/lib/comment-utils";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useReplyFocus } from "@/lib/use-reply-focus";
 
 type CommentSortOption = "likes" | "newest" | "oldest";
-const COMMENT_SORT_OPTIONS: readonly CommentSortOption[] = ["likes", "newest", "oldest"];
+const COMMENT_SORT_OPTIONS: readonly CommentSortOption[] = [
+  "likes",
+  "newest",
+  "oldest",
+];
 
 type PostComment = {
   id: string;
@@ -51,12 +67,21 @@ const commentsResponseSchema = z.object({
   comments: z.array(postCommentSchema).optional(),
 });
 
-type CommentThread = PostComment & { replies: PostComment[]; depth?: number; repliedTo?: string };
+type CommentThread = PostComment & {
+  replies: PostComment[];
+  depth?: number;
+  repliedTo?: string;
+};
 
 const MAX_VISUAL_DEPTH = 3;
 
-function buildThreads(flat: PostComment[], sortBy: CommentSortOption): CommentThread[] {
-  const visibleFlat = flat.filter((c) => c.visibility === "visible" || c.visibility === "hidden");
+function buildThreads(
+  flat: PostComment[],
+  sortBy: CommentSortOption,
+): CommentThread[] {
+  const visibleFlat = flat.filter(
+    (c) => c.visibility === "visible" || c.visibility === "hidden",
+  );
   const topLevel = visibleFlat.filter((c) => !c.parentId);
   const replyMap = new Map<string, PostComment[]>();
 
@@ -69,7 +94,10 @@ function buildThreads(flat: PostComment[], sortBy: CommentSortOption): CommentTh
 
   // Sort replies oldest-first always — create sorted copies in place
   for (const [, replies] of replyMap) {
-    replies.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    replies.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
   }
 
   // Sort top-level by the selected option
@@ -80,13 +108,23 @@ function buildThreads(flat: PostComment[], sortBy: CommentSortOption): CommentTh
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   } else if (sortBy === "oldest") {
-    sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    sorted.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
   } else {
-    sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    sorted.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
   }
 
   // Build depth-capped threads: replies beyond MAX_VISUAL_DEPTH are flattened to depth 3
-  function buildThread(comment: PostComment, depth: number, repliedToAuthor: string | null): CommentThread {
+  function buildThread(
+    comment: PostComment,
+    depth: number,
+    repliedToAuthor: string | null,
+  ): CommentThread {
     const directReplies = replyMap.get(comment.id) ?? [];
     const childThreads: CommentThread[] = [];
     const overflowReplies: PostComment[] = [];
@@ -96,7 +134,9 @@ function buildThreads(flat: PostComment[], sortBy: CommentSortOption): CommentTh
         // At max depth — flatten: this reply and all its descendants appear at this level
         overflowReplies.push(reply);
       } else {
-        childThreads.push(buildThread(reply, depth + 1, comment.authorDisplayName));
+        childThreads.push(
+          buildThread(reply, depth + 1, comment.authorDisplayName),
+        );
       }
     }
 
@@ -146,6 +186,9 @@ function CommentCard({
   repliedTo?: string;
 }) {
   const isOpen = replyingTo === comment.id;
+  const replyCounter = getCommentCharacterCounter(replyContent);
+  const replyCounterId = `reply-count-${comment.id}`;
+  const { triggerRef, fieldRef } = useReplyFocus(isOpen);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const deleteCancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const deleteConfirmId = useId();
@@ -159,69 +202,85 @@ function CommentCard({
   const isHidden = comment.visibility === "hidden";
 
   return (
-    <article className={`rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-sm sm:p-5 ${isReply ? "ml-6 mt-3 border-l-2 border-l-[var(--primary)]" : ""} ${isHidden ? "opacity-75" : ""}`}>
+    <article
+      className={`rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-sm sm:p-5 ${isReply ? "ml-6 mt-3 border-l-2 border-l-[var(--primary)]" : ""} ${isHidden ? "opacity-75" : ""}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Link className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline" href={getAuthorHref(comment.authorId)}>
+            <Link
+              className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline"
+              href={getAuthorHref(comment.authorId)}
+            >
               {comment.authorDisplayName}
             </Link>
             {repliedTo ? (
               <span className="text-[var(--text-secondary)]">
-                replied to <span className="font-medium text-[var(--text-primary)]">{repliedTo}</span>
+                replied to{" "}
+                <span className="font-medium text-[var(--text-primary)]">
+                  {repliedTo}
+                </span>
               </span>
             ) : null}
-            <span className="text-[var(--text-secondary)]">{formatCommentDate(comment.createdAt)}</span>
+            <span className="text-[var(--text-secondary)]">
+              {formatCommentDate(comment.createdAt)}
+            </span>
             {isHidden && (
               <span className="rounded-full bg-[var(--color-warning-soft-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--color-warning-text)] border border-[var(--color-warning-soft-border)]">
                 Hidden
               </span>
             )}
           </div>
-          <p className={`mt-3 whitespace-pre-wrap text-sm leading-7 ${isHidden ? "italic text-[var(--text-secondary)]" : "text-[var(--text-primary)]"}`}>
+          <p
+            className={`mt-3 whitespace-pre-wrap text-sm leading-7 ${isHidden ? "italic text-[var(--text-secondary)]" : "text-[var(--text-primary)]"}`}
+          >
             {comment.content}
           </p>
         </div>
-        {comment.canDelete ? showDeleteConfirm ? (
-          <div
-            className="flex flex-wrap items-center gap-2 rounded-full border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-3 py-1.5"
-            id={deleteConfirmId}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setShowDeleteConfirm(false);
-              }
-            }}
-          >
-            <span className="text-xs font-semibold text-[var(--color-error-text)]">Delete comment?</span>
-            <button
-              className="rounded-full px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-              onClick={() => setShowDeleteConfirm(false)}
-              ref={deleteCancelButtonRef}
-              type="button"
-            >
-              Cancel
-            </button>
-            <button
-              className="rounded-full bg-[var(--color-error)] px-3 py-1 text-xs font-semibold text-[var(--on-primary)] transition-colors hover:brightness-110"
-              onClick={() => {
-                setShowDeleteConfirm(false);
-                onDelete(comment.id);
+        {comment.canDelete ? (
+          showDeleteConfirm ? (
+            <div
+              className="flex flex-wrap items-center gap-2 rounded-full border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-3 py-1.5"
+              id={deleteConfirmId}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setShowDeleteConfirm(false);
+                }
               }}
+            >
+              <span className="text-xs font-semibold text-[var(--color-error-text)]">
+                Delete comment?
+              </span>
+              <button
+                className="rounded-full px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                onClick={() => setShowDeleteConfirm(false)}
+                ref={deleteCancelButtonRef}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="rounded-full bg-[var(--color-error)] px-3 py-1 text-xs font-semibold text-[var(--on-primary)] transition-colors hover:brightness-110"
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  onDelete(comment.id);
+                }}
+                type="button"
+              >
+                Delete
+              </button>
+            </div>
+          ) : (
+            <button
+              aria-controls={deleteConfirmId}
+              aria-expanded={showDeleteConfirm}
+              className="rounded-full border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-error-text)] transition-colors hover:brightness-95"
+              onClick={() => setShowDeleteConfirm(true)}
               type="button"
             >
               Delete
             </button>
-          </div>
-        ) : (
-          <button
-            aria-controls={deleteConfirmId}
-            aria-expanded={showDeleteConfirm}
-            className="rounded-full border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-error-text)] transition-colors hover:brightness-95"
-            onClick={() => setShowDeleteConfirm(true)}
-            type="button"
-          >
-            Delete
-          </button>
+          )
         ) : null}
       </div>
 
@@ -233,6 +292,7 @@ function CommentCard({
                 ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
                 : "border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]"
             }`}
+            aria-pressed={comment.userHasLiked}
             onClick={() => onLike(comment.id)}
             type="button"
           >
@@ -242,8 +302,10 @@ function CommentCard({
 
           {!isReply && accessToken ? (
             <button
+              aria-expanded={isOpen}
               className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
               onClick={() => onReply(isOpen ? null : comment.id)}
+              ref={triggerRef}
               type="button"
             >
               {isOpen ? "Cancel" : "Reply"}
@@ -255,18 +317,31 @@ function CommentCard({
       {isOpen ? (
         <div className="mt-4">
           <textarea
-            autoFocus
+            aria-describedby={replyCounterId}
+            aria-label={`Reply to ${comment.authorDisplayName}`}
             className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             disabled={submittingReply}
+            maxLength={COMMENT_MAX_LENGTH}
             onChange={(e) => onReplyContentChange(e.target.value)}
             placeholder={`Reply to ${comment.authorDisplayName}…`}
+            ref={fieldRef}
             rows={3}
             value={replyContent}
           />
+          <p
+            className={`mt-1 text-right text-xs ${replyCounter.isOverLimit ? "text-[var(--color-error-text)]" : "text-[var(--text-secondary)]"}`}
+            id={replyCounterId}
+          >
+            {replyCounter.length} / {COMMENT_MAX_LENGTH}
+          </p>
           <div className="mt-2 flex justify-end">
             <button
               className="rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
-              disabled={submittingReply || !replyContent.trim()}
+              disabled={
+                submittingReply ||
+                !replyContent.trim() ||
+                replyCounter.isOverLimit
+              }
               onClick={() => onSubmitReply(comment.id)}
               type="button"
             >
@@ -283,6 +358,7 @@ export function Comments({ postId }: { postId: string }) {
   const pathname = usePathname();
   const [allComments, setAllComments] = useState<PostComment[]>([]);
   const [newComment, setNewComment] = useState("");
+  const newCommentCounter = getCommentCharacterCounter(newComment);
   const [sortBy, setSortBy] = useState<CommentSortOption>("likes");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -311,9 +387,11 @@ export function Comments({ postId }: { postId: string }) {
       if (active) setSession(data.session ?? null);
     });
 
-    const subscription = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-    });
+    const subscription = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        setSession(nextSession);
+      },
+    );
 
     return () => {
       active = false;
@@ -329,7 +407,10 @@ export function Comments({ postId }: { postId: string }) {
       const headers = new Headers();
       if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
 
-      const response = await fetch(`/api/posts/${postId}/comments?sort=${sortBy}`, { headers });
+      const response = await fetch(
+        `/api/posts/${postId}/comments?sort=${sortBy}`,
+        { headers },
+      );
       if (!response.ok) throw new Error("Failed to fetch comments");
 
       const payload = commentsResponseSchema.parse(await response.json());
@@ -356,14 +437,20 @@ export function Comments({ postId }: { postId: string }) {
     try {
       const response = await fetch(`/api/posts/${postId}/comments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({ content: newComment.trim() }),
       });
 
       if (!response.ok) throw new Error("Failed to post comment");
 
       const payload = commentsResponseSchema.parse(await response.json());
-      const mutationResult = resolveCommentMutationComments(allComments, payload.comments);
+      const mutationResult = resolveCommentMutationComments(
+        allComments,
+        payload.comments,
+      );
       setAllComments(mutationResult.comments);
       if (mutationResult.shouldRefetch) {
         await fetchComments();
@@ -386,14 +473,20 @@ export function Comments({ postId }: { postId: string }) {
     try {
       const response = await fetch(`/api/posts/${postId}/comments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({ content: replyContent.trim(), parentId }),
       });
 
       if (!response.ok) throw new Error("Failed to post reply");
 
       const payload = commentsResponseSchema.parse(await response.json());
-      const mutationResult = resolveCommentMutationComments(allComments, payload.comments);
+      const mutationResult = resolveCommentMutationComments(
+        allComments,
+        payload.comments,
+      );
       setAllComments(mutationResult.comments);
       if (mutationResult.shouldRefetch) {
         await fetchComments();
@@ -449,9 +542,14 @@ export function Comments({ postId }: { postId: string }) {
     setSigningOut(false);
   }
 
-  const threads = useMemo(() => buildThreads(allComments, sortBy), [allComments, sortBy]);
+  const threads = useMemo(
+    () => buildThreads(allComments, sortBy),
+    [allComments, sortBy],
+  );
   const topLevelCount = threads.length;
-  const totalCount = allComments.filter((c) => c.visibility === "visible").length;
+  const totalCount = allComments.filter(
+    (c) => c.visibility === "visible",
+  ).length;
 
   return (
     <section className="mt-12 border-t border-[var(--border)] pt-8">
@@ -479,14 +577,26 @@ export function Comments({ postId }: { postId: string }) {
 
       {accessToken ? (
         <form className="mt-6" onSubmit={handleSubmitComment}>
+          <label className="sr-only" htmlFor="comment-body">
+            Write a comment
+          </label>
           <textarea
+            aria-describedby="comment-body-count"
             className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-[var(--text-primary)] shadow-sm focus:outline-none"
             disabled={submitting}
+            id="comment-body"
+            maxLength={COMMENT_MAX_LENGTH}
             onChange={(event) => setNewComment(event.target.value)}
             placeholder="Share your thoughts..."
             rows={4}
             value={newComment}
           />
+          <p
+            className={`mt-1 text-right text-xs ${newCommentCounter.isOverLimit ? "text-[var(--color-error-text)]" : "text-[var(--text-secondary)]"}`}
+            id="comment-body-count"
+          >
+            {newCommentCounter.length} / {COMMENT_MAX_LENGTH}
+          </p>
           <div className="mt-3 flex items-center justify-between gap-3">
             <button
               className="text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline disabled:opacity-50"
@@ -498,7 +608,11 @@ export function Comments({ postId }: { postId: string }) {
             </button>
             <button
               className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
-              disabled={submitting || !newComment.trim()}
+              disabled={
+                submitting ||
+                !newComment.trim() ||
+                newCommentCounter.isOverLimit
+              }
               type="submit"
             >
               {submitting ? "Posting..." : "Post comment"}
@@ -513,13 +627,19 @@ export function Comments({ postId }: { postId: string }) {
           <div className="flex shrink-0 gap-2">
             <Link
               className="rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)]"
-              href={{ pathname: "/login", query: { redirectTo: pathname ?? "/" } }}
+              href={{
+                pathname: "/login",
+                query: { redirectTo: pathname ?? "/" },
+              }}
             >
               Sign in
             </Link>
             <Link
               className="rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)]"
-              href={{ pathname: "/signup", query: { redirectTo: pathname ?? "/" } }}
+              href={{
+                pathname: "/signup",
+                query: { redirectTo: pathname ?? "/" },
+              }}
             >
               Create account
             </Link>
@@ -527,10 +647,30 @@ export function Comments({ postId }: { postId: string }) {
         </div>
       )}
 
-      {error ? <div className="mt-4 rounded-xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-4 py-3 text-sm text-[var(--color-error-text)]">{error}</div> : null}
+      {error ? (
+        <div
+          className="mt-4 rounded-xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-4 py-3 text-sm text-[var(--color-error-text)]"
+          role="alert"
+        >
+          <p>{error}</p>
+          {!loading ? (
+            <button
+              className="mt-2 font-semibold underline underline-offset-2"
+              onClick={() => void fetchComments()}
+              type="button"
+            >
+              Try again
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {loading ? (
-        <div className="flex justify-center py-8">
+        <div
+          aria-label="Loading comments"
+          className="flex justify-center py-8"
+          role="status"
+        >
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[var(--spinner)]" />
         </div>
       ) : topLevelCount === 0 ? (

@@ -24,6 +24,7 @@ function makePost(id: string, createdAt: string): BlogPost {
     excerpt: null,
     imageUrl: null,
     category: null,
+    categorySlug: null,
     createdAt,
     updatedAt: createdAt,
     publishedAt: createdAt,
@@ -69,25 +70,35 @@ describe("slugify", () => {
 
 describe("toPostSlug", () => {
   it("uses existing slug when present", () => {
-    expect(toPostSlug({ id: "1", title: "Ignored", slug: "my-slug" })).toBe("my-slug");
+    expect(toPostSlug({ id: "1", title: "Ignored", slug: "my-slug" })).toBe(
+      "my-slug",
+    );
   });
 
   it("builds slug from id + title when slug is empty", () => {
-    expect(toPostSlug({ id: "42", title: "Hello, Coastal Trails!", slug: "" })).toBe("42-hello-coastal-trails");
+    expect(
+      toPostSlug({ id: "42", title: "Hello, Coastal Trails!", slug: "" }),
+    ).toBe("42-hello-coastal-trails");
   });
 
   it("slugifies the title portion", () => {
-    expect(toPostSlug({ id: "7", title: "Café & Mountains", slug: "" })).toBe("7-cafe-mountains");
+    expect(toPostSlug({ id: "7", title: "Café & Mountains", slug: "" })).toBe(
+      "7-cafe-mountains",
+    );
   });
 });
 
 describe("getPostHref", () => {
   it("returns /posts/ prefixed path using the slug", () => {
-    expect(getPostHref({ id: "1", title: "Test", slug: "my-post" })).toBe("/posts/my-post");
+    expect(getPostHref({ id: "1", title: "Test", slug: "my-post" })).toBe(
+      "/posts/my-post",
+    );
   });
 
   it("builds slug from id+title when slug is blank", () => {
-    expect(getPostHref({ id: "5", title: "Big Adventure", slug: "" })).toBe("/posts/5-big-adventure");
+    expect(getPostHref({ id: "5", title: "Big Adventure", slug: "" })).toBe(
+      "/posts/5-big-adventure",
+    );
   });
 });
 
@@ -97,7 +108,9 @@ describe("getCategoryHref", () => {
   });
 
   it("encodes special characters in category name", () => {
-    expect(getCategoryHref("Food & Drink")).toBe("/category/Food%20%26%20Drink");
+    expect(getCategoryHref("Food & Drink")).toBe(
+      "/category/Food%20%26%20Drink",
+    );
   });
 });
 

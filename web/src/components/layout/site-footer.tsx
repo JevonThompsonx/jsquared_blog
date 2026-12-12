@@ -23,6 +23,12 @@ const contentLinks: FooterLink[] = [
   { href: "/feed.xml", label: "RSS Feed", external: true },
 ];
 
+const legalLinks: FooterLink[] = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/cookies", label: "Cookies" },
+];
+
 function FooterLinkItem({ link }: { link: FooterLink }) {
   if (link.external) {
     return (
@@ -66,13 +72,16 @@ export function SiteFooter() {
       <div className="container mx-auto px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">J²Adventures</h2>
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">
+              J²Adventures
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-              Travel stories, maps, and photo-led field notes from the places we wander.
+              Travel stories, maps, and photo-led field notes from the places we
+              wander.
             </p>
             <a
               aria-label="Back to top"
-              className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] transition-colors hover:text-[var(--accent-strong)] focus:outline-none focus-visible:underline"
+              className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--primary)] transition-colors hover:text-[var(--accent-strong)] focus:outline-none focus-visible:underline"
               href="#main-content"
             >
               <svg
@@ -92,7 +101,9 @@ export function SiteFooter() {
           </div>
 
           <nav aria-label="Footer navigation">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Explore</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+              Explore
+            </h3>
             <ul className="mt-3 space-y-2 text-sm">
               {navigationLinks.map((link) => (
                 <li key={link.href}>
@@ -103,7 +114,9 @@ export function SiteFooter() {
           </nav>
 
           <nav aria-label="Footer content">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Discover</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+              Discover
+            </h3>
             <ul className="mt-3 space-y-2 text-sm">
               {contentLinks.map((link) => (
                 <li key={link.href}>
@@ -114,7 +127,9 @@ export function SiteFooter() {
           </nav>
 
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Stay on the trail</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+              Stay on the trail
+            </h3>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">
               Get notified when we post new stories.
             </p>
@@ -125,9 +140,18 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 border-t border-[var(--border)] pt-6">
-          <p className="text-xs text-[var(--text-secondary)]">
-            © {year} J² Adventures
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[var(--text-secondary)]">
+              © {year} J² Adventures
+            </p>
+            <ul className="flex flex-wrap items-center gap-4 text-xs">
+              {legalLinks.map((link) => (
+                <li key={link.href}>
+                  <FooterLinkItem link={link} />
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </footer>

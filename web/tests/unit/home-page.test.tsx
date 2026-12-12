@@ -16,10 +16,14 @@ vi.mock("@/components/blog/home-feed", () => ({
   HomeFeed: ({
     initialPosts,
     initialSearch,
+    initialOffset,
+    prioritizeFirstPost,
     seasonOverrides,
   }: {
     initialPosts: Array<{ id: string }>;
     initialSearch?: string;
+    initialOffset?: number;
+    prioritizeFirstPost?: boolean;
     seasonOverrides?: Record<string, string>;
   }) =>
     createElement(
@@ -27,6 +31,8 @@ vi.mock("@/components/blog/home-feed", () => ({
       {
         "data-testid": "home-feed",
         "data-search": initialSearch ?? "",
+        "data-offset": String(initialOffset ?? 0),
+        "data-priority": String(Boolean(prioritizeFirstPost)),
         "data-overrides": JSON.stringify(seasonOverrides ?? {}),
       },
       `Feed posts: ${initialPosts.length}`,
@@ -90,6 +96,7 @@ const homePost = {
   excerpt: null,
   imageUrl: null,
   category: null,
+  categorySlug: null,
   createdAt: "2024-01-01T00:00:00.000Z",
   status: "published" as const,
   tags: [],
@@ -128,6 +135,8 @@ describe("HomePage", () => {
     expect(markup).toContain("A few pins are still daydreams");
     expect(markup).not.toContain('data-testid="newsletter-signup"');
     expect(markup).toContain("Feed posts: 1");
+    // The hero image is the LCP on the landing page, so the first card is not prioritized.
+    expect(markup).toContain('data-priority="false"');
   });
 
   it("renders the search-results branch when a query is present", async () => {
@@ -144,6 +153,21 @@ describe("HomePage", () => {
     expect(markup).toContain('data-suggestions="true"');
     expect(markup).toContain('data-search="Oregon"');
     expect(markup).toContain("Feed posts: 0");
+    // No hero image on the search branch, so the first card keeps priority.
+    expect(markup).toContain('data-priority="true"');
+  });
+
+  it("paginates the feed with crawlable page links", async () => {
+    vi.mocked(listPublishedPosts).mockResolvedValue([homePost]);
+
+    const markup = renderToStaticMarkup(
+      await HomePage({ searchParams: Promise.resolve({ page: "2" }) }),
+    );
+
+    expect(listPublishedPosts).toHaveBeenCalledWith(20, 20, "");
+    expect(markup).toContain('data-offset="20"');
+    expect(markup).toContain('href="/"');
+    expect(markup).toContain('rel="prev"');
   });
 
   it("treats whitespace-only search params like the default homepage", async () => {

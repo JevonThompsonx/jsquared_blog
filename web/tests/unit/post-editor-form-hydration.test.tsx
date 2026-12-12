@@ -112,45 +112,102 @@ describe("PostEditorForm hydration safety", () => {
         allTags={[]}
         categories={[]}
         mode="edit"
-        post={{
-          id: "post-abc",
-          title: "A test post",
-          slug: "a-test-post",
-          status: "draft",
-          excerpt: null,
-          category: null,
-          categoryId: null,
-          imageUrl: null,
-          createdAt: new Date("2026-01-01T00:00:00.000Z"),
-          updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-          publishedAt: null,
-          scheduledPublishTime: null,
-          viewCount: 0,
-          layoutType: "standard",
-          contentJson: '{"type":"doc","content":[]}',
-          contentFormat: "tiptap-json",
-          contentHtml: null,
-          contentPlainText: null,
-          featuredImageAlt: null,
-          seriesId: null,
-          seriesTitle: null,
-          seriesOrder: null,
-          locationName: null,
-          locationLat: null,
-          locationLng: null,
-          locationZoom: null,
-          iovanderUrl: null,
-          songTitle: null,
-          songArtist: null,
-          songUrl: null,
-          tags: [],
-          galleryImages: [],
-        } as never}
+        post={
+          {
+            id: "post-abc",
+            title: "A test post",
+            slug: "a-test-post",
+            status: "draft",
+            excerpt: null,
+            category: null,
+            categoryId: null,
+            imageUrl: null,
+            createdAt: new Date("2026-01-01T00:00:00.000Z"),
+            updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+            publishedAt: null,
+            scheduledPublishTime: null,
+            viewCount: 0,
+            layoutType: "standard",
+            contentJson: '{"type":"doc","content":[]}',
+            contentFormat: "tiptap-json",
+            contentHtml: null,
+            contentPlainText: null,
+            featuredImageAlt: null,
+            seriesId: null,
+            seriesTitle: null,
+            seriesOrder: null,
+            locationName: null,
+            locationLat: null,
+            locationLng: null,
+            locationZoom: null,
+            iovanderUrl: null,
+            songTitle: null,
+            songArtist: null,
+            songUrl: null,
+            tags: [],
+            galleryImages: [],
+          } as never
+        }
       />,
     );
 
     expect(markup).toContain('name="scheduledPublishOffsetMinutes"');
     expect(markup).not.toContain('value="300"');
     expect(markup).toContain('name="scheduledPublishOffsetMinutes" value=""');
+    expect(markup).not.toContain("Review before saving");
+  });
+
+  it("shows a non-dismissible conversion warning for a legacy HTML body", () => {
+    const markup = renderToStaticMarkup(
+      <PostEditorForm
+        action={noop}
+        allSeries={[]}
+        allTags={[]}
+        categories={[]}
+        mode="edit"
+        post={
+          {
+            id: "post-legacy",
+            title: "An old post",
+            slug: "an-old-post",
+            status: "draft",
+            excerpt: null,
+            category: null,
+            categoryId: null,
+            imageUrl: null,
+            createdAt: new Date("2026-01-01T00:00:00.000Z"),
+            updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+            publishedAt: null,
+            scheduledPublishTime: null,
+            viewCount: 0,
+            layoutType: "standard",
+            contentJson: JSON.stringify({
+              type: "legacy-html",
+              html: "<p>Old story</p>",
+            }),
+            contentFormat: "legacy-html",
+            contentHtml: "<p>Old story</p>",
+            contentPlainText: "Old story",
+            featuredImageAlt: null,
+            seriesId: null,
+            seriesTitle: null,
+            seriesOrder: null,
+            locationName: null,
+            locationLat: null,
+            locationLng: null,
+            locationZoom: null,
+            iovanderUrl: null,
+            songTitle: null,
+            songArtist: null,
+            songUrl: null,
+            tags: [],
+            galleryImages: [],
+          } as never
+        }
+      />,
+    );
+
+    expect(markup).toContain("Review before saving");
+    expect(markup).toContain("legacy HTML");
   });
 });

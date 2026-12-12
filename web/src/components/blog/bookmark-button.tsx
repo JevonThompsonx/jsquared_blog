@@ -24,7 +24,11 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
       strokeWidth="2"
       viewBox="0 0 24 24"
     >
-      <path d="M5 3h14a1 1 0 0 1 1 1v17l-7-3.5L6 21V4a1 1 0 0 1 1-1H5z" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5 3h14a1 1 0 0 1 1 1v17l-7-3.5L6 21V4a1 1 0 0 1 1-1H5z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -129,7 +133,10 @@ export function BookmarkButton({ postId }: { postId: string }) {
 
   return (
     <button
-      aria-label={isBookmarked ? "Remove bookmark from this post" : "Save this post"}
+      aria-label={
+        isBookmarked ? "Remove bookmark from this post" : "Save this post"
+      }
+      aria-pressed={isBookmarked}
       className={`flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium shadow-sm transition-all duration-200 ${
         isBookmarked
           ? "border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)]"
@@ -140,7 +147,9 @@ export function BookmarkButton({ postId }: { postId: string }) {
       type="button"
     >
       <BookmarkIcon filled={isBookmarked} />
-      <span className="hidden sm:inline">{isBookmarked ? "Saved" : "Save"}</span>
+      <span className="hidden sm:inline">
+        {isBookmarked ? "Saved" : "Save"}
+      </span>
     </button>
   );
 }

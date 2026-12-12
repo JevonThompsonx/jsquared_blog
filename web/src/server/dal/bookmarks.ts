@@ -5,37 +5,49 @@ import { and, desc, eq } from "drizzle-orm";
 import { mediaAssets, postBookmarks, posts } from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export async function isPostBookmarked(postId: string, userId: string): Promise<boolean> {
+export async function isPostBookmarked(
+  postId: string,
+  userId: string,
+): Promise<boolean> {
   const db = getDb();
   const rows = await db
     .select({ postId: postBookmarks.postId })
     .from(postBookmarks)
-    .where(and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)))
+    .where(
+      and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)),
+    )
     .limit(1);
   return Boolean(rows[0]);
 }
 
-export async function togglePostBookmark(postId: string, userId: string): Promise<{ bookmarked: boolean }> {
+export async function togglePostBookmark(
+  postId: string,
+  userId: string,
+): Promise<{ bookmarked: boolean }> {
   const db = getDb();
-  const existing = await db
-    .select({ postId: postBookmarks.postId })
-    .from(postBookmarks)
-    .where(and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)))
-    .limit(1);
 
-  if (existing[0]) {
-    await db
-      .delete(postBookmarks)
-      .where(and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)));
-    return { bookmarked: false };
+  // One atomic insert-if-absent instead of select-then-write: concurrent
+  // toggles can no longer both pass the existence check and double-insert.
+  const inserted = await db
+    .insert(postBookmarks)
+    .values({
+      postId,
+      userId,
+      createdAt: new Date(),
+    })
+    .onConflictDoNothing()
+    .returning({ postId: postBookmarks.postId });
+
+  if (inserted.length > 0) {
+    return { bookmarked: true };
   }
 
-  await db.insert(postBookmarks).values({
-    postId,
-    userId,
-    createdAt: new Date(),
-  });
-  return { bookmarked: true };
+  await db
+    .delete(postBookmarks)
+    .where(
+      and(eq(postBookmarks.postId, postId), eq(postBookmarks.userId, userId)),
+    );
+  return { bookmarked: false };
 }
 
 export type BookmarkedPost = {
@@ -49,7 +61,9 @@ export type BookmarkedPost = {
   bookmarkedAt: Date;
 };
 
-export async function listBookmarkedPosts(userId: string): Promise<BookmarkedPost[]> {
+export async function listBookmarkedPosts(
+  userId: string,
+): Promise<BookmarkedPost[]> {
   const db = getDb();
   const rows = await db
     .select({

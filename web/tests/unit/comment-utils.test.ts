@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { formatCommentDate } from "@/lib/comment-utils";
+import {
+  COMMENT_MAX_LENGTH,
+  formatCommentDate,
+  getCommentCharacterCounter,
+} from "@/lib/comment-utils";
 
 describe("formatCommentDate", () => {
   let now: Date;
@@ -59,5 +63,47 @@ describe("formatCommentDate", () => {
   it("treats the 60-second boundary as '1m ago'", () => {
     const date = new Date(now.getTime() - 60_000);
     expect(formatCommentDate(date.toISOString())).toBe("1m ago");
+  });
+});
+
+describe("getCommentCharacterCounter", () => {
+  it("matches the server-side comment limit", () => {
+    expect(COMMENT_MAX_LENGTH).toBe(2000);
+  });
+
+  it("counts characters and reports the remaining budget", () => {
+    expect(getCommentCharacterCounter("")).toEqual({
+      length: 0,
+      remaining: 2000,
+      isOverLimit: false,
+    });
+    expect(getCommentCharacterCounter("hello")).toEqual({
+      length: 5,
+      remaining: 1995,
+      isOverLimit: false,
+    });
+  });
+
+  it("counts whitespace and newlines like the server does", () => {
+    const value = " hi \n there ";
+    expect(getCommentCharacterCounter(value).length).toBe(value.length);
+  });
+
+  it("flags values past the limit instead of going negative", () => {
+    const value = "x".repeat(COMMENT_MAX_LENGTH + 3);
+    expect(getCommentCharacterCounter(value)).toEqual({
+      length: 2003,
+      remaining: 0,
+      isOverLimit: true,
+    });
+  });
+
+  it("treats exactly the limit as allowed", () => {
+    const value = "x".repeat(COMMENT_MAX_LENGTH);
+    expect(getCommentCharacterCounter(value)).toEqual({
+      length: 2000,
+      remaining: 0,
+      isOverLimit: false,
+    });
   });
 });

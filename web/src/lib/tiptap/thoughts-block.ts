@@ -19,7 +19,9 @@ export type ThoughtsBlockNode = {
   content: [{ type: "paragraph" }];
 };
 
-export function normalizeThoughtsBlockSummary(summary: string | null | undefined): string {
+export function normalizeThoughtsBlockSummary(
+  summary: string | null | undefined,
+): string {
   if (typeof summary !== "string") {
     return DEFAULT_THOUGHTS_BLOCK_SUMMARY;
   }
@@ -28,7 +30,9 @@ export function normalizeThoughtsBlockSummary(summary: string | null | undefined
   return trimmed || DEFAULT_THOUGHTS_BLOCK_SUMMARY;
 }
 
-export function createThoughtsBlockNode(summary?: string | null): ThoughtsBlockNode {
+export function createThoughtsBlockNode(
+  summary?: string | null,
+): ThoughtsBlockNode {
   return {
     type: THOUGHTS_BLOCK_NODE_NAME,
     attrs: {
@@ -68,7 +72,15 @@ export const ThoughtsBlock = Node.create({
   renderHTML({ HTMLAttributes }) {
     return [
       "details",
-      ["summary", {}, normalizeThoughtsBlockSummary(typeof HTMLAttributes.summary === "string" ? HTMLAttributes.summary : null)],
+      [
+        "summary",
+        {},
+        normalizeThoughtsBlockSummary(
+          typeof HTMLAttributes.summary === "string"
+            ? HTMLAttributes.summary
+            : null,
+        ),
+      ],
       ["div", { class: "thoughts-block-content" }, 0],
     ];
   },
@@ -79,6 +91,86 @@ export const ThoughtsBlock = Node.create({
         (summary?: string | null) =>
         ({ commands }) =>
           commands.insertContent(createThoughtsBlockNode(summary)),
+    };
+  },
+
+  // The summary is an attribute, not document content, so it needs an editable
+  // surface of its own. The node view keeps the summary inline-editable while
+  // the paragraphs below stay in the normal content hole.
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const dom = document.createElement("details");
+      dom.open = true;
+      dom.className = "thoughts-block";
+
+      const summary = document.createElement("summary");
+      summary.setAttribute("contenteditable", "true");
+      summary.spellcheck = true;
+      summary.setAttribute("aria-label", "Thoughts block summary");
+      summary.textContent = normalizeThoughtsBlockSummary(node.attrs.summary);
+
+      const commitSummary = () => {
+        const next = normalizeThoughtsBlockSummary(summary.textContent);
+        summary.textContent = next;
+
+        if (typeof getPos !== "function") {
+          return;
+        }
+
+        const pos = getPos();
+        if (typeof pos !== "number") {
+          return;
+        }
+
+        const currentNode = editor.state.doc.nodeAt(pos);
+        if (
+          !currentNode ||
+          currentNode.type.name !== THOUGHTS_BLOCK_NODE_NAME
+        ) {
+          return;
+        }
+
+        if (normalizeThoughtsBlockSummary(currentNode.attrs.summary) === next) {
+          return;
+        }
+
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(pos, undefined, {
+            ...currentNode.attrs,
+            summary: next,
+          }),
+        );
+      };
+
+      summary.addEventListener("blur", commitSummary);
+      summary.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          summary.blur();
+        }
+      });
+
+      const content = document.createElement("div");
+      content.className = "thoughts-block-content";
+      dom.append(summary, content);
+
+      return {
+        dom,
+        contentDOM: content,
+        update: (updatedNode) => {
+          if (updatedNode.type.name !== THOUGHTS_BLOCK_NODE_NAME) {
+            return false;
+          }
+
+          if (document.activeElement !== summary) {
+            summary.textContent = normalizeThoughtsBlockSummary(
+              updatedNode.attrs.summary,
+            );
+          }
+
+          return true;
+        },
+      };
     };
   },
 });

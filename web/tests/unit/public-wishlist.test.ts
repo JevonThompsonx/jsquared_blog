@@ -101,7 +101,9 @@ describe("listPublicWishlistPlaces", () => {
       },
     ]);
 
-    await expect(listPublicWishlistPlaces()).resolves.toEqual([
+    await expect(
+      listPublicWishlistPlaces({ includeVisited: true }),
+    ).resolves.toEqual([
       {
         id: "place-1",
         name: "Glacier National Park",
@@ -133,5 +135,83 @@ describe("listPublicWishlistPlaces", () => {
         detailSlug: "banff-rockies",
       },
     ]);
+  });
+
+  it("excludes visited stops by default", async () => {
+    mockOrderBy.mockResolvedValueOnce([
+      {
+        id: "want-1",
+        name: "Glacier NP",
+        locationName: "West Glacier, MT",
+        locationLat: 48.7,
+        locationLng: -113.8,
+        locationZoom: 8,
+        sortOrder: 0,
+        visited: false,
+        externalUrl: null,
+        description: null,
+        visitedYear: null,
+        imageUrl: null,
+        detailSlug: null,
+      },
+      {
+        id: "been-1",
+        name: "Banff NP",
+        locationName: "Banff, AB",
+        locationLat: 51.1,
+        locationLng: -115.5,
+        locationZoom: 8,
+        sortOrder: 1,
+        visited: true,
+        externalUrl: null,
+        description: null,
+        visitedYear: 2022,
+        imageUrl: null,
+        detailSlug: null,
+      },
+    ]);
+
+    const places = await listPublicWishlistPlaces();
+
+    expect(places.map((p) => p.id)).toEqual(["want-1"]);
+  });
+
+  it("includes visited stops when the visitor opts in", async () => {
+    mockOrderBy.mockResolvedValueOnce([
+      {
+        id: "want-1",
+        name: "Glacier NP",
+        locationName: "West Glacier, MT",
+        locationLat: 48.7,
+        locationLng: -113.8,
+        locationZoom: 8,
+        sortOrder: 0,
+        visited: false,
+        externalUrl: null,
+        description: null,
+        visitedYear: null,
+        imageUrl: null,
+        detailSlug: null,
+      },
+      {
+        id: "been-1",
+        name: "Banff NP",
+        locationName: "Banff, AB",
+        locationLat: 51.1,
+        locationLng: -115.5,
+        locationZoom: 8,
+        sortOrder: 1,
+        visited: true,
+        externalUrl: null,
+        description: null,
+        visitedYear: 2022,
+        imageUrl: null,
+        detailSlug: null,
+      },
+    ]);
+
+    const places = await listPublicWishlistPlaces({ includeVisited: true });
+
+    expect(places.map((p) => p.id)).toEqual(["want-1", "been-1"]);
   });
 });

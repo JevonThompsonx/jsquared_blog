@@ -28,13 +28,20 @@ function normalizeCategoryParam(rawParams: unknown): string | null {
   return normalizedCategory.length > 0 ? normalizedCategory : null;
 }
 
-export async function GET(_request: Request, context: { params: Promise<unknown> }): Promise<Response> {
+export async function GET(
+  _request: Request,
+  context: { params: Promise<unknown> },
+): Promise<Response> {
   const category = normalizeCategoryParam(await context.params);
   if (!category) {
     return new Response("Invalid category", { status: 400 });
   }
 
-  const displayName = (await getCategoryNameBySlug(category)) ?? category;
+  const displayName = await getCategoryNameBySlug(category);
+  if (!displayName) {
+    return new Response("Not found", { status: 404 });
+  }
+
   const posts = await listPublishedPostsByCategory(category, 100, 0);
 
   return createRssResponse(

@@ -26,19 +26,22 @@ vi.mock("@/components/blog/world-map", () => ({
 
 // The page statically imports the client wrapper (which owns the
 // next/dynamic ssr:false boundary), so mock the wrapper directly.
-vi.mock("@/components/blog/world-map-client", () => ({
-  WorldMapClient: ({
-    apiKey,
-    posts,
-  }: {
+const { worldMapClientProps } = vi.hoisted(() => ({
+  worldMapClientProps: [] as Array<{
     apiKey: string;
-    posts: Array<{ id: string }>;
-  }) =>
-    createElement(
+    posts: Array<Record<string, unknown>>;
+  }>,
+}));
+
+vi.mock("@/components/blog/world-map-client", () => ({
+  WorldMapClient: (props: { apiKey: string; posts: Array<{ id: string }> }) => {
+    worldMapClientProps.push(props);
+    return createElement(
       "div",
-      { "data-testid": "world-map", "data-api-key": apiKey },
-      `Map markers: ${posts.length}`,
-    ),
+      { "data-testid": "world-map", "data-api-key": props.apiKey },
+      `Map markers: ${props.posts.length}`,
+    );
+  },
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -130,6 +133,28 @@ describe("MapPage", () => {
     expect(markup).toContain('data-testid="world-map"');
     expect(markup).toContain('data-api-key="test-map-key"');
     expect(markup).toContain("Map markers: 2");
+  });
+
+  it("passes only the fields the map needs (no full post content)", async () => {
+    mockedGetPublicEnv.mockReturnValue({
+      NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
+    });
+    mockedListAllPublishedPosts.mockResolvedValue([mappedPost, unmappedPost]);
+
+    await MapPage({ searchParams: Promise.resolve({}) });
+
+    const passedPosts = worldMapClientProps.at(-1)?.posts ?? [];
+    expect(passedPosts).toHaveLength(2);
+    expect(passedPosts[0]).toMatchObject({
+      id: "post-1",
+      slug: "zion-sunrise",
+      locationLat: 37.3,
+      locationLng: -113,
+    });
+    expect(passedPosts[0]).not.toHaveProperty("description");
+    expect(passedPosts[0]).not.toHaveProperty("tags");
+    expect(passedPosts[0]).not.toHaveProperty("images");
+    expect(passedPosts[0]).not.toHaveProperty("status");
   });
 
   it("counts only stories with complete coordinates in the summary", async () => {

@@ -42,7 +42,11 @@ export type BlogPost = {
   description: string | null;
   excerpt: string | null;
   imageUrl: string | null;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
+  imageAlt?: string | null;
   category: string | null;
+  categorySlug: string | null;
   createdAt: string;
   updatedAt?: string;
   publishedAt?: string | null;

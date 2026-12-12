@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull, notExists } from "drizzle-orm";
 
 import { posts, wishlistPlaces } from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
+import { filterWishlistForPublicView } from "@/lib/wishlist/grouping";
 
 export type PublicWishlistPlace = {
   id: string;
@@ -91,7 +92,15 @@ const PLACE_SELECT = {
   parentId: wishlistPlaces.parentId,
 } as const;
 
-export async function listPublicWishlistPlaces(): Promise<PublicWishlistPlace[]> {
+export type ListPublicWishlistOptions = {
+  /** Keep already-visited stops in the result (the public pages opt in via a link). */
+  includeVisited?: boolean;
+};
+
+export async function listPublicWishlistPlaces(
+  options: ListPublicWishlistOptions = {},
+): Promise<PublicWishlistPlace[]> {
+  const includeVisited = options.includeVisited ?? false;
   try {
     const db = getDb();
 
@@ -107,19 +116,34 @@ export async function listPublicWishlistPlaces(): Promise<PublicWishlistPlace[]>
             db
               .select({ id: posts.id })
               .from(posts)
-              .where(and(eq(posts.id, wishlistPlaces.linkedPostId), eq(posts.status, "published"))),
+              .where(
+                and(
+                  eq(posts.id, wishlistPlaces.linkedPostId),
+                  eq(posts.status, "published"),
+                ),
+              ),
           ),
         ),
       )
-      .orderBy(desc(wishlistPlaces.isPinned), asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
-    return places.map(mapPlace);
+      .orderBy(
+        desc(wishlistPlaces.isPinned),
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        asc(wishlistPlaces.createdAt),
+      );
+    return filterWishlistForPublicView(places.map(mapPlace), includeVisited);
   } catch (error) {
-    console.warn("[wishlist] Failed to load public wishlist places, returning empty list", error);
+    console.warn(
+      "[wishlist] Failed to load public wishlist places, returning empty list",
+      error,
+    );
     return [];
   }
 }
 
-export async function getPublicWishlistPlaceBySlug(slug: string): Promise<PublicWishlistPlace | null> {
+export async function getPublicWishlistPlaceBySlug(
+  slug: string,
+): Promise<PublicWishlistPlace | null> {
   try {
     const db = getDb();
 
@@ -134,11 +158,20 @@ export async function getPublicWishlistPlaceBySlug(slug: string): Promise<Public
             db
               .select({ id: posts.id })
               .from(posts)
-              .where(and(eq(posts.id, wishlistPlaces.linkedPostId), eq(posts.status, "published"))),
+              .where(
+                and(
+                  eq(posts.id, wishlistPlaces.linkedPostId),
+                  eq(posts.status, "published"),
+                ),
+              ),
           ),
         ),
       )
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
+      .orderBy(
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        asc(wishlistPlaces.createdAt),
+      );
 
     if (!place) {
       return null;
@@ -146,7 +179,11 @@ export async function getPublicWishlistPlaceBySlug(slug: string): Promise<Public
 
     return mapPlace(place);
   } catch (error) {
-    console.warn("[wishlist] Failed to load wishlist place by slug", slug, error);
+    console.warn(
+      "[wishlist] Failed to load wishlist place by slug",
+      slug,
+      error,
+    );
     return null;
   }
 }
@@ -156,7 +193,9 @@ export async function getPublicWishlistPlaceBySlug(slug: string): Promise<Public
  * Children are fetched regardless of their own linkedPost status since
  * the parent controls visibility.
  */
-export async function getPublicWishlistPlaceChildren(parentId: string): Promise<PublicWishlistPlace[]> {
+export async function getPublicWishlistPlaceChildren(
+  parentId: string,
+): Promise<PublicWishlistPlace[]> {
   try {
     const db = getDb();
 
@@ -169,11 +208,19 @@ export async function getPublicWishlistPlaceChildren(parentId: string): Promise<
           eq(wishlistPlaces.isPublic, true),
         ),
       )
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
+      .orderBy(
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        asc(wishlistPlaces.createdAt),
+      );
 
     return children.map(mapPlace);
   } catch (error) {
-    console.warn("[wishlist] Failed to load wishlist place children for parent", parentId, error);
+    console.warn(
+      "[wishlist] Failed to load wishlist place children for parent",
+      parentId,
+      error,
+    );
     return [];
   }
 }
@@ -182,7 +229,9 @@ export async function getPublicWishlistPlaceChildren(parentId: string): Promise<
  * Returns all public top-level multi-site places for sidebar navigation.
  * Excludes the current place (by id) from the results.
  */
-export async function getSiblingMultiSites(currentId: string): Promise<PublicWishlistPlace[]> {
+export async function getSiblingMultiSites(
+  currentId: string,
+): Promise<PublicWishlistPlace[]> {
   try {
     const db = getDb();
 
@@ -198,15 +247,28 @@ export async function getSiblingMultiSites(currentId: string): Promise<PublicWis
             db
               .select({ id: posts.id })
               .from(posts)
-              .where(and(eq(posts.id, wishlistPlaces.linkedPostId), eq(posts.status, "published"))),
+              .where(
+                and(
+                  eq(posts.id, wishlistPlaces.linkedPostId),
+                  eq(posts.status, "published"),
+                ),
+              ),
           ),
         ),
       )
-      .orderBy(asc(wishlistPlaces.sortOrder), asc(wishlistPlaces.name), asc(wishlistPlaces.createdAt));
+      .orderBy(
+        asc(wishlistPlaces.sortOrder),
+        asc(wishlistPlaces.name),
+        asc(wishlistPlaces.createdAt),
+      );
 
     return siblings.filter((s) => s.id !== currentId).map(mapPlace);
   } catch (error) {
-    console.warn("[wishlist] Failed to load sibling multi-sites for", currentId, error);
+    console.warn(
+      "[wishlist] Failed to load sibling multi-sites for",
+      currentId,
+      error,
+    );
     return [];
   }
 }

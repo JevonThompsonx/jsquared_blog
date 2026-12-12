@@ -22,7 +22,9 @@ const ROOT = path.resolve(__dirname, "..", "..");
 function readSource(relPath: string): string {
   const abs = path.join(ROOT, relPath);
   if (!existsSync(abs)) {
-    throw new Error(`Expected Sentry config at ${abs} is missing — entry point moved?`);
+    throw new Error(
+      `Expected Sentry config at ${abs} is missing — entry point moved?`,
+    );
   }
   return readFileSync(abs, "utf8");
 }
@@ -51,5 +53,21 @@ describe("Sentry sendDefaultPii regression (SEC-1)", () => {
         /sendDefaultPii\s*:\s*true/,
       );
     }
+  });
+
+  it("keeps local variable capture disabled on the server", () => {
+    const source = readSource("sentry.server.config.ts");
+
+    expect(source).not.toMatch(/includeLocalVariables\s*:\s*true/);
+    expect(source).toMatch(/includeLocalVariables\s*:\s*false/);
+  });
+
+  it("masks text, inputs and media in session replay", () => {
+    const source = readSource("src/instrumentation-client.ts");
+
+    expect(source).toMatch(/replayIntegration\(\{/);
+    expect(source).toMatch(/maskAllInputs\s*:\s*true/);
+    expect(source).toMatch(/maskAllText\s*:\s*true/);
+    expect(source).toMatch(/blockAllMedia\s*:\s*true/);
   });
 });

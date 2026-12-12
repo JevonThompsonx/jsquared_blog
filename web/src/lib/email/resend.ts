@@ -30,6 +30,20 @@ const resendMutationSchema = z.object({
   id: z.string(),
 });
 
+const resendSegmentSchema = z.object({
+  object: z.string().optional(),
+  id: z.string(),
+  name: z.string(),
+  created_at: z.string(),
+});
+
+const resendSegmentMetricsSchema = z.object({
+  object: z.string().optional(),
+  metrics: z.array(z.string()).optional(),
+  totals: z.object({ all_contacts: z.number().optional() }).optional(),
+  data: z.array(z.unknown()).optional(),
+});
+
 export type ResendEmailMessage = {
   to: string;
   subject: string;
@@ -72,7 +86,10 @@ export class ResendApiError extends Error {
   }
 }
 
-function buildResendHeaders(apiKey: string, includeContentType = true): HeadersInit {
+function buildResendHeaders(
+  apiKey: string,
+  includeContentType = true,
+): HeadersInit {
   return includeContentType
     ? {
         Authorization: `Bearer ${apiKey}`,
@@ -88,7 +105,11 @@ async function parseResendError(response: Response): Promise<string> {
     const payload = await response.json();
     const parsed = resendErrorSchema.safeParse(payload);
     if (parsed.success) {
-      return parsed.data.message ?? parsed.data.error ?? `Resend request failed with status ${response.status}`;
+      return (
+        parsed.data.message ??
+        parsed.data.error ??
+        `Resend request failed with status ${response.status}`
+      );
     }
   } catch {
     // Ignore parse failures and fall back to status-based messaging.
@@ -97,7 +118,11 @@ async function parseResendError(response: Response): Promise<string> {
   return `Resend request failed with status ${response.status}`;
 }
 
-async function resendJsonRequest<T>(path: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
+async function resendJsonRequest<T>(
+  path: string,
+  init: RequestInit,
+  schema: z.ZodType<T>,
+): Promise<T> {
   const apiKey = getResendApiKey();
   if (!apiKey) {
     throw new ResendApiError(503, "Resend API key is not configured");
@@ -115,7 +140,9 @@ async function resendJsonRequest<T>(path: string, init: RequestInit, schema: z.Z
   return schema.parse(await response.json());
 }
 
-function toResendContact(contact: z.infer<typeof resendContactSchema>): ResendContact {
+function toResendContact(
+  contact: z.infer<typeof resendContactSchema>,
+): ResendContact {
   return {
     id: contact.id,
     email: contact.email,
@@ -148,16 +175,21 @@ export function getResendConfig(): ResendConfig | null {
   };
 }
 
-export async function getResendContactByEmail(email: string): Promise<ResendContact | null> {
+export async function getResendContactByEmail(
+  email: string,
+): Promise<ResendContact | null> {
   const apiKey = getResendApiKey();
   if (!apiKey) {
     return null;
   }
 
-  const response = await fetch(`https://api.resend.com/contacts/${encodeURIComponent(email)}`, {
-    method: "GET",
-    headers: buildResendHeaders(apiKey, false),
-  });
+  const response = await fetch(
+    `https://api.resend.com/contacts/${encodeURIComponent(email)}`,
+    {
+      method: "GET",
+      headers: buildResendHeaders(apiKey, false),
+    },
+  );
 
   if (response.status === 404) {
     return null;
@@ -170,7 +202,9 @@ export async function getResendContactByEmail(email: string): Promise<ResendCont
   return toResendContact(resendContactSchema.parse(await response.json()));
 }
 
-export async function createResendContact(input: CreateResendContactInput): Promise<{ id: string }> {
+export async function createResendContact(
+  input: CreateResendContactInput,
+): Promise<{ id: string }> {
   return resendJsonRequest(
     "/contacts",
     {
@@ -187,7 +221,9 @@ export async function createResendContact(input: CreateResendContactInput): Prom
   );
 }
 
-export async function updateResendContactByEmail(input: UpdateResendContactInput): Promise<{ id: string }> {
+export async function updateResendContactByEmail(
+  input: UpdateResendContactInput,
+): Promise<{ id: string }> {
   return resendJsonRequest(
     `/contacts/${encodeURIComponent(input.email)}`,
     {
@@ -203,7 +239,10 @@ export async function updateResendContactByEmail(input: UpdateResendContactInput
   );
 }
 
-export async function addResendContactToSegmentByEmail(email: string, segmentId: string): Promise<{ id: string }> {
+export async function addResendContactToSegmentByEmail(
+  email: string,
+  segmentId: string,
+): Promise<{ id: string }> {
   const apiKey = getResendApiKey();
   if (!apiKey) {
     throw new ResendApiError(503, "Resend API key is not configured");
@@ -219,7 +258,9 @@ export async function addResendContactToSegmentByEmail(email: string, segmentId:
   );
 }
 
-export async function sendResendEmail(message: ResendEmailMessage): Promise<"sent" | "skipped"> {
+export async function sendResendEmail(
+  message: ResendEmailMessage,
+): Promise<"sent" | "skipped"> {
   const config = getResendConfig();
   if (!config) {
     return "skipped";
@@ -238,8 +279,55 @@ export async function sendResendEmail(message: ResendEmailMessage): Promise<"sen
   });
 
   if (!response.ok) {
-    throw new Error(`Resend email request failed with status ${response.status}`);
+    throw new Error(
+      `Resend email request failed with status ${response.status}`,
+    );
   }
 
   return "sent";
+}
+
+export type ResendSegment = {
+  id: string;
+  name: string;
+  createdAt: string;
+};
+
+export async function getResendSegment(
+  segmentId: string,
+): Promise<ResendSegment | null> {
+  if (!getResendApiKey()) {
+    return null;
+  }
+
+  const segment = await resendJsonRequest(
+    `/segments/${encodeURIComponent(segmentId)}`,
+    { method: "GET" },
+    resendSegmentSchema,
+  );
+
+  return { id: segment.id, name: segment.name, createdAt: segment.created_at };
+}
+
+export async function getResendSegmentContactCount(
+  segmentId: string,
+): Promise<number | null> {
+  if (!getResendApiKey()) {
+    return null;
+  }
+
+  // GET /segments/{id} has no contact count; the metrics endpoint carries it
+  // (cached by Resend for up to 15 minutes, which is fine for an admin read).
+  const params = new URLSearchParams({
+    metrics: "all_contacts",
+    dimensions: "segment",
+    segment_id: segmentId,
+  });
+  const metrics = await resendJsonRequest(
+    `/segments/metrics?${params.toString()}`,
+    { method: "GET" },
+    resendSegmentMetricsSchema,
+  );
+
+  return metrics.totals?.all_contacts ?? null;
 }
