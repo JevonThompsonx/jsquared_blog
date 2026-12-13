@@ -411,11 +411,15 @@ const LOCAL_PROSE_SRCSET_WIDTHS = [400, 600, 640, 1080, 1200] as const;
 // size substantially without a visible difference at reading width.
 const PROSE_IMAGE_QUALITY = 60;
 
-function localOptimizedImageUrl(src: string, width: number): string {
+function localOptimizedImageUrl(
+  src: string,
+  width: number,
+  quality = 75,
+): string {
   const params = new URLSearchParams({
     url: src,
     w: String(width),
-    q: String(PROSE_IMAGE_QUALITY),
+    q: String(quality),
   });
   return `/_next/image?${params.toString()}`;
 }
@@ -426,7 +430,8 @@ function localImageSrcSet(src: string): string | undefined {
   }
 
   return LOCAL_PROSE_SRCSET_WIDTHS.map(
-    (width) => `${localOptimizedImageUrl(src, width)} ${width}w`,
+    (width) =>
+      `${localOptimizedImageUrl(src, width, PROSE_IMAGE_QUALITY)} ${width}w`,
   ).join(", ");
 }
 const IMG_TAG_PATTERN = /<img\b[^>]*>/gi;

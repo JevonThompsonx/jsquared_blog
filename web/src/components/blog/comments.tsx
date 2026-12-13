@@ -3,7 +3,6 @@
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { z } from "zod";
 
 import { getAuthorHref } from "@/lib/utils";
 import {
@@ -40,25 +39,76 @@ type PostComment = {
   visibility: "visible" | "hidden" | "deleted";
 };
 
-const postCommentSchema = z.object({
-  id: z.string(),
-  postId: z.string(),
-  authorId: z.string(),
-  authorDisplayName: z.string(),
-  authorAvatarUrl: z.string().nullable(),
-  content: z.string(),
-  parentId: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  likeCount: z.number(),
-  userHasLiked: z.boolean(),
-  canDelete: z.boolean(),
-  visibility: z.enum(["visible", "hidden", "deleted"]),
-});
+/** Minimal runtime check for a comment returned by our own API. Keeps the
+ *  response shape honest without shipping a full validation library to every
+ *  reader of a post page. */
+function toPostComment(value: unknown): PostComment | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const stringFields = [
+    "id",
+    "postId",
+    "authorId",
+    "authorDisplayName",
+    "content",
+    "createdAt",
+    "updatedAt",
+  ] as const;
+  if (!stringFields.every((key) => typeof record[key] === "string")) {
+    return null;
+  }
+  if (
+    record.authorAvatarUrl !== null &&
+    typeof record.authorAvatarUrl !== "string"
+  ) {
+    return null;
+  }
+  if (record.parentId !== null && typeof record.parentId !== "string") {
+    return null;
+  }
+  if (
+    typeof record.likeCount !== "number" ||
+    typeof record.userHasLiked !== "boolean" ||
+    typeof record.canDelete !== "boolean"
+  ) {
+    return null;
+  }
+  const visibility = record.visibility;
+  if (
+    visibility !== "visible" &&
+    visibility !== "hidden" &&
+    visibility !== "deleted"
+  ) {
+    return null;
+  }
+  return {
+    id: record.id as string,
+    postId: record.postId as string,
+    authorId: record.authorId as string,
+    authorDisplayName: record.authorDisplayName as string,
+    authorAvatarUrl: record.authorAvatarUrl,
+    content: record.content as string,
+    parentId: record.parentId,
+    createdAt: record.createdAt as string,
+    updatedAt: record.updatedAt as string,
+    likeCount: record.likeCount,
+    userHasLiked: record.userHasLiked,
+    canDelete: record.canDelete,
+    visibility,
+  };
+}
 
-const commentsResponseSchema = z.object({
-  comments: z.array(postCommentSchema).optional(),
-});
+function readCommentsResponse(value: unknown): { comments?: PostComment[] } {
+  if (typeof value !== "object" || value === null) return {};
+  const { comments } = value as { comments?: unknown };
+  if (comments === undefined) return {};
+  if (!Array.isArray(comments)) return {};
+  return {
+    comments: comments
+      .map(toPostComment)
+      .filter((comment): comment is PostComment => comment !== null),
+  };
+}
 
 type CommentThread = PostComment & {
   replies: PostComment[];
@@ -358,7 +408,7 @@ export function Comments({ postId }: { postId: string }) {
       );
       if (!response.ok) throw new Error("Failed to fetch comments");
 
-      const payload = commentsResponseSchema.parse(await response.json());
+      const payload = readCommentsResponse(await response.json());
       setAllComments(payload.comments ?? []);
     } catch {
       setFetchError("Comments could not be loaded right now.");
@@ -388,7 +438,7 @@ export function Comments({ postId }: { postId: string }) {
 
       if (!response.ok) throw new Error("Failed to post comment");
 
-      const payload = commentsResponseSchema.parse(await response.json());
+      const payload = readCommentsResponse(await response.json());
       const mutationResult = resolveCommentMutationComments(
         allComments,
         payload.comments,
@@ -421,7 +471,7 @@ export function Comments({ postId }: { postId: string }) {
 
       if (!response.ok) throw new Error("Failed to post reply");
 
-      const payload = commentsResponseSchema.parse(await response.json());
+      const payload = readCommentsResponse(await response.json());
       const mutationResult = resolveCommentMutationComments(
         allComments,
         payload.comments,

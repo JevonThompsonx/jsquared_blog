@@ -5,13 +5,17 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { z } from "zod";
 
 type State = "loading" | "unauthenticated" | "bookmarked" | "unbookmarked";
 
-const bookmarkResponseSchema = z.object({
-  bookmarked: z.boolean(),
-});
+/** Our own API returns `{ bookmarked: boolean }`; anything else means "not saved". */
+function readBookmarked(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { bookmarked?: unknown }).bookmarked === true
+  );
+}
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]";
@@ -57,8 +61,8 @@ export function BookmarkButton({ postId }: { postId: string }) {
       const res = await fetch(`/api/posts/${postId}/bookmark`);
       if (!cancelled) {
         if (res.ok) {
-          const json = bookmarkResponseSchema.parse(await res.json());
-          setState(json.bookmarked ? "bookmarked" : "unbookmarked");
+          const json = readBookmarked(await res.json());
+          setState(json ? "bookmarked" : "unbookmarked");
         } else {
           setState("unbookmarked");
         }
@@ -87,8 +91,8 @@ export function BookmarkButton({ postId }: { postId: string }) {
         method: "POST",
       });
       if (res.ok) {
-        const json = bookmarkResponseSchema.parse(await res.json());
-        setState(json.bookmarked ? "bookmarked" : "unbookmarked");
+        const json = readBookmarked(await res.json());
+        setState(json ? "bookmarked" : "unbookmarked");
       } else {
         // Revert on error
         setState(previous);

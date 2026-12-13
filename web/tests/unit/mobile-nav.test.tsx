@@ -102,6 +102,27 @@ describe("MobileNav", () => {
     });
   }
 
+  async function openMenu() {
+    const trigger = container.querySelector<HTMLButtonElement>(
+      'button[aria-haspopup="dialog"]',
+    );
+    expect(trigger).not.toBeNull();
+    await act(async () => {
+      trigger?.click();
+    });
+    // The sheet is a dynamic import; wait until its content is mounted.
+    for (
+      let attempt = 0;
+      attempt < 20 &&
+      !container.querySelector('nav[aria-label="Mobile navigation"]');
+      attempt += 1
+    ) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+  }
+
   it("shows admin destinations for admin-role sessions", async () => {
     await renderNav({
       user: {
@@ -109,6 +130,7 @@ describe("MobileNav", () => {
         role: "admin",
       },
     });
+    await openMenu();
 
     expect(container.textContent).toContain("Admin");
     expect(container.textContent).toContain("Dashboard");
@@ -131,6 +153,7 @@ describe("MobileNav", () => {
         role: "reader",
       },
     });
+    await openMenu();
 
     expect(container.textContent).not.toContain("Dashboard");
     expect(container.querySelector('a[href="/admin"]')).toBeNull();
@@ -146,6 +169,7 @@ describe("MobileNav", () => {
         role: "admin",
       },
     });
+    await openMenu();
 
     const activeLinks = Array.from(container.querySelectorAll("a")).filter(
       (link) =>
@@ -160,6 +184,7 @@ describe("MobileNav", () => {
     usePathnameMock.mockReturnValue("/");
 
     await renderNav(null);
+    await openMenu();
 
     expect(container.querySelector('a[href="/tags"]')?.textContent).toContain(
       "Tags",
