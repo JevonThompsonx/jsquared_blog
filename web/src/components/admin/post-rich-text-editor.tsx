@@ -441,7 +441,7 @@ function EditorMenuBar({
         className={`sticky z-20 border-b border-[var(--border)] bg-[var(--surface)] p-3 backdrop-blur-[12px] transition-[border-radius,box-shadow] ${
           isStuck ? "rounded-none shadow-[var(--shadow)]" : "rounded-t-2xl"
         }`}
-        style={{ top: "5rem" }}
+        style={{ top: "calc(6rem + var(--admin-actions-height, 0px))" }}
       >
         {/* Horizontally scrollable button row for mobile */}
         <div className="flex items-center gap-1.5 overflow-x-auto [-webkit-overflow-scrolling:touch] sm:flex-wrap sm:gap-2 sm:overflow-x-visible">
@@ -1057,6 +1057,10 @@ export function PostRichTextEditor({
             with subheads, quotes, and image breaks.
           </span>
           <span>Links open in a new tab automatically.</span>
+          <span>
+            Shortcuts also work: ## heading, - list, 1. numbered, &gt; quote,
+            **bold**, _italic_.
+          </span>
         </div>
         <input name={inputName} type="hidden" value={tiptapJson} />
       </div>

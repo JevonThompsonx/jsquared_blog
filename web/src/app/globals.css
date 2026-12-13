@@ -161,7 +161,9 @@ body {
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  overflow-x: hidden;
+  /* `clip` (not `hidden`): hidden makes body a scroll container, which breaks
+     `position: sticky` for descendants (the admin editor toolbar). */
+  overflow-x: clip;
 }
 
 /* Theme root: re-declare color so children inherit the current theme value,

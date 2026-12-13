@@ -83,12 +83,30 @@ export function PostEditorForm({
   const [links, setLinks] = useState<Array<{ label: string; url: string }>>(
     (post?.links ?? []).map((l) => ({ label: l.label, url: l.url })),
   );
+  const actionsBarRef = useRef<HTMLDivElement | null>(null);
+  const [actionsBarHeight, setActionsBarHeight] = useState(0);
 
   useEffect(() => {
     if (showCloneConfirm) {
       cloneCancelButtonRef.current?.focus();
     }
   }, [showCloneConfirm]);
+
+  // The editor toolbar sticks below this form's sticky action bar. Its height
+  // changes with the viewport (the bar wraps on small screens), so measure it
+  // instead of hard-coding an offset.
+  useEffect(() => {
+    const element = actionsBarRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const height =
+        entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect.height;
+      if (height) setActionsBarHeight(Math.round(height));
+    });
+    observer.observe(element);
+    setActionsBarHeight(Math.round(element.getBoundingClientRect().height));
+    return () => observer.disconnect();
+  }, []);
 
   const handlePreview = () => {
     if (!post?.id) return;
@@ -230,7 +248,16 @@ export function PostEditorForm({
   );
 
   return (
-    <form ref={formRef} action={action} className="space-y-8">
+    <form
+      ref={formRef}
+      action={action}
+      className="space-y-8"
+      style={
+        {
+          "--admin-actions-height": `${actionsBarHeight}px`,
+        } as React.CSSProperties
+      }
+    >
       <input
         name="scheduledPublishOffsetMinutes"
         type="hidden"
@@ -244,7 +271,10 @@ export function PostEditorForm({
           links.map((l, i) => ({ label: l.label, url: l.url, sortOrder: i })),
         )}
       />
-      <div className="sticky top-24 z-20 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-4 shadow-lg sm:px-5">
+      <div
+        ref={actionsBarRef}
+        className="sticky top-24 z-20 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-4 shadow-lg sm:px-5"
+      >
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
             Editor actions
