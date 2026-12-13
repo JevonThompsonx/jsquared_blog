@@ -68,9 +68,10 @@ export default function AboutPage() {
           <Image
             src="/images/us.webp"
             alt="Jevon and Jessica"
+            fetchPriority="high"
             fill
             className="object-cover lg:rounded-b-2xl"
-            priority
+            preload
             sizes="(max-width: 1152px) 100vw, 1152px"
           />
           <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent lg:rounded-b-2xl">

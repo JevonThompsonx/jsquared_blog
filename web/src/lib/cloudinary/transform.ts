@@ -393,20 +393,30 @@ export function cdnSocialImageUrl(url: string | null): string | null {
 }
 
 const PROSE_IMAGE_WIDTH = 1200;
-const PROSE_IMAGE_SRCSET_WIDTHS = [600, 1200] as const;
-const PROSE_IMAGE_SIZES = "(max-width: 768px) 100vw, 680px";
+const PROSE_IMAGE_SRCSET_WIDTHS = [400, 600, 1200] as const;
+// The prose column is ~68ch (680px) and sits inside 20px page + 20px card
+// padding on phones, so the image is narrower than the viewport.
+const PROSE_IMAGE_SIZES =
+  "(max-width: 640px) calc(100vw - 2.5rem), (max-width: 768px) calc(100vw - 5rem), 680px";
 
 /**
  * Local media paths (`/media/yyyy/mm/hash-slug.webp`) are served by the app's
  * own image optimizer. Only widths Next.js knows about are accepted by
- * `/_next/image`, so this list must stay a subset of `deviceSizes`.
+ * `/_next/image`, so this list must stay within `deviceSizes`/`imageSizes`.
  */
 const LOCAL_MEDIA_PATH_PATTERN =
   /^\/media\/[A-Za-z0-9][A-Za-z0-9/_-]*\.(?:avif|gif|jpe?g|png|webp)$/;
-const LOCAL_PROSE_SRCSET_WIDTHS = [640, 1080, 1200] as const;
+const LOCAL_PROSE_SRCSET_WIDTHS = [400, 600, 640, 1080, 1200] as const;
+// Prose images are never the LCP hero; a lower quality cuts their transfer
+// size substantially without a visible difference at reading width.
+const PROSE_IMAGE_QUALITY = 60;
 
 function localOptimizedImageUrl(src: string, width: number): string {
-  const params = new URLSearchParams({ url: src, w: String(width), q: "75" });
+  const params = new URLSearchParams({
+    url: src,
+    w: String(width),
+    q: String(PROSE_IMAGE_QUALITY),
+  });
   return `/_next/image?${params.toString()}`;
 }
 

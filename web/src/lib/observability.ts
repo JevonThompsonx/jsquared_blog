@@ -8,3 +8,23 @@ export function shouldEnableSessionReplay(pathname: string): boolean {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
+
+export type SessionReplayConfig = {
+  enabled: boolean;
+  replaysSessionSampleRate: number;
+  replaysOnErrorSampleRate: number;
+};
+
+/**
+ * Replay sampling for a pathname. Public pages get 0/0 and no replay
+ * integration at all, so the recorder never starts there; authenticated
+ * surfaces record 10% of sessions and 100% of sessions that hit an error.
+ */
+export function getSessionReplayConfig(pathname: string): SessionReplayConfig {
+  const enabled = shouldEnableSessionReplay(pathname);
+  return {
+    enabled,
+    replaysSessionSampleRate: enabled ? 0.1 : 0,
+    replaysOnErrorSampleRate: enabled ? 1.0 : 0,
+  };
+}

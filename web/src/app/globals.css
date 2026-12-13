@@ -688,6 +688,13 @@ a {
   text-decoration: none;
 }
 
+/* Links on a primary-colored fill. The element rule above is unlayered, so it
+   outranks Tailwind text-color utilities; this class restores the intended
+   on-primary text color for the CTA. */
+.cta-on-primary {
+  color: var(--on-primary);
+}
+
 /* Visible keyboard focus everywhere.
    Kept in Tailwind's `base` layer so component-level utilities
    (`focus:outline-none`, custom `focus-visible:ring-*`) still win — an

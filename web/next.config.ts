@@ -91,6 +91,10 @@ const nextConfig: NextConfig = {
   images: {
     // Serve modern formats and keep optimized derivatives cached for 30 days.
     formats: ["image/avif", "image/webp"],
+    // Allow a lower quality for large non-hero imagery; 75 stays the default.
+    qualities: [60, 75],
+    // Default list plus the 400/600 widths used by prose-image srcsets.
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 400, 600],
     minimumCacheTTL: 2592000,
     // Images are self-hosted. Only remote avatars remain possible.
     remotePatterns: [
@@ -127,6 +131,13 @@ export default bundleAnalyzer(
       },
       // Automatically instrument supported server functions in webpack builds.
       autoInstrumentServerFunctions: true,
+    },
+
+    // Additional tree-shaking aliases supported by the Sentry build plugin.
+    // Replay/tracing exclusions are deliberately NOT enabled: Replay runs on
+    // authenticated surfaces and tracing is part of the performance data.
+    bundleSizeOptimizations: {
+      excludeDebugStatements: true,
     },
   }),
 );

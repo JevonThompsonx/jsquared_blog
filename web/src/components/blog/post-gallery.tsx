@@ -299,9 +299,10 @@ export function PostGallery({
           <NextImage
             alt={postTitle}
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+            fetchPriority="high"
             fill
             loader={cdnImageLoader}
-            priority
+            preload
             sizes="(max-width: 896px) 100vw, 896px"
             src={cdnImageUrl(featuredImageUrl, 1600) ?? featuredImageUrl}
             placeholder={cdnBlurDataUrl(featuredImageUrl) ? "blur" : "empty"}

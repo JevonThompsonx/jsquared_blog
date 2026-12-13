@@ -557,7 +557,7 @@ export function Comments({ postId }: { postId: string }) {
               Sign in
             </Link>
             <Link
-              className={`rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] ${FOCUS_RING}`}
+              className={`cta-on-primary rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold ${FOCUS_RING}`}
               href={{
                 pathname: "/signup",
                 query: { redirectTo: pathname ?? "/" },

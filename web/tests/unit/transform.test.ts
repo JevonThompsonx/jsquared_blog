@@ -232,7 +232,9 @@ describe("enhanceProseImagesHtml", () => {
     expect(enhanced).toContain('srcset="');
     expect(enhanced).toContain("600w");
     expect(enhanced).toContain("1200w");
-    expect(enhanced).toContain('sizes="(max-width: 768px) 100vw, 680px"');
+    expect(enhanced).toContain(
+      'sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 768px) calc(100vw - 5rem), 680px"',
+    );
     expect(enhanced).toContain('loading="lazy"');
     expect(enhanced).toContain('decoding="async"');
     expect(enhanced).toContain('tabindex="0"');
@@ -346,11 +348,18 @@ describe("enhanceProseImagesHtml — local media", () => {
 
     expect(enhanced).toContain(`src="${localSrc}"`);
     expect(enhanced).toContain('srcset="');
+    expect(enhanced).toContain("400w");
+    expect(enhanced).toContain("600w");
     expect(enhanced).toContain("640w");
     expect(enhanced).toContain("1080w");
     expect(enhanced).toContain("1200w");
     expect(enhanced).toContain("url=%2Fmedia%2F2026%2F11%2F");
-    expect(enhanced).toContain('sizes="(max-width: 768px) 100vw, 680px"');
+    // Non-hero prose images request the lower quality.
+    expect(enhanced).toContain("q=60");
+    expect(enhanced).not.toContain("q=75");
+    expect(enhanced).toContain(
+      'sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 768px) calc(100vw - 5rem), 680px"',
+    );
   });
 
   it("never emits srcset for values that escape the media root", () => {

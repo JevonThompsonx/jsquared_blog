@@ -87,8 +87,9 @@ export default async function HomePage({
         <CdnImage
           alt="Hero background"
           className="object-cover"
+          fetchPriority="high"
           fill
-          priority
+          preload
           src={seasonalHero.backgroundImage.replace(/^url\('(.+)'\)$/, "$1")}
           sizes="100vw"
         />
