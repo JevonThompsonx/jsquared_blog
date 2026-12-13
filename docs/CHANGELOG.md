@@ -8,6 +8,19 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Lighthouse mobile performance
+
+- **Fixed** `/favicon.ico` redirecting to `http://localhost:3010/icon.svg` in production (it used `request.url`, the internal tunnel origin); it now redirects to the public `SITE_URL`.
+- **Fixed** the comments "Create account" CTA contrast (2.09:1): an unlayered `a { color: inherit }` reset was overriding its text-color utility.
+- **Changed** the first-adventure post's "here" gallery link text to a descriptive label.
+- **Changed** Sentry Session Replay to initialize only on `/admin`, `/account` and `/preview`, with its code lazily imported; unused logs capture removed.
+- **Changed** hero images to `preload` + `fetchPriority="high"` (Next 16 deprecates `priority`).
+- **Changed** prose images to q=60 with 400/600 srcset widths and column-accurate `sizes`; `images.qualities`/`imageSizes` configured.
+- **Changed** `/map` to defer MapLibre until the map is in view (pointer) or tapped (touch).
+- **Removed** zod from the public post shell and the Radix dialog from the initial header chunk.
+- **Verified** Lighthouse mobile medians: home 78 -> 92, post 74 -> 84, map 69 -> 82; post a11y 96 -> 100, SEO 85 -> 92. Desktop post median stays 97. Post mobile LCP improved 5.2 s -> ~4.0 s but did not reach 2.5 s (PARTIAL).
+- **Verified** 215 test files / 1803 tests, typecheck and lint pass.
+
 ### Production hardening and local-origin deploy
 
 - **Added** the versioned host contract under `deploy/blog/`: systemd units, backup helper, `deploy.sh`, and `verify-host.sh`.

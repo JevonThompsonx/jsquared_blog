@@ -636,6 +636,62 @@ command passes.
     1280x1706, no EXIF. Test (RED first): `resource-hints.test.tsx` asserts both preconnect
     origins. Verified: `pnpm run test` -> 197 files / 1352 tests pass; `pnpm run build`
     succeeds; `pnpm exec tsc --noEmit` clean; eslint clean on changed files.
+  - Correction (2026-12-13): `formats` is now `["image/avif", "image/webp"]`, and production
+    really serves AVIF (`GET /_next/image?...&w=640` with `Accept: image/avif` returns
+    `content-type: image/avif`), so the earlier webp-only note no longer holds.
+- [x] **T6.10 Lighthouse P0: favicon origin, CTA contrast, link text** (S).
+  - Evidence (2026-12-13): `web/src/app/favicon.ico/route.ts` redirected to `request.url`, which
+    behind the Cloudflare Tunnel is `http://localhost:3010` - the browser then reported a CSP
+    `img-src` violation and no icon. It now redirects to `new URL("/icon.svg", SITE_URL)`; test
+    `favicon-route.test.ts` (RED first) asserts the public origin and that `localhost` never
+    appears. The comments "Create account" CTA (2.09:1) is an `<a>` whose
+    `text-[var(--on-primary)]` utility was overridden by the unlayered `a { color: inherit }`
+    reset; it now uses the `.cta-on-primary` class (measured 6.92:1 in the browser). The
+    first-adventure post content's "here" link text was replaced with "in our shared photo and
+    video album" directly in `content_json`/`content_html`/`content_plain_text` (backup
+    `blog-pre-content-edit-20261212T181436.db`). Lighthouse post page: a11y 96 -> 100, SEO
+    85 -> 92, best-practices 75 -> 82. The robots.txt `Content-Signal` directive is kept by
+    owner decision (2026-12-13), so the remaining SEO ding is accepted.
+- [x] **T6.11 Lighthouse P1: Sentry Replay and client bundle** (M).
+  - Evidence (2026-12-13): `getSessionReplayConfig()` in `src/lib/observability.ts` returns
+    replay disabled with 0/0 sample rates on public pages (tested in
+    `session-replay-gating.test.ts`); base options moved to `src/lib/sentry-client.ts` and
+    Replay's integration/init to `src/lib/sentry-replay.ts`, imported dynamically only on
+    `/admin`, `/account` and `/preview`. Unused logs capture was dropped. `bundleSizeOptimizations:
+    { excludeDebugStatements: true }` was added to the Sentry config. The Turbopack build cannot
+    emit the webpack analyzer report ("not compatible with Turbopack builds"), so attribution
+    came from grepping the deployed chunks: the 80 KB 89%-unused chunk was `@sentry/*` and the
+    31 KB 76%-unused chunk was zod. After removing zod from `comments.tsx`,
+    `bookmark-button.tsx` and `use-admin-session.ts`, and moving the Radix dialog in
+    `mobile-nav.tsx` behind `next/dynamic`, the post page's initial chunks contain no
+    `ZodError`, `replayIntegration` or `maplibre` markers. Measured script transfer on post
+    mobile: 354 KB -> 269 KB; home mobile 346 -> 266 KB.
+- [x] **T6.12 Lighthouse P2: hero and prose images** (M).
+  - Evidence (2026-12-13): hero images (post, home, about) use `preload` +
+    `fetchPriority="high"` (Next 16 deprecates `priority`, which did not emit
+    `fetchpriority`; the preload link is at byte 189 of the document and
+    `lcp-discovery-insight` now reports `fetchpriority=high applied`). `images.qualities`
+    is `[60, 75]` and `images.imageSizes` adds 400/600; prose images now emit 400/600/640/
+    1080/1200 srcset widths, `q=60` and a sizes value matching the reading column, while the
+    shared local loader stays at q=75 so the hero is not downgraded. Unit tests in
+    `transform.test.ts` updated/extended (RED captured by stashing the transform change).
+    Remaining gap: legacy prose images with no stored width/height still sit in the 3:2
+    `prose-image-frame` (`object-fit: contain`), which letterboxes portraits; the frame is
+    what prevents layout shift, and the missing dimensions are content data, not code.
+- [x] **T6.13 Lighthouse P4: defer MapLibre on /map** (S).
+  - Evidence (2026-12-13): `world-map-client.tsx` renders a 560px "Load map" placeholder and
+    only imports MapLibre when the map scrolls into view (pointer devices) or the reader taps
+    the button (touch devices). Test `world-map-client.test.tsx` covers both paths. Map mobile:
+    script transfer 653 KB -> 256 KB, TBT 638 -> 183-274 ms, performance 69 -> 79-85.
+- [x] **T6.14 Lighthouse re-measure** (S).
+  - Evidence (2026-12-13, production `https://jsquaredadventures.com`, Lighthouse 12, release
+    `20261213T025448`): mobile medians of two full runs - home performance 78 -> 92 (LCP 4.4 ->
+    2.7-3.1 s), post 74 -> 84 (LCP 5.2 -> 4.1-4.3 s over four runs; one run reached 2.4 s),
+    map 69 -> 82 (LCP 4.3 -> 3.9-4.5 s). Accessibility is 100 on all three pages, best
+    practices 75 -> 82, post SEO 85 -> 92. Desktop: post median 97 across five runs (baseline
+    97), home 99, map 99-100 - no desktop regression. Remaining post LCP is dominated by load
+    delay from the initial JS/network, not a third-party script; it did not reach the 2.5 s
+    target, so that part is PARTIAL.
 
 ---
 

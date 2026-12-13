@@ -95,11 +95,12 @@ Many items in this backlog have been organized into the 10-branch implementation
 
 ## Performance
 
-### P1. Image optimization audit
+### [x] P1. Image optimization audit
 
 - **Why:** Cloudinary `f_auto,q_auto` is used, but no width/height hints in the `<img>` markup may cause CLS.
 - **Action:** Audit `next/image` usage; ensure `width`/`height` are set or `fill` with sized parent.
 - **Effort:** Medium
+- **Done (2026-12-13):** hero images use `preload` + `fetchPriority="high"`; prose images emit responsive srcset widths (400/600/640/1080/1200), q=60 and column-accurate `sizes`; `images.qualities` and `images.imageSizes` are configured. Legacy prose images without stored dimensions still use the fixed 3:2 frame (CLS-safe but letterboxed) - see AUDIT-TODO T6.12.
 
 ### [x] P2. Bundle size analysis
 
