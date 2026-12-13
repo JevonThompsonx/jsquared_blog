@@ -9,12 +9,13 @@ import path from "node:path";
 // The three live entry points (verified via instrumentation wiring):
 //   - web/sentry.server.config.ts  (imported by src/instrumentation.ts, nodejs runtime)
 //   - web/sentry.edge.config.ts     (imported by src/instrumentation.ts, edge runtime)
-//   - web/src/instrumentation-client.ts (self-initialises the client SDK)
+//   - web/src/instrumentation-client.ts (self-initialises the client SDK, with
+//     shared options in src/lib/sentry-client.ts and Replay in sentry-replay.ts)
 
 const FILES_TO_SCAN = [
   "sentry.server.config.ts",
   "sentry.edge.config.ts",
-  "src/instrumentation-client.ts",
+  "src/lib/sentry-client.ts",
 ];
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -45,6 +46,8 @@ describe("Sentry sendDefaultPii regression (SEC-1)", () => {
       "sentry.server.config.ts",
       "sentry.edge.config.ts",
       "src/instrumentation-client.ts",
+      "src/lib/sentry-client.ts",
+      "src/lib/sentry-replay.ts",
       "src/instrumentation.ts",
     ];
     for (const file of allTargets) {
@@ -63,7 +66,7 @@ describe("Sentry sendDefaultPii regression (SEC-1)", () => {
   });
 
   it("masks text, inputs and media in session replay", () => {
-    const source = readSource("src/instrumentation-client.ts");
+    const source = readSource("src/lib/sentry-replay.ts");
 
     expect(source).toMatch(/replayIntegration\(\{/);
     expect(source).toMatch(/maskAllInputs\s*:\s*true/);

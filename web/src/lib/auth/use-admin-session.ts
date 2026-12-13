@@ -1,22 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { z } from "zod";
 
-const adminSessionSchema = z.object({
-  session: z
-    .object({
-      user: z.object({
-        id: z.string(),
-        role: z.literal("admin"),
-        email: z.string().nullable(),
-        name: z.string(),
-      }),
-    })
-    .nullable(),
-});
+export type ClientAdminSession = {
+  user: {
+    id: string;
+    role: "admin";
+    email: string | null;
+    name: string;
+  };
+} | null;
 
-export type ClientAdminSession = z.infer<typeof adminSessionSchema>["session"];
+/** Runtime guard for `/api/auth/session`; keeps zod out of the public shell. */
+function readAdminSession(value: unknown): ClientAdminSession {
+  if (typeof value !== "object" || value === null) return null;
+  const session = (value as { session?: unknown }).session;
+  if (typeof session !== "object" || session === null) return null;
+  const user = (session as { user?: unknown }).user;
+  if (typeof user !== "object" || user === null) return null;
+  const record = user as Record<string, unknown>;
+  if (
+    typeof record.id !== "string" ||
+    record.role !== "admin" ||
+    typeof record.name !== "string"
+  ) {
+    return null;
+  }
+  if (record.email !== null && typeof record.email !== "string") return null;
+  return {
+    user: {
+      id: record.id,
+      role: "admin",
+      email: record.email,
+      name: record.name,
+    },
+  };
+}
 
 export function useAdminSession(): {
   session: ClientAdminSession;
@@ -34,8 +53,8 @@ export function useAdminSession(): {
           cache: "no-store",
         });
         if (!response.ok) throw new Error("Admin session unavailable");
-        const payload = adminSessionSchema.parse(await response.json());
-        if (!cancelled) setSession(payload.session);
+        const payload = readAdminSession(await response.json());
+        if (!cancelled) setSession(payload);
       } catch {
         if (!cancelled) setSession(null);
       } finally {
