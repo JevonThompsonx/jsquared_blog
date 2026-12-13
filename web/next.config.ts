@@ -89,6 +89,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Serve modern formats and keep optimized derivatives cached for 30 days.
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
     // Images are self-hosted. Only remote avatars remain possible.
     remotePatterns: [
       {

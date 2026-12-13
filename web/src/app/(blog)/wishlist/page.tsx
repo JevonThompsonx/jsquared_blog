@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { CdnImage } from "@/components/blog/cdn-image";
 import Link from "next/link";
 
-import { WorldMap } from "@/components/blog/world-map";
+import { WorldMapClient as WorldMap } from "@/components/blog/world-map-client";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getPublicEnv } from "@/lib/env";
 import { absoluteUrl } from "@/lib/seo";

@@ -21,8 +21,8 @@ vi.mock("@/components/layout/site-header", () => ({
     createElement("div", { "data-testid": "site-header" }, "Header"),
 }));
 
-vi.mock("@/components/blog/world-map", () => ({
-  WorldMap: ({ posts }: { posts: Array<{ id: string }> }) =>
+vi.mock("@/components/blog/world-map-client", () => ({
+  WorldMapClient: ({ posts }: { posts: Array<{ id: string }> }) =>
     createElement(
       "div",
       { "data-testid": "world-map" },
