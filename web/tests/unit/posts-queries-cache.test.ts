@@ -91,13 +91,21 @@ const sampleRecord = {
   authorId: "admin-1",
 };
 
-// Capture registrations at module load: afterEach clears the mock call history.
+// Capture registrations at module load: the runner clears mock history
+// before every test (Vitest 5 defaults clearMocks to true).
 const relatedCandidateCacheCall = (
   unstableCacheMock.mock.calls as unknown[]
 ).find((call) => {
   const keyParts = (call as unknown[])[1] as string[] | undefined;
   return Array.isArray(keyParts) && keyParts[0] === "getRelatedCandidatePosts";
 });
+
+const publishedFeedCacheCall = (unstableCacheMock.mock.calls as unknown[]).find(
+  (call) => {
+    const keyParts = (call as unknown[])[1] as string[] | undefined;
+    return Array.isArray(keyParts) && keyParts[0] === "listPublishedPosts";
+  },
+);
 
 describe("listPublishedPosts caching", () => {
   afterEach(() => {
@@ -109,12 +117,7 @@ describe("listPublishedPosts caching", () => {
 
     await listPublishedPosts(12, 0);
 
-    const feedCall = (unstableCacheMock.mock.calls as unknown[]).find(
-      (call) => {
-        const keyParts = (call as unknown[])[1] as string[] | undefined;
-        return Array.isArray(keyParts) && keyParts[0] === "listPublishedPosts";
-      },
-    );
+    const feedCall = publishedFeedCacheCall;
     expect(feedCall).toBeDefined();
     const [, keyParts, options] = feedCall as unknown as [
       (...args: unknown[]) => unknown,
