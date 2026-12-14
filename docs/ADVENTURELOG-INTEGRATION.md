@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implementation in progress (Phases 1, 4, 5 done; 2 and 3 partial; 6–7 pending) |
+| Status | Accepted; implemented Phases 1–5 (2–3 completed by the owner), Phase 6 core implemented, Phase 7 pending |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
