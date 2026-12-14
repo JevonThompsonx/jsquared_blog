@@ -19,13 +19,14 @@ One line per document in `docs/`. Start here when you need to know what exists a
 ## Subdirectories
 
 - [`branches/`](./branches/) — One file per roadmap branch with detailed checklists (all 10 merged).
+- [`decisions/`](./decisions/) — Dated decision notes. `2026-12-14-adventurelog-integrations.md` assesses the worth of AdventureLog integrations (Immich, Strava, Endurain, Wanderer, SMTP, media, maps).
 - [`reviews/`](./reviews/) — Audit records. `2026-11-23-blog-improvement-plan.md` is the plan/acceptance record; `2026-11-23-blog-audit-findings.md` is the evidence-backed findings register; `2026-11-23-verification.md` records the final gates and NOT VERIFIED items for the security, access, privacy, SEO, performance, and UX pass; `2026-11-24-listmonk-verification.md` records the self-hosted newsletter deployment and double opt-in proof; `2026-11-24-local-origin-migration.md` records the Node/SQLite/local-media cutover, evidence, incident, and review follow-up; `2026-11-24-local-auth-migration.md` records the Better Auth replacement; `2026-11-24-workos-migration.md` records the AuthKit implementation and initial cutover; `2026-11-25-workos-magic-auth-access.md` records Magic Auth enablement, admin identity repair, signup-loop fix, reviews, and final smoke evidence; `2026-11-26-production-hardening-deploy.md` records the schema repair, deploy gates, live release, and final verification.
 - [`runbooks/comment-notifications-smoke.md`](./runbooks/comment-notifications-smoke.md) — Manual smoke test for Resend comment notifications.
 - [`runbooks/local-origin.md`](./runbooks/local-origin.md) — Local Node origin on templetonbak: topology, deploy, cron timers, data migration, backups, rollback, and known limitations.
 - [`runbooks/workos-auth.md`](./runbooks/workos-auth.md) — WorkOS AuthKit keyless reader/admin auth: verified dashboard values, env, identity mapping, cutover, smoke, scripts, and rollback.
 - [`runbooks/public-auth.md`](./runbooks/public-auth.md) — Superseded pointer to the WorkOS AuthKit runbook.
 - [`runbooks/listmonk.md`](./runbooks/listmonk.md) — Self-hosted Listmonk operations: SMTP, double opt-in, backups, token rotation, rollback.
-- [`runbooks/adventurelog.md`](./runbooks/adventurelog.md) — AdventureLog operations on templetonbak: topology, identity, API keys, backup/restore, upgrades, MCP, tunnel.
+- [`runbooks/adventurelog.md`](./runbooks/adventurelog.md) — AdventureLog operations on templetonbak: topology, identity, API keys, manual wishlist sync, backup/restore, upgrades, MCP, tunnel.
 
 ## Internal / local-only documents
 

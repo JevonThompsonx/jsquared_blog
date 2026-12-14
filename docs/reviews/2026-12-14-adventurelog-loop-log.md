@@ -105,22 +105,24 @@ the contract travels with the branch.
 ### Phase 8 - Docs and gates: PARTIAL
 
 - Updated `docs/INDEX.md`, `docs/CHANGELOG.md`, `docs/ADVENTURELOG-INTEGRATION.md`
-  status, root `AGENTS.md` travel hosting facts and test counts, and added
-  `docs/runbooks/adventurelog.md`.
-- Gates: `pnpm run test` -> 224 files / 1,852 tests passed;
+  status, root `AGENTS.md` travel hosting facts and test counts, added
+  `docs/runbooks/adventurelog.md` (manual sync, rebuild, troubleshooting), and
+  `docs/decisions/2026-12-14-adventurelog-integrations.md` (integration worth).
+- Gates: `pnpm run test` -> 225 files / 1,862 tests passed;
   `pnpm exec tsc --noEmit` -> clean; `pnpm run lint` -> 0 errors (2 pre-existing
   warnings in `cdn-image.tsx` and `worker-entry.ts`).
-- Blog changes deployed to production: release `20261214T153804` (commit
-  `08a4950`), migration 0028 applied (ledger 29/29), health `ok`. A later batch
-  with migration 0029 is committed separately.
+- Blog changes deployed to production in two releases: `20261214T153804`
+  (commit `08a4950`, migration 0028) and `20261214T175044` (commit `76fa610`,
+  migration 0029). Health `ok` after each; ledger 30/30.
+- E2E not run.
 
 ### Overall
 
 - PASS: 1, 2, 4, 5, 6. PARTIAL: 3, 8. NOT STARTED: 7.
+- No automation is registered by the owner's decision: no T3 task, cron or
+  systemd timer for the wishlist sync. Run it by hand when asked.
 - Exact next actions for the owner:
-  1. Approve an apply run of the wishlist sync (it would create 9 locations
-     from the current test wishlist rows), or clean up the test rows first.
-  2. Link a photo in AdventureLog to exercise the Immich integration end to end.
-  3. Paste the T3 MCP key into T3 settings if AdventureLog tools are wanted in
+  1. Link a photo in AdventureLog to exercise the Immich integration end to end.
+  2. Paste the T3 MCP key into T3 settings if AdventureLog tools are wanted in
      T3-native threads.
-  4. Decide whether to proceed with Phase 7 (offline reading).
+  3. Decide whether to proceed with Phase 7 (offline reading).

@@ -14,9 +14,11 @@
 - **Added** WorkOS Connect as the OIDC identity provider for AdventureLog (`provider_id=workos`), with registration disabled and public access off.
 - **Added** the blog-side integration: a server-only AdventureLog API client, `/admin/travel` with upcoming trips, countdown, checklist progress, publish/unpublish controls, and a post-link picker, plus `/travel` and `/trips/[slug]` pages gated by the `travel_published_trips` allowlist.
 - **Added** migration `0028` with `travel_published_trips` and `post_travel_links`, and linked-trip cards on post pages.
-- **Added** `deploy/adventurelog/` host contract, the operations runbook, and the ADR.
-- **Verified** 224 test files / 1,852 tests, typecheck, lint, migration apply/verify on a scratch database, a live trip with days and stops surviving a container restart, and a `pg_dump` restore into a scratch database.
-- **Not verified yet**: WorkOS sign-in by the owner/companion (human), Immich linking (owner credentials), wishlist two-way sync, and offline reading.
+- **Added** migration `0029` mapping wishlist places to AdventureLog locations, the two-way sync core (field ownership, 150 m matching, no private imports, no auto-deletes, dry-run, `If-Match`/412 retry, visit seeding), and the manual CLI `pnpm run sync:adventurelog-wishlist`.
+- **Added** `deploy/adventurelog/` host contract, the operations runbook, the ADR, and the integration-worth assessment.
+- **Verified** 225 test files / 1,862 tests, typecheck, lint, migration apply/verify on a scratch database, a live trip with days and stops surviving a container restart, and a `pg_dump` restore into a scratch database.
+- **Verified** the live wishlist sync: 9 locations created, then converged (`unchanged: 9`, every other counter 0) on both apply and dry run.
+- **Not verified yet**: Immich photo linking end to end, and offline reading in the blog PWA. Automated sync is deliberately not set up.
 
 ### Lighthouse mobile performance
 

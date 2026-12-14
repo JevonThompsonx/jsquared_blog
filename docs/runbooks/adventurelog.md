@@ -2,14 +2,28 @@
 
 Self-hosted travel planner behind the blog's travel integration. Architecture
 and decisions: [`docs/ADVENTURELOG-INTEGRATION.md`](../ADVENTURELOG-INTEGRATION.md).
+Integration worth: [`docs/decisions/2026-12-14-adventurelog-integrations.md`](../decisions/2026-12-14-adventurelog-integrations.md).
 Deployable artifacts: [`deploy/adventurelog/`](../../deploy/adventurelog/).
+Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/2026-12-14-adventurelog-loop-log.md).
+
+## Current state (2026-12-14)
+
+| Area | State |
+| --- | --- |
+| AdventureLog stack + tunnel + backups | Live, healthy |
+| WorkOS OIDC sign-in | Configured; owner signed in |
+| Immich | Integration saved and validated; photo linking not yet exercised |
+| MCP | Running; registered in OpenCode; T3 optional |
+| Wishlist sync | Running manually; applied and converged (9 unchanged) |
+| Automated sync | **None by decision** - the owner runs it on request |
+| Offline reading in the blog PWA | Not started |
 
 ## Topology
 
 | Piece | Where |
 | --- | --- |
 | App (AIO: nginx + SvelteKit + Django) | Docker `adventurelog`, `127.0.0.1:8015` |
-| Database | Docker `adventurelog-db`, PostGIS 16-3.5, named volume `adventurelog_postgres_data` |
+| Database | Docker `adventurelog-db`, PostGIS 16-3.5, volume `adventurelog_postgres_data` |
 | MCP server | Docker `adventurelog-mcp`, `127.0.0.1:8017` |
 | Public hostname | `travel.jsquaredadventures.com` via the `templetonbak` tunnel (`ede2f4c2-…`) |
 | Host directory | `/srv/adventurelog` (compose file, `.env`, `media/`, `backups/`, key files) |
@@ -29,34 +43,133 @@ curl -fsS http://127.0.0.1:8015/health
 docker compose restart app
 ```
 
-## Configuration
+## Signing in
 
-`/srv/adventurelog/.env` (600 `hermes:hermes`) holds the instance secrets;
-`.env.example` in the repo lists every variable name. Never copy its values
-into a report, ticket, prompt, or commit. The blog reads only:
+AdventureLog has its own login, separate from the blog's WorkOS session.
 
-- `ADVENTURELOG_BASE_URL`
-- `ADVENTURELOG_API_KEY` - full-account API key, server-only, stored in
-  `/srv/blog/shared/.env` (600 `blog:blog`).
+- Bootstrap admin: username `admin`, password `DJANGO_ADMIN_PASSWORD` in
+  `/srv/adventurelog/.env` (read it with `grep`; never copy it into a report).
+- WorkOS SSO button: `/accounts/oidc/workos/login/`. It only signs in an
+  existing AdventureLog account that has been linked; registration is disabled
+  (`DISABLE_REGISTRATION=True`) and public access is off
+  (`ALLOW_PUBLIC_ACCESS=False`).
+- Link WorkOS from **Settings → Security → Launch Account Connections**.
+- Invite companions from the Django admin at `/admin/`.
 
-Both are declared in `web/src/lib/env.ts`. AdventureLog has no read-only API
-keys (v0.14); create one key per client and rotate it if exposed:
+## Secrets and key inventory
 
-- `blog-integration` - blog server-side client.
-- `opencode-mcp` - OpenCode MCP client (`~/.config/opencode/adventurelog-opencode.key`).
-- `t3-mcp` - reserved for the T3 MCP registration (`/srv/adventurelog/keys/t3-mcp.key`).
+Never print or commit these values.
+
+| File | Mode | Purpose |
+| --- | --- | --- |
+| `/srv/adventurelog/.env` | 600 hermes | instance secrets, admin bootstrap password |
+| `/srv/adventurelog/blog-integration.key` | 600 hermes | blog API key (`al_…`, full account access) |
+| `/srv/adventurelog/keys/opencode-mcp.key` | 600 hermes | OpenCode MCP key |
+| `/srv/adventurelog/keys/t3-mcp.key` | 600 hermes | T3 MCP key (not registered) |
+| `/srv/adventurelog/workos-connect.json` | 600 hermes | WorkOS Connect application metadata |
+| `/srv/adventurelog/workos-connect-secret.json` | 600 hermes | WorkOS client secret |
+| `/srv/blog/shared/.env` | 600 blog | blog runtime: `ADVENTURELOG_BASE_URL`, `ADVENTURELOG_API_KEY` |
+
+AdventureLog has no read-only API keys (v0.14). One key per client; revoke and
+recreate if one leaks. Keys are listed in AdventureLog under
+**Settings → Security**.
 
 ## Identity
 
-- Owner sign-in: WorkOS Connect (OIDC) via allauth social application
-  `provider_id=workos`. Redirect URI:
-  `https://travel.jsquaredadventures.com/accounts/oidc/workos/login/callback/`.
-- WorkOS application `AdventureLog` (`connect_app_01M9STJYQY4C5ADGY1K2WQ81KV`),
-  secret stored at `/srv/adventurelog/workos-connect-secret.json` (600).
-- Registration is disabled (`DISABLE_REGISTRATION=True`) and the instance is
-  private (`ALLOW_PUBLIC_ACCESS=False`). Invite companions from the AdventureLog
-  admin panel or let them sign in through WorkOS when their email is invited.
-- The Django admin is reachable at `/admin/` after login.
+- WorkOS Connect exposes OIDC discovery at
+  `WORKOS_ISSUER/.well-known/openid-configuration`.
+- Connect application `AdventureLog`: client `client_01M9STJYQXSWPEWVW19JV4T1WF`,
+  redirect `https://travel.jsquaredadventures.com/accounts/oidc/workos/login/callback/`.
+- allauth social app: `provider=openid_connect`, `provider_id=workos`,
+  `server_url=<WORKOS_ISSUER>`.
+
+## MCP
+
+`adventurelog-mcp` runs on loopback `8017` with `MCP_ALLOW_DESTRUCTIVE=false`.
+Each client sends its own AdventureLog API key.
+
+- OpenCode: `mcp.servers.adventurelog` in `~/.config/opencode/opencode.json`,
+  header `Authorization: Bearer {file:adventurelog-opencode.key}`.
+- T3: not registered. If wanted, enter `/srv/adventurelog/keys/t3-mcp.key` in
+  T3's MCP settings; the key must not be pasted into a chat transcript.
+
+## Wishlist sync - running it by hand
+
+There is deliberately **no automation**: no T3 task, no cron, no systemd timer.
+Run it when the owner asks.
+
+Source (repo): `web/src/lib/adventurelog/wishlist-sync.ts` (rules) and
+`web/scripts/sync-adventurelog-wishlist.ts` (CLI).
+
+Host runner (outside the blog release, so a blog deploy does not replace it):
+
+```text
+/srv/blog/shared/adventurelog-sync/
+  run-sync.sh          # reads ADVENTURELOG_* from /srv/blog/shared/.env
+  sync-bundle.mjs      # esbuild bundle of the CLI
+  node_modules -> /srv/blog/current/web/node_modules
+```
+
+Dry run (default, writes nothing):
+
+```bash
+sudo -u blog /srv/blog/shared/adventurelog-sync/run-sync.sh
+```
+
+Apply:
+
+```bash
+sudo -u blog /srv/blog/shared/adventurelog-sync/run-sync.sh --apply
+```
+
+The output is a JSON summary: `created`, `mapped`, `pulled`, `pushed`,
+`seededVisits`, `conflicts`, `missing`, `unchanged`,
+`unmappedAdventureLogLocations`, and an `actions` array. A converged run has
+`unchanged` equal to the number of wishlist places and every other counter 0.
+
+### Rules the sync enforces
+
+- Identity: `wishlist_places.adventurelog_location_id`; initial match by
+  normalized name **within 150 m**, otherwise create.
+- AdventureLog owns `visited`, `visitedYear`, coordinates. The blog owns
+  `name`, `locationName`, `description` and presentation fields; only `name`
+  and `description` are pushed.
+- If the blog already marks a place visited and AdventureLog has no visit, the
+  sync **creates the visit** instead of clearing the blog flag.
+- Unmapped AdventureLog locations are only counted, never imported.
+- No automatic deletes: a missing record is flagged.
+- Writes use `If-Match`; a `412` re-reads and retries once.
+
+### Rebuilding the runner after a code change
+
+The bundle is not part of the blog release. From `web/`:
+
+```bash
+pnpm exec esbuild scripts/sync-adventurelog-wishlist.ts \
+  --bundle --platform=node --format=esm \
+  --outfile=/tmp/opencode/sync-bundle.mjs \
+  --alias:@=./src --external:@libsql/client \
+  --alias:server-only=/tmp/opencode/empty.js \
+  --alias:dotenv=/tmp/opencode/dotenv-stub.js
+sudo install -m 640 -o blog -g blog /tmp/opencode/sync-bundle.mjs \
+  /srv/blog/shared/adventurelog-sync/sync-bundle.mjs
+```
+
+`empty.js` is `export {};`; `dotenv-stub.js` exports a no-op `config`.
+The bundle keeps `@libsql/client` external and resolves it through the
+`node_modules` symlink to the current blog release.
+
+### Troubleshooting
+
+- **A field keeps re-syncing**: the location list serializer omits
+  `description`, `visits` and `ETag`; the runner hydrates each location from its
+  detail endpoint. Re-check that hydration if upstream changes its serializers.
+- **A `412` conflict repeats**: another client is editing the same location;
+  re-run after it settles. One retry is intentional.
+- **Wrong match**: matching is name + 150 m. Rename one side or fix
+  `adventurelog_location_id` by hand (unique index).
+- **Missing record**: the AdventureLog location was deleted. The sync never
+  deletes the wishlist row; clear the mapping deliberately if that is intended.
 
 ## Backups and restore
 
@@ -91,17 +204,17 @@ digest in `deploy/adventurelog/docker-compose.yml`, copy it to
 `/srv/adventurelog`, then `docker compose pull && docker compose up -d --wait`.
 Verify `/health` and a login. A PostGIS major upgrade is a dump/restore.
 
-## MCP
-
-`adventurelog-mcp` runs on loopback `8017` with `MCP_ALLOW_DESTRUCTIVE=false`.
-OpenCode registers it as a remote MCP server in
-`~/.config/opencode/opencode.json`; the header credential comes from
-`{file:adventurelog-opencode.key}`. T3 registration is pending owner action
-because the key must be entered into T3's secret store.
-
 ## Tunnel
 
 The tunnel is remotely managed; the host config file is documentation only.
 Ingress lives in Cloudflare Zero Trust and is changed with the account API
-token (`/home/hermes/.secrets/cloudflare.json`). Current backup of the previous
-ingress config: `/srv/adventurelog/cloudflared-tunnel-config-backup-*.json`.
+token (`/home/hermes/.secrets/cloudflare.json`). Entry:
+`travel.jsquaredadventures.com -> http://127.0.0.1:8015`. The previous ingress
+config is backed up at
+`/srv/adventurelog/cloudflared-tunnel-config-backup-*.json`.
+
+## Known gaps
+
+- Photo linking in Immich is not exercised end to end.
+- Offline reading in the blog PWA is not implemented.
+- No automated wishlist sync by decision; run it manually.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–5 (2–3 completed by the owner), Phase 6 core implemented, Phase 7 pending |
+| Status | Accepted; implemented Phases 1–6 (2–3 completed by the owner), Phase 7 pending. Automated sync deliberately not scheduled. |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -253,6 +253,24 @@ Keep the MCP endpoint off the public internet.
 | 8 | Docs, runbook, full gates | `pnpm run test`, `tsc --noEmit`, `lint` pass; INDEX/AGENTS/CHANGELOG updated | 2–3 h |
 
 Estimates are rough and exclude waiting on upstream or deployment surprises.
+
+### Implementation status (2026-12-14)
+
+| Phase | Status |
+|---|---|
+| 1 | PASS - stack, tunnel, backups, restore rehearsal |
+| 2 | PASS - WorkOS OIDC configured; owner signed in |
+| 3 | PARTIAL - MCP done and registered in OpenCode; Immich saved but photo linking not exercised; T3 registration optional |
+| 4 | PASS - widget, publish controls, post-link picker |
+| 5 | PASS - allowlist pages and post cards |
+| 6 | PASS - core, migration 0029, manual runner applied and converged; no automation by decision |
+| 7 | NOT STARTED - offline read cache |
+| 8 | PARTIAL - docs updated; e2e not run |
+
+Operating instructions, including how to run the sync by hand and rebuild its
+bundle, are in [`docs/runbooks/adventurelog.md`](./runbooks/adventurelog.md).
+Integration worth is assessed in
+[`docs/decisions/2026-12-14-adventurelog-integrations.md`](./decisions/2026-12-14-adventurelog-integrations.md).
 
 ## Verification gates (before or during implementation)
 
