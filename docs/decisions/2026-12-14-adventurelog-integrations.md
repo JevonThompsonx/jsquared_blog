@@ -30,7 +30,7 @@ Rubric: **value** to the owner, **blog synergy**, **privacy**, **effort**,
 | --- | --- | --- | --- | --- | --- | --- |
 | Immich photo linking | high | medium | medium | low | low | **Keep - already configured** |
 | Walking/hiking via GPX/FIT upload | high | high | high | low | low | **Do first** |
-| Strava | medium | medium | low | low | medium | **Only if you already use Strava** |
+| Strava | high (iOS capture) | medium | low | low | medium | **Best iOS recorder; keep progress in Strava** |
 | Endurain (self-hosted fitness) | medium | medium | high | medium | medium | **Better privacy alternative to Strava** |
 | SMTP (invites, resets) | medium | low | medium | low | low | **Add before inviting companions** |
 | Wanderer (trail database) | low-medium | medium | high | medium | medium | Optional, hikes only |
@@ -67,11 +67,40 @@ Blog interplay: keep raw tracks and exact coordinates private. If walking data
 should appear publicly, publish only derived numbers (distance, duration, days)
 on a trip page, not the track. That is a later feature, not a launch one.
 
+### iOS-first tracking (walks, hikes, runs, workouts)
+
+The owner records activity on iOS, so the capture app matters more than the
+backend. Strava has the strongest iOS story (phone and Apple Watch, HealthKit
+hand-off, hikes/runs/general workouts) and AdventureLog already supports it, so
+it is the best *capture* layer if the goal is "record it from my phone".
+
+But AdventureLog is a travel planner, not a fitness tracker: it is good at
+attaching an activity or visit to a place and a trip, not at weekly mileage,
+trends, personal records or training load. For progress tracking, keep that in
+Strava (or Apple Health / a dedicated app) and let AdventureLog receive the
+activities that belong to travel.
+
+Practical split:
+
+- **Capture (iOS)**: Strava, or Apple Health exported to GPX/FIT.
+- **Travel context**: AdventureLog imports the activity, attaches it to a visit
+  or collection; the wishlist sync can then mark a place visited.
+- **Progress**: Strava's own statistics or a fitness app. Do not build a fitness
+  dashboard into the blog now.
+- **Blog**: at most a derived summary (for example "3 hikes, 21 km") on a
+  published trip page; never the exact track.
+
+Wanderer is worth revisiting only for hiking/trail planning, since it is a trail
+database rather than an activity recorder. Endurain is the privacy-first
+backend, but it is less iOS-native than Strava, so it fits only if you are
+willing to import from Strava/Garmin anyway.
+
 ## Recommendation order
 
 1. Walking via GPX/FIT upload - immediate value, no new service.
 2. SMTP before inviting companions, so invites and password resets can be sent.
-3. Strava *or* Endurain, depending on whether you value convenience or privacy.
+3. Strava as the iOS recorder (hikes, runs, workouts); use Endurain only if
+   privacy outweighs the weaker iOS path.
 4. Wanderer only if trail/hike planning becomes common.
 5. Skip S3, Umami and the map keys until a concrete need appears.
 
