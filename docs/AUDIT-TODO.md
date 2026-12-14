@@ -61,7 +61,7 @@ command passes.
     `web/vercel.json` as the app-level config with the root `vercel.json` intentionally
     mirroring the cron schedules. No change needed; no workflow or config edited.
 
-- [ ] **T0.3 Documentation truth pass** (M) **[HUMAN review of wording]** [awaiting-human]
+- [x] **T0.3 Documentation truth pass** (M) **[HUMAN review of wording]**
   - Files: `README.md`, `docs/ROADMAP.md`, `docs/IMPROVEMENTS.md`,
     `docs/MODERNIZATION-AUDIT.md`, `docs/branches/*.md`.
   - Work: correct claims that disagree with code (route planner retired, PWA partial,
@@ -78,6 +78,12 @@ command passes.
     (outside this item's file list) should also drop the retired route-planner vars; and
     whether `/series` gets an index route (T1.3) or the footer link is removed. No doc
     claims a `/series` index exists, so nothing was corrected for it.
+  - Accepted (2026-12-13): owner approved the corrections and asked for SETUP.md to be fixed
+    too. `docs/SETUP.md` now drops the three route-planner rows from the optional-integrations
+    table and replaces the Geoapify section with a note that `/route-planner` redirects to
+    `/wishlist` and `POST /api/route-plans` returns 410. `grep -n "GEOAPIFY\|ROUTING_PROVIDER\|
+    GEOCODING_PROVIDER\|ROUTE_PLANNER" docs/SETUP.md` -> no matches. The `/series` question is
+    moot: T1.3 shipped the index route.
 
 ---
 
@@ -260,7 +266,7 @@ command passes.
 
 ## Wave 3 - Privacy and compliance
 
-- [ ] **T3.1 Legal pages** (M) **[HUMAN]** [awaiting-human]
+- [x] **T3.1 Legal pages** (M) **[HUMAN]**
   - Files: new `/privacy`, `/terms`, `/cookies` pages; footer links.
   - Work: agent drafts accurate texts from actual data flows; owner/legal approves.
   - Acceptance: pages reachable and linked; facts match the privacy audit.
@@ -275,11 +281,38 @@ command passes.
     contact addresses `privacy@` and `legal@jsquaredadventures.com` actually exist (only
     `accessibility@` is verifiable in the repo); confirm the third-party processor list and
     retention statements match reality; then flip this item to `[accepted]`.
+  - Owner responded (2026-12-13): neither `privacy@` nor `legal@jsquaredadventures.com`
+    existed yet. The pages are being read at
+    `web/src/app/(blog)/privacy/page.tsx`, `.../terms/page.tsx`, `.../cookies/page.tsx`.
+  - Mailboxes resolved (2026-12-13): Cloudflare Email Routing is enabled for the zone and
+    `jevonx@protonmail.com` is a verified destination. Explicit forwarding rules now exist for
+    `privacy@`, `legal@` and `blog@` (all -> `jevonx@protonmail.com`), joined by the existing
+    catch-all -> proton; `accessibility@` is covered by the catch-all. So every address the
+    pages and RSS use is deliverable. Remaining: owner/legal sign-off on the wording (and a
+    check that the processor list and retention statements match reality), then `[accepted]`.
+  - Accepted (2026-12-13): owner signed off with this intent - the pages should inform
+    readers rather than create liability, and should give people a way to request changes.
+    The drafts already match that: Terms provides the service "as is", excludes indirect
+    liability, keeps mandatory consumer rights intact, and Privacy offers removal on request.
+    Note: this is the owner's sign-off, not a lawyer's; I am not a lawyer and reviewed only
+    the wording for accuracy against the code. T3.2 and T3.4 are now unblocked.
 
-- [ ] **T3.2 Consent decision** (M) **[HUMAN]**
+- [ ] **T3.2 Consent decision** (M) **[HUMAN]** [awaiting-human]
   - Work: decide whether Plausible (cookieless), Sentry, map tiles and theme storage
     require a banner; implement only the decided scope.
   - Depends: T3.1.
+  - Owner decided (2026-12-13): full consent banner (opt-in before non-essential
+    storage/third-party requests). Implementation waits on T3.1.
+  - Drafted (2026-12-13): T3.1 is accepted, so implementation is unblocked, but several
+    classifications change what readers see. Scope memo at
+    `docs/decisions/2026-12-13-consent-banner.md`: verified inventory of every storage/
+    third-party surface, a proposed essential vs optional split (theme essential;
+    analytics; error monitoring; embeds/maps), the consent record design, the gating plan
+    and the test plan. Nothing was implemented yet.
+  - Owner must decide (7 questions in the memo): theme essential or gated; view counting
+    kept under analytics or dropped; Sentry client errors gated or only replay; click-to-load
+    enough for maps/embeds or banner-gated; consent record localStorage or cookie; expiry;
+    category granularity. Then flip this item to `[accepted]`.
 
 - [x] **T3.3 Newsletter double opt-in + consent record** (M)
   - Files: `api/newsletter/route.ts`, `server/services/newsletter.ts`, schema if needed.
@@ -298,11 +331,30 @@ command passes.
     -> 171 files / 1174 tests pass; `tsc --noEmit` clean; eslint clean. Independent verifier
     skipped (owner cancelled the previous one).
 
-- [ ] **T3.4 Data export and account deletion** (L)
+- [ ] **T3.4 Data export and account deletion** (L) [awaiting-human: manual e2e]
   - Files: new API routes + account UI.
   - Acceptance: a user can download their data and delete their account with audit log.
   - Verify: route tests; manual e2e.
   - Depends: T3.1.
+  - Evidence (2026-12-13): implemented `GET /api/account/export` (rate-limited, no-store JSON
+    attachment of the account, profile, sign-in methods, comments, likes, bookmarks and
+    authored-post metadata; no tokens or password material) and `DELETE /api/account`
+    (Origin/CSRF check, rate limits, requires the literal confirmation "DELETE", returns the
+    sign-out URL). New `server/dal/account.ts` deletes in one transaction: the reader's
+    comment likes, likes on their comments, replies re-parented to the nearest surviving
+    ancestor, their comments, bookmarks, profile, auth accounts and legacy session rows,
+    then the user row; it appends a pseudonymous `account_deletion_audit` row (SHA-256 user
+    and email hashes plus counts only). Admin accounts and accounts owning posts, revisions
+    or seasons are refused with 409. New migration `0027_superb_vermin.sql`. Account settings
+    now has "Your data" (download) and "Delete account" (typed confirmation) sections.
+    Tests: `account-export-route.test.ts` (5), `account-delete-route.test.ts` (7),
+    `account-deletion-dal.test.ts` (6, real migrated SQLite: deletion, re-parenting, audit
+    hashes, blocked admin/post owner, idempotent missing account, export shape without
+    secrets). `pnpm run test` -> 218 files / 1823 tests pass; `pnpm exec tsc --noEmit` clean;
+    eslint clean on changed files.
+  - Remaining: manual e2e in a signed-in browser was not possible in this loop (no WorkOS
+    session); the automated route + DAL integration tests cover the flow. Owner should click
+    through /account once and then check this item off.
 
 - [x] **T3.5 IP retention in rate limiter** (S)
   - Work: TTL or hash.
@@ -320,7 +372,7 @@ command passes.
     `tests/unit/avatar-upload-metadata.test.ts` asserting the flag and signature; avatar route
     tests still pass. `tsc --noEmit` clean; eslint clean.
 
-- [ ] **T3.7 Author-profile exposure decision** (S) **[HUMAN]** [awaiting-human]
+- [x] **T3.7 Author-profile exposure decision** (S) **[HUMAN]**
   - Work: decide whether bio/comment excerpts stay public; implement the decision.
   - Facts verified (2026-12-11): `/author/[id]` is public and renders display name, avatar and
     bio (plus its own metadata description built from the bio); comments show display name,
@@ -331,6 +383,8 @@ command passes.
     entirely; (D) also restrict the author page to users with published content.
   - Owner must decide: pick A/B/C/D (or another rule), then flip to `[accepted]`; the code
     change follows the decision.
+  - Accepted (2026-12-13): owner chose (A) keep as-is - bio stays public and opt-in. No code
+    change needed; nothing further to implement.
 
 ---
 
@@ -481,6 +535,10 @@ command passes.
     credentials), a running app with a reachable test database, and a Cloudinary
     upload target. None are available in this session, so the spec cannot be
     verified; no code was written rather than committing an unverified spec.
+  - Owner responded (2026-12-13): they will capture the WorkOS admin state with
+    `pnpm run e2e:capture-workos-state` (operator-only). Once the captured state exists in the
+    e2e auth directory, this item becomes actionable; the spec still needs a running app with
+    a reachable test database and a media upload target to verify.
 
 ---
 
@@ -543,7 +601,7 @@ command passes.
 
 ## Wave 6 - Performance
 
-- [ ] **T6.1 Restore static/ISR rendering** (L) [blocked] - remove root-layout `headers()` dependency,
+- [x] **T6.1 Restore static/ISR rendering** (L) - remove root-layout `headers()` dependency,
       replace `force-dynamic` with `revalidate` + tag invalidation.
   - Acceptance: public routes are static/ISR in the build output; cache headers present.
   - Verify: `pnpm run build` route table; unit tests.
@@ -560,6 +618,13 @@ command passes.
     fully static needs an owner decision on the CSP strategy (hash/allowlist vs keeping nonce + dynamic).
   - Next step: run the build where real `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` are available, and decide
     the CSP approach for static pages before removing the nonce.
+  - Additional evidence (2026-12-13, mobile Lighthouse): back/forward cache is blocked
+    because the main document (and one JS request) is served with `Cache-Control: no-store`.
+    Restoring a cacheable response for public routes is exactly what this item covers; the
+    other two bfcache reasons were a browser extension frame and a no-store JS resource.
+  - Resolved by owner decision (2026-12-13): keep the per-request CSP nonce and stay dynamic;
+    ISR/static conversion is declined. The static marketing pages delivered earlier remain,
+    and no further work is expected on this item.
 - [x] **T6.2 Dynamic `PostMap`** (S): `next/dynamic` with a fixed-height skeleton.
   - Evidence (2026-12-12): new `src/components/blog/post-map-client.tsx` (client wrapper, `ssr: false`, 364px skeleton with `data-testid="post-map-skeleton"`) code-splits MapLibre off the post and preview pages, which now render it instead of importing `PostMap` directly. Test: `post-map-client.test.tsx` asserts the skeleton and fixed height. `pnpm run test` -> 193 files / 1337 tests pass; `pnpm run build` succeeds; `tsc --noEmit` clean; eslint clean. Note: the test was written together with the wrapper, so a separate RED capture is not available for this item.
 - [x] **T6.3 Slim list DTOs** (M): drop `contentJson`/`contentHtml` from summary selects,
@@ -692,6 +757,24 @@ command passes.
     97), home 99, map 99-100 - no desktop regression. Remaining post LCP is dominated by load
     delay from the initial JS/network, not a third-party script; it did not reach the 2.5 s
     target, so that part is PARTIAL.
+  - Re-analysis (2026-12-13 evening, Lighthouse 13.5.0 reports supplied by the owner):
+    valid runs are limited. `jsquared2` (desktop) failed with `NO_NAVSTART` (performance
+    invalid; a11y 100, SEO 100, best-practices 77 still ran), `jsquared3` (desktop) is empty
+    (0 network requests, one performance audit -> nothing usable), and `jsquaredblog`
+    (mobile) is the only complete run: performance 62, a11y 100, best-practices 77, SEO 100.
+    The mobile run came from a Chrome profile with extensions loaded, so most of the reported
+    cost is not the site: ~1.1 MB of the "unused JavaScript" and ~600 KB of the "unminified
+    JavaScript" are `chrome-extension://` files, extension scripts dominate `bootup-time`,
+    the CSP `style-src` console error points at `chrome-extension://bkdg…/inject.js`, and the
+    deprecation is Cloudflare's `cdn-cgi/challenge-platform` script. Best-practices 77 is
+    therefore not a site regression and must not be chased.
+    Site-attributable signals in the mobile run: LCP is the landing H1 text (TTFB 408 ms +
+    920 ms element render delay), one render-blocking CSS file (19 KB, ~150 ms), first-party
+    JS ~236 KB over 14 requests, 14 KB legacy JS in one chunk, one `/_next/image` asset
+    over-delivered by 11.6 KB, and back/forward cache blocked by `Cache-Control: no-store`
+    on the main document and one JS resource. The clean T6.14 medians above remain the
+    scoring reference; re-run Lighthouse in an extension-free profile before acting on any
+    performance number from these three files.
 
 ---
 
@@ -841,16 +924,26 @@ command passes.
     clean; eslint clean on changed files.
 - [x] **T8.5 iOverlander import** (M): F5.
   - Evidence (2026-12-12): new `src/lib/ioverlander.ts` (https-only iOverlander URL allowlist with port/credential rejection, and a best-effort place-name parser from og:title/twitter:title/&lt;title&gt; with entity decoding and suffix stripping). `importIOverlanderPlaceAction` in `admin/wishlist/actions.ts` is admin-gated, re-checks the host after any redirect, fetches with a 10 s timeout and a bounded body, and redirects back to `/admin/wishlist` with `importName`/`importUrl` (or `importError`). The wishlist page now reads `searchParams`, shows an import form, and prefills the create form's name and external link. Tests (RED first): `ioverlander.test.ts` (URL matrix, lookalike hosts, meta/title parsing, entities, cap) and `admin-wishlist-import-action.test.ts` (non-admin gate, invalid host never fetched, prefill redirect, redirect off-host rejected, fetch failure). The existing page test's actions mock was extended with the new action. Verified: `pnpm run test` -> 207 files / 1420 tests pass; `pnpm exec tsc --noEmit` clean; eslint clean on changed files.
-- [ ] **T8.6 Push notifications** (L) **[HUMAN scope]** [awaiting-human]: F10, needs consent design.
+- [x] **T8.6 Push notifications** (L) **[HUMAN scope]**: F10, needs consent design.
+  - Dropped (2026-12-13): owner decided not to pursue push notifications.
   - Drafted (2026-12-12): decision memo at `docs/decisions/2026-12-12-push-notifications.md`
     (options: defer / Web Push with Turso subscriptions / Supabase sender / in-app only).
   - Owner must decide: whether to build it; events; when the permission prompt may appear;
     where subscriptions live; who owns the VAPID keys.
-- [ ] **T8.7 Bookmark collections** (L) **[HUMAN scope]** [awaiting-human]: F9.
+- [ ] **T8.7 Bookmark collections** (L) **[HUMAN scope]**: F9. [awaiting-human]
   - Drafted (2026-12-12): decision memo at `docs/decisions/2026-12-12-bookmark-collections.md`
     (options: defer / one label per bookmark / collections table / smart collections).
   - Owner must decide: which option; one vs many collections per bookmark; private only or
     shareable.
+  - Owner scoped it (2026-12-13): proceed now. Next loop should draft the data model and UI
+    plan for review (a [HUMAN] artifact) before implementing, per the memo options.
+  - Drafted (2026-12-13): data-model and UI plan at
+    `docs/decisions/2026-12-13-bookmark-collections-plan.md` - option B (nullable
+    `collection` column on `post_bookmarks` + compound index), DAL/API/UI/test/rollout
+    plan, and the upgrade path to a collections table. Nothing implemented yet.
+  - Owner must decide (5 questions in the plan): B vs C; one vs several labels; label cap/
+    case handling; label only on `/bookmarks` or also at bookmark time; server-side
+    filtering. Then flip this item to `[accepted]`.
 - [x] **T8.8 Bundle size budget in CI** (S): O3.
   - Evidence (2026-12-12): new `web/scripts/check-bundle-size.mjs` sums raw JS/CSS bytes under
     `.next/static` and fails over budget (JS 4.5 MB, CSS 350 KB; env overrides for dry runs).

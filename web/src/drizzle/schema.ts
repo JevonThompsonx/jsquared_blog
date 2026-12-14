@@ -465,6 +465,37 @@ export const postRevisions = sqliteTable(
   }),
 );
 
+/**
+ * Append-only record that an account deletion happened. It deliberately keeps
+ * no identifying data: the user id and email are SHA-256 hashes and only
+ * aggregate counts are stored, so the trail survives the deletion without
+ * retaining the person's data.
+ */
+export const accountDeletionAudit = sqliteTable(
+  "account_deletion_audit",
+  {
+    id: text("id").primaryKey(),
+    userIdHash: text("user_id_hash").notNull(),
+    emailHash: text("email_hash").notNull(),
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }).notNull(),
+    commentsDeleted: integer("comments_deleted").notNull().default(0),
+    commentLikesDeleted: integer("comment_likes_deleted").notNull().default(0),
+    bookmarksDeleted: integer("bookmarks_deleted").notNull().default(0),
+    authAccountsDeleted: integer("auth_accounts_deleted").notNull().default(0),
+    profileDeleted: integer("profile_deleted", { mode: "boolean" })
+      .notNull()
+      .default(false),
+  },
+  (table) => ({
+    deletedAtIdx: index("account_deletion_audit_deleted_at_idx").on(
+      table.deletedAt,
+    ),
+    emailHashIdx: index("account_deletion_audit_email_hash_idx").on(
+      table.emailHash,
+    ),
+  }),
+);
+
 // ---------------------------------------------------------------------------
 // Legacy Better Auth tables, retained for one code-rollback cycle. WorkOS uses
 // auth_accounts and the host-scoped wos-session cookie instead.

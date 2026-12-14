@@ -85,9 +85,6 @@ tests never call WorkOS or depend on `next/cache` ESM resolution.
 | Variable                                | Required For                                               | Default Behavior If Missing                          |
 | --------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
 | `NEXT_PUBLIC_STADIA_MAPS_API_KEY`       | Stadia Maps tile rendering                                 | Maps degrade gracefully                              |
-| `ROUTING_PROVIDER` (geoapify)           | Route planner                                              | Route planner returns 503                            |
-| `GEOCODING_PROVIDER` (geoapify)         | Route geocoding                                            | Falls back (limited)                                 |
-| `GEOAPIFY_API_KEY`                      | Geoapify API access                                        | Route planner returns 503                            |
 | `RESEND_API_KEY`                        | Comment notifications + Listmonk SMTP relay                | Email features skip gracefully                       |
 | `RESEND_FROM_EMAIL`                     | Sending emails                                             | Email features skip gracefully                       |
 | `COMMENT_NOTIFICATION_TO_EMAIL`         | Admin comment notifications                                | Notifications skip                                   |
@@ -319,12 +316,9 @@ Newsletter signup safely returns a non-fatal "skipped" result when Listmonk is n
 2. Set `NEXT_PUBLIC_STADIA_MAPS_API_KEY`.
 3. Without it, map tiles will not render. The app does not crash but maps will show blank tiles.
 
-### Geoapify (Route Planner)
-
-1. Create a Geoapify account and get an API key.
-2. Set `GEOAPIFY_API_KEY`, `ROUTING_PROVIDER=geoapify`, `GEOCODING_PROVIDER=geoapify`.
-3. Optional tuning: `ROUTE_PLANNER_TIMEOUT_MS`, `GEOCODING_TIMEOUT_MS`, `ROUTE_PLANNER_MAX_STOPS`.
-4. Without Geoapify, `/route-planner` and `POST /api/route-plans` return 503.
+> The route planner was retired: `/route-planner` redirects to `/wishlist` and
+> `POST /api/route-plans` returns 410 Gone. Geoapify and its routing/geocoding
+> variables are no longer used, so there is nothing to configure.
 
 ---
 
