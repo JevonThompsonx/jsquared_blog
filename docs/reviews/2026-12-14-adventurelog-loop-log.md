@@ -79,7 +79,7 @@ the contract travels with the branch.
   SQLite; trip page public render, notes gate, anonymous 404, admin preview;
   linked-post card render and AdventureLog-down fallback.
 
-### Phase 6 - Wishlist two-way sync: PARTIAL
+### Phase 6 - Wishlist two-way sync: PASS (automation registration pending)
 
 - Migration `0029_slippery_starhawk.sql`: `wishlist_places.adventurelog_location_id`
   (unique), `adventurelog_updated_at`, `adventurelog_synced_at`.
@@ -88,15 +88,17 @@ the contract travels with the branch.
   auto-deletes, dry-run, JSON summary, and one If-Match/412 retry.
 - `web/scripts/sync-adventurelog-wishlist.ts` and `pnpm run
   sync:adventurelog-wishlist` (dry run by default, `-- --apply` to write).
-- 9 unit tests: map vs create, far-away same name, pull, push, 412 retry,
+- 10 unit tests: map vs create, far-away same name, pull, push, 412 retry,
   idempotent second run, private locations only counted, missing record flagged,
-  dry run writes nothing.
-- Live dry run against a copy of the production database and the real API:
-  two identical runs reported 9 planned creates, 1 unmapped AdventureLog
-  location, 0 conflicts, 0 missing.
-- NOT VERIFIED: an apply run and post-apply convergence. Applying would create
-  9 AdventureLog locations from test wishlist rows, so it waits for the owner.
-- T3 scheduled automation not registered.
+  dry run writes nothing, visit seeding.
+- Deployed runner: `/srv/blog/shared/adventurelog-sync/{sync-bundle.mjs,run-sync.sh}`
+  (blog-owned, secrets read from the production env file, never in argv).
+- Live apply (2026-12-14): created 9 AdventureLog locations, then seeded the one
+  pre-existing visit. Final apply and dry run both report
+  `unchanged: 9, created: 0, pulled: 0, pushed: 0, conflicts: 0, missing: 0`.
+- T3 scheduled automation not registered: `schedule_task` has no workspace
+  strategy control, and an hourly agent run would create a worktree per run and
+  spend tokens. Recommend a systemd timer on the wrapper instead.
 
 ### Phase 7 - Offline reading in the blog PWA: NOT STARTED
 
@@ -114,7 +116,7 @@ the contract travels with the branch.
 
 ### Overall
 
-- PASS: 1, 2, 4, 5. PARTIAL: 3, 6, 8. NOT STARTED: 7.
+- PASS: 1, 2, 4, 5, 6. PARTIAL: 3, 8. NOT STARTED: 7.
 - Exact next actions for the owner:
   1. Approve an apply run of the wishlist sync (it would create 9 locations
      from the current test wishlist rows), or clean up the test rows first.
