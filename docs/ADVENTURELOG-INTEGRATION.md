@@ -38,7 +38,7 @@ SQLite/libSQL database.
 | Users | Owner plus invited travel companions (editors/viewers) |
 | Visibility | Admin-only at launch; public trip pages only after the workflow is proven |
 | Blog admin | Travel entry plus a read-only widget: upcoming trips, countdown, checklist progress |
-| Public pages | Native Next.js pages rendered from the API (`/travel`, `/trips/[slug]`), not iframes |
+| Public pages | Native Next.js trip pages rendered from the API (`/trips/[slug]`), not iframes; the `/travel` index was removed by owner decision (2026-12-14) |
 | Wishlist | Two-way sync with field-level ownership; run by a scheduled T3 automation |
 | PWA | Two installs accepted: the blog PWA plus AdventureLog's own PWA |
 | Offline | Read-only trip data in the blog PWA (IndexedDB cache, not the HTTP cache) |
@@ -161,14 +161,15 @@ Rules:
 
 ### D7. Native trip pages
 
-`/travel` (index) and `/trips/[slug]` (detail) are Next.js Server Components
-that read AdventureLog through the server-side client. At launch they require
-an admin session (`requireAdminSession`). Publishing is controlled on the blog
-side by an allowlist table (`travel_published_trips`: collection id, slug,
-published_at, per-field display flags), per the owner's decision that the blog
-admin picks each trip. AdventureLog story visibility is not trusted as the
-publishing switch. Costs and reservation details default to hidden on public
-pages.
+`/trips/[slug]` (detail) is a Next.js Server Component that reads AdventureLog
+through the server-side client. The `/travel` index was removed by owner
+decision (2026-12-14): unpublished trips are admin previews on their slug, and
+there is no separate public index. At launch the pages require an admin session
+(`requireAdminSession`). Publishing is controlled on the blog side by an
+allowlist table (`travel_published_trips`: collection id, slug, published_at,
+per-field display flags), per the owner's decision that the blog admin picks
+each trip. AdventureLog story visibility is not trusted as the publishing
+switch. Costs and reservation details default to hidden on public pages.
 
 ### D8. Post linking
 

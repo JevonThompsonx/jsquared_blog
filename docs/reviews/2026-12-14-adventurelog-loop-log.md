@@ -341,3 +341,17 @@ deploy, destructive schema or service changes, and any ADR/code contradiction.
   post detail.
 - NOT VERIFIED: browser layout of the new admin shell; all checks above are
   unit/render-level.
+
+### P6 - public site trim: PARTIAL (owner decision applied)
+
+- Owner decision (2026-12-14): "/travel: I haven't used any travel routes yet
+  so you can delete if needed" -> delete, keeping `/trips/[slug]` canonical.
+- Change: removed `web/src/app/(blog)/travel/page.tsx`; no header, footer or
+  sitemap referenced it. ADR D7 and the runbook now say the index is gone and
+  the offline shell keeps its cached-trip listing. The rest of P6 (shared
+  layout, /explore merge, one map surface, bookmarks/account, auth stubs,
+  cookies/privacy, about, author, copy-link, SEO pass) is not done.
+- Commands run: `pnpm run test` -> 225 files / 1,875 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- NOT VERIFIED: browser check of /travel returning 404 after deploy.

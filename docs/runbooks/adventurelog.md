@@ -185,8 +185,9 @@ trip slug). The snapshot contains the display-filtered trip (days/stops,
 notes/checklists, lodging/transport) and a `fetchedAt` timestamp, with notes
 removed when the publish flag hides them, and no costs or reservation numbers.
 Offline, `/trips/<slug>` renders from that snapshot with an "Offline — showing
-cached trip data" banner including `fetchedAt`; `/travel` lists saved trips.
-When online, the trip page and offline shell show a Refresh action.
+cached trip data" banner including `fetchedAt`; the offline shell at `/travel`
+lists saved trips (the online `/travel` index was removed by owner decision on
+2026-12-14). When online, the trip page and offline shell show a Refresh action.
 
 Signing out from the blog (or deleting the account) clears the IndexedDB cache
 before navigating to `/api/auth/logout`. Clearing browser site data also
