@@ -174,6 +174,7 @@ async function requestJson<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
   options: ClientOptions,
+  init: RequestInit = {},
 ): Promise<z.infer<Schema>> {
   const config =
     options.config === undefined ? getAdventureLogEnv() : options.config;
@@ -192,9 +193,16 @@ async function requestJson<Schema extends z.ZodType>(
   let response: Response;
   try {
     response = await fetchImpl(url, {
+      ...init,
       headers: {
         Accept: "application/json",
         "X-API-Key": config.apiKey,
+        ...(config.origin &&
+        init.method &&
+        !["GET", "HEAD"].includes(init.method.toUpperCase())
+          ? { Origin: config.origin }
+          : {}),
+        ...(init.headers as Record<string, string> | undefined),
       },
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
@@ -222,13 +230,17 @@ async function requestJson<Schema extends z.ZodType>(
   }
 
   let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new AdventureLogUnavailableError(
-      "invalid_response",
-      "AdventureLog returned a non-JSON response",
-    );
+  if (response.status === 204) {
+    payload = undefined;
+  } else {
+    try {
+      payload = await response.json();
+    } catch {
+      throw new AdventureLogUnavailableError(
+        "invalid_response",
+        "AdventureLog returned a non-JSON response",
+      );
+    }
   }
 
   const parsed = schema.safeParse(payload);
@@ -832,4 +844,221 @@ export async function getTravelOverview(
     nextTrip: { ...next, checklist },
     configured: true,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Planner writes
+// ---------------------------------------------------------------------------
+
+const placeSearchResultSchema = z.object({
+  name: z.string().nullable().optional(),
+  display_name: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lon: z.number().nullable().optional(),
+  place_id: z.string().nullable().optional(),
+  type: z.string().nullable().optional(),
+  category: z.string().nullable().optional(),
+  provider: z.string().nullable().optional(),
+});
+
+const placeSearchResponseSchema = z.object({
+  count: z.number().int().nonnegative(),
+  results: z.array(placeSearchResultSchema),
+});
+
+export type PlaceSearchResult = {
+  name: string;
+  displayName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  placeId: string | null;
+  type: string | null;
+  category: string | null;
+  provider: string | null;
+};
+
+/** Free-text place search used when charting a trip. Read-only. */
+export async function searchPlaces(
+  query: string,
+  options: ClientOptions = {},
+): Promise<PlaceSearchResult[]> {
+  const params = new URLSearchParams({ q: query });
+
+  const data = await requestJson(
+    `/api/places/search/?${params.toString()}`,
+    placeSearchResponseSchema,
+    options,
+  );
+
+  return data.results.map((result) => ({
+    name: result.name ?? "Unknown place",
+    displayName: result.display_name ?? null,
+    latitude: result.lat ?? null,
+    longitude: result.lon ?? null,
+    placeId: result.place_id ?? null,
+    type: result.type ?? null,
+    category: result.category ?? null,
+    provider: result.provider ?? null,
+  }));
+}
+
+const createdTripSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().optional(),
+  description: z.string().nullable().optional(),
+  start_date: z.string().nullable().optional(),
+  end_date: z.string().nullable().optional(),
+  day_count: z.number().int().nullable().optional(),
+});
+
+export type CreatedTrip = {
+  id: string;
+  name: string;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  dayCount: number | null;
+};
+
+export type CreateTripInput = {
+  name: string;
+  description?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+};
+
+/** Create a trip collection. AdventureLog requires only a name. */
+export async function createTrip(
+  input: CreateTripInput,
+  options: ClientOptions = {},
+): Promise<CreatedTrip> {
+  const data = await requestJson(
+    "/api/collections",
+    createdTripSchema,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: input.name,
+        type: "trip",
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
+        ...(input.startDate ? { start_date: input.startDate } : {}),
+        ...(input.endDate ? { end_date: input.endDate } : {}),
+      }),
+    },
+  );
+
+  return {
+    id: data.id,
+    name: data.name ?? input.name,
+    description: data.description ?? null,
+    startDate: data.start_date ?? null,
+    endDate: data.end_date ?? null,
+    dayCount: data.day_count ?? null,
+  };
+}
+
+function toPlanItem(item: z.infer<typeof itineraryItemSchema>): TripPlanItem {
+  return {
+    id: item.id,
+    contentType: item.content_type,
+    objectId: item.object_id,
+    objectName: item.object_name ?? null,
+    dayIndex: item.day_index ?? null,
+    order: item.order ?? null,
+    startTime: item.start_time ?? null,
+    endTime: item.end_time ?? null,
+  };
+}
+
+export type ItineraryContentType =
+  "location" | "lodging" | "transportation" | "note" | "checklist" | "visit";
+
+export type AddItineraryItemInput = {
+  collectionId: string;
+  contentType: ItineraryContentType;
+  objectId: string;
+  dayIndex?: number | null;
+  order?: number | null;
+  startTime?: string | null;
+  endTime?: string | null;
+};
+
+/** Place an existing record (location, note, lodging, …) on the plan. */
+export async function addItineraryItem(
+  input: AddItineraryItemInput,
+  options: ClientOptions = {},
+): Promise<TripPlanItem> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(input.collectionId)}/itinerary-items`,
+    itineraryItemSchema,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content_type: input.contentType,
+        object_id: input.objectId,
+        ...(input.dayIndex !== undefined ? { day_index: input.dayIndex } : {}),
+        ...(input.order !== undefined ? { order: input.order } : {}),
+        ...(input.startTime !== undefined
+          ? { start_time: input.startTime }
+          : {}),
+        ...(input.endTime !== undefined ? { end_time: input.endTime } : {}),
+      }),
+    },
+  );
+
+  return toPlanItem(data);
+}
+
+export type MoveItineraryItemInput = {
+  collectionId: string;
+  itemId: string;
+  dayIndex?: number | null;
+  order?: number | null;
+  startTime?: string | null;
+  endTime?: string | null;
+};
+
+/** Move an item to another day/position, or change its times. */
+export async function moveItineraryItem(
+  input: MoveItineraryItemInput,
+  options: ClientOptions = {},
+): Promise<TripPlanItem> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(input.collectionId)}/itinerary-items/${encodeURIComponent(input.itemId)}`,
+    itineraryItemSchema,
+    options,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.dayIndex !== undefined ? { day_index: input.dayIndex } : {}),
+        ...(input.order !== undefined ? { order: input.order } : {}),
+        ...(input.startTime !== undefined
+          ? { start_time: input.startTime }
+          : {}),
+        ...(input.endTime !== undefined ? { end_time: input.endTime } : {}),
+      }),
+    },
+  );
+
+  return toPlanItem(data);
+}
+
+/** Remove an item from the plan. The placed record itself is kept. */
+export async function deleteItineraryItem(
+  input: { collectionId: string; itemId: string },
+  options: ClientOptions = {},
+): Promise<void> {
+  await requestJson(
+    `/api/collections/${encodeURIComponent(input.collectionId)}/itinerary-items/${encodeURIComponent(input.itemId)}`,
+    z.void(),
+    options,
+    { method: "DELETE" },
+  );
 }

@@ -164,3 +164,66 @@ committed as `3bff9e2`, merged into `main` as merge commit `1d8715a`, pushed to
      T3-native threads.
   3. Optionally verify offline reading in a browser on the deployed release
      (open a trip online, then disconnect the network).
+
+## Iteration 3 - 2026-12-14 - in-blog planner, admin cleanup, site trim
+
+Workspace: `t3-8a9ac985-3cd1adc888afab6d` on branch
+`t3/travel-planner-admin-site-trim`, cut from `origin/main` (`862a1de`).
+Owner intent: keep the self-hosted AdventureLog as the private planning
+backend, make the blog the primary planning UI (Wanderlog-like), then clean up
+the admin area and trim the public site. AdventureLog stays standalone; the
+blog integrates through its API only.
+
+Baseline (iteration 3 start): `pnpm run test` 230 files / 1,880 tests passed;
+`pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors, 2 pre-existing
+warnings (`cdn-image.tsx:79`, `worker-entry.ts:129`). AdventureLog health
+`{"ok":true,"backend":"reachable"}` on `127.0.0.1:8015`.
+
+### Plan and acceptance criteria
+
+| Phase | Acceptance criteria |
+| --- | --- |
+| P1 planner spike | Client exposes `createTrip`, `addItineraryItem`, `moveItineraryItem`, `deleteItineraryItem`, `searchPlaces`, all zod-validated and reusing `AdventureLogUnavailableError` without logging the key. `/admin/travel/[collectionId]` lists the day plan, searches a place, adds a stop and reorders it. Unit tests cover success/timeout/HTTP/malformed for the client and page render + one interaction. Live round-trip (create throwaway trip, add stop, move it, delete trip) recorded with IDs only. |
+| P2 write client | Trip create/patch (If-Match on patch), day create/patch, item create/patch/delete, note, checklist (+ item toggle), lodging and transportation create/patch. Mapped types carry no prices or reservation numbers unless a display flag opts in. Unit tests per operation and for one 412 re-read/retry. |
+| P3 planner UI | Day-by-day editor: add stop from search, recommended stops near a day, reorder, edit times, delete with confirm; notes/checklist toggle; lodging and transport forms; empty/loading/error/AdventureLog-down states; mobile layout; tests for main flows and degraded state. |
+| P4 travel admin simplification | One trip table (dates, checklist, publish state, linked post) replacing the Next trip + Upcoming + Blog publishing duplication. Publish/unpublish works for every trip including past ones. `unlinkTripFromPostAction` wired or deleted; unused `?error=` redirects surfaced or removed. One "Open AdventureLog ↗" link. |
+| P5 admin shell and cleanup | Persistent admin shell with 4 nav items (Posts, Travel, Wishlist, Organize). Wishlist list + one shared add/edit form; iOverlander prefill fixed; post-ID input replaced by a picker. The 5 unused `/api/admin/posts*` routes deleted after a caller check. Dead LinkEditorPanel/PostLinkPicker removed or wired. Dashboard decluttered (no auth hero when signed in, real edit page, no stale copy or page-jump controls). Categories/Tags/Seasons merged into `/admin/organize` with tabs. Editor advanced fields collapsed. Comments queue folded into post detail or global; Moderate hidden at 0 comments. |
+| P6 public site trim | Zero indexable URL loss. Shared `(blog)/layout.tsx` + PageHero/TaxonomyCard/SeasonIcon; /categories + /tags + /series indexes merged into /explore with 308 redirects and header/footer/sitemap/not-found updates; one map surface with a Stories ⇄ Wishlist toggle; /bookmarks folded into /account as a Saved tab with a redirect; password/email auth pages collapsed to redirect stubs; /cookies merged into /privacy; /about interest cards slimmed; /author/[id] comment excerpts removed; adjacent CopyLinkButton removed; sitemap/robots agree on /terms, /author/*, /wishlist/[slug], /trips/*. /travel left alone (owner gate). |
+| P7 gates and handoff | Full gates green with file/test counts recorded; docs/INDEX.md, docs/CHANGELOG.md, ADR status, runbook, AGENTS.md test counts and this log updated, including NOT VERIFIED items; exact deploy command reported for owner approval without deploying. |
+
+Per-item gate: `cd web && pnpm run test && pnpm exec tsc --noEmit && pnpm run lint`.
+Lint must stay at 0 errors; the 2 pre-existing warnings are allowed. No push,
+PR or deploy without the owner. Owner gates: /travel direction, production
+deploy, destructive schema or service changes, and any ADR/code contradiction.
+
+### P1 - planner spike: PASS
+
+- Hypothesis: the v0.14 write API can be driven from the existing server-side
+  client with the same fail-soft error type, and the admin page can chart a
+  trip without touching AdventureLog's UI.
+- Change: `web/src/lib/adventurelog/client.ts` gained `searchPlaces`,
+  `createTrip`, `addItineraryItem`, `moveItineraryItem`, `deleteItineraryItem`
+  (all zod-validated; `requestJson` now accepts a `RequestInit` and tolerates
+  `204`). New `/admin/travel/[collectionId]` page plus server actions for
+  add/move/delete; it lists the day plan, searches a place and adds it to a day
+  or Ideas, and reorders/removes stops.
+- Discovery: AdventureLog's Django CSRF check rejects `DELETE` unless the
+  request carries `Origin: <AdventureLog site origin>` ("Cross-site DELETE form
+  submissions are forbidden"); `Origin: http://127.0.0.1:8015` is rejected.
+  Added optional `ADVENTURELOG_ORIGIN` (documented in `web/.env.example`), sent
+  on non-GET/HEAD requests.
+- Commands run: `pnpm vitest run tests/unit/adventurelog-client.test.ts
+  tests/unit/admin-trip-planner-page.test.tsx` -> 2 files / 25 tests passed;
+  full gate `pnpm run test` -> 231 files / 1,898 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- Live round-trip (real instance, `ADVENTURELOG_ORIGIN` set, throwaway data
+  deleted afterwards): search "Paris" -> 4 results; created trip
+  `3cea8126-566b-415e-a4e9-0f734acc83a9`; created location
+  `97bf9067-5140-4831-8d7a-12361cfe2f03`; added item
+  `fbae0f05-819d-40c6-a15f-83df0563a2c3` on day 1; moved it to day 2; verified
+  by re-reading the plan; deleted the item. The trip and location were then
+  deleted with HTTP 204 each.
+- NOT VERIFIED: the production `ADVENTURELOG_ORIGIN` value is not set yet
+  (owner action at deploy); the planner page was not exercised in a browser
+  (unit render only).

@@ -2,15 +2,21 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   AdventureLogUnavailableError,
+  addItineraryItem,
+  createTrip,
+  deleteItineraryItem,
   getChecklistProgress,
   getTravelOverview,
   getTripDetail,
   listUpcomingTrips,
+  moveItineraryItem,
+  searchPlaces,
 } from "@/lib/adventurelog/client";
 
 const CONFIG = {
   baseUrl: "https://travel.example.test",
   apiKey: "al_test_key",
+  origin: null,
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -361,5 +367,250 @@ describe("AdventureLog client", () => {
       name: "AdventureLogUnavailableError",
       reason: "invalid_response",
     });
+  });
+});
+
+describe("AdventureLog planner writes", () => {
+  it("searches places and maps the provider result", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        count: 1,
+        results: [
+          {
+            name: "Golden Gate Bridge",
+            display_name: "Golden Gate Bridge, San Francisco",
+            lat: 37.8199,
+            lon: -122.4783,
+            place_id: "place-1",
+            type: "attraction",
+            category: "sightseeing",
+            provider: "osm",
+          },
+        ],
+      }),
+    );
+
+    const results = await searchPlaces("golden gate", {
+      config: CONFIG,
+      fetchImpl: fetchMock,
+    });
+
+    expect(results).toEqual([
+      {
+        name: "Golden Gate Bridge",
+        displayName: "Golden Gate Bridge, San Francisco",
+        latitude: 37.8199,
+        longitude: -122.4783,
+        placeId: "place-1",
+        type: "attraction",
+        category: "sightseeing",
+        provider: "osm",
+      },
+    ]);
+    const [url] = fetchMock.mock.calls[0] as [string];
+    expect(url).toBe(
+      "https://travel.example.test/api/places/search/?q=golden+gate",
+    );
+  });
+
+  it("rejects a malformed place search payload", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ count: 1, results: [{ name: 7 }] }));
+
+    await expect(
+      searchPlaces("x", { config: CONFIG, fetchImpl: fetchMock }),
+    ).rejects.toMatchObject({
+      name: "AdventureLogUnavailableError",
+      reason: "invalid_response",
+    });
+  });
+
+  it("creates a trip collection", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          id: "trip-9",
+          name: "Pacific coast",
+          description: null,
+          start_date: "2027-05-01",
+          end_date: "2027-05-04",
+          day_count: null,
+        },
+        201,
+      ),
+    );
+
+    const trip = await createTrip(
+      { name: "Pacific coast", startDate: "2027-05-01" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(trip).toEqual({
+      id: "trip-9",
+      name: "Pacific coast",
+      description: null,
+      startDate: "2027-05-01",
+      endDate: "2027-05-04",
+      dayCount: null,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://travel.example.test/api/collections");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({
+      name: "Pacific coast",
+      type: "trip",
+      start_date: "2027-05-01",
+    });
+  });
+
+  it("maps a trip create failure to an http error", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}, 400));
+
+    await expect(
+      createTrip({ name: "x" }, { config: CONFIG, fetchImpl: fetchMock }),
+    ).rejects.toMatchObject({
+      name: "AdventureLogUnavailableError",
+      reason: "http",
+      status: 400,
+    });
+  });
+
+  it("maps a trip create timeout", async () => {
+    const timeout = new Error("aborted");
+    timeout.name = "TimeoutError";
+    const fetchMock = vi.fn().mockRejectedValue(timeout);
+
+    await expect(
+      createTrip({ name: "x" }, { config: CONFIG, fetchImpl: fetchMock }),
+    ).rejects.toMatchObject({ reason: "timeout" });
+  });
+
+  it("adds an itinerary item to a day", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          id: "item-9",
+          content_type: "location",
+          object_id: "loc-9",
+          object_name: "Museum",
+          day_index: 2,
+          order: 0,
+          start_time: null,
+          end_time: null,
+        },
+        201,
+      ),
+    );
+
+    const item = await addItineraryItem(
+      {
+        collectionId: "trip-1",
+        contentType: "location",
+        objectId: "loc-9",
+        dayIndex: 2,
+      },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(item).toEqual({
+      id: "item-9",
+      contentType: "location",
+      objectId: "loc-9",
+      objectName: "Museum",
+      dayIndex: 2,
+      order: 0,
+      startTime: null,
+      endTime: null,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      "https://travel.example.test/api/collections/trip-1/itinerary-items",
+    );
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({
+      content_type: "location",
+      object_id: "loc-9",
+      day_index: 2,
+    });
+  });
+
+  it("rejects a malformed itinerary item payload", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ id: "item-9" }, 201));
+
+    await expect(
+      addItineraryItem(
+        { collectionId: "trip-1", contentType: "location", objectId: "loc-9" },
+        { config: CONFIG, fetchImpl: fetchMock },
+      ),
+    ).rejects.toMatchObject({ reason: "invalid_response" });
+  });
+
+  it("moves an itinerary item to a new day and order", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        id: "item-9",
+        content_type: "location",
+        object_id: "loc-9",
+        object_name: "Museum",
+        day_index: 1,
+        order: 3,
+        start_time: "10:00",
+        end_time: null,
+      }),
+    );
+
+    const item = await moveItineraryItem(
+      { collectionId: "trip-1", itemId: "item-9", dayIndex: 1, order: 3 },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(item.dayIndex).toBe(1);
+    expect(item.order).toBe(3);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      "https://travel.example.test/api/collections/trip-1/itinerary-items/item-9",
+    );
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({
+      day_index: 1,
+      order: 3,
+    });
+  });
+
+  it("deletes an itinerary item", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+
+    await deleteItineraryItem(
+      { collectionId: "trip-1", itemId: "item-9" },
+      {
+        config: { ...CONFIG, origin: "https://travel.example.test" },
+        fetchImpl: fetchMock,
+      },
+    );
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      "https://travel.example.test/api/collections/trip-1/itinerary-items/item-9",
+    );
+    expect(init.method).toBe("DELETE");
+    expect((init.headers as Record<string, string>).Origin).toBe(
+      "https://travel.example.test",
+    );
+  });
+
+  it("maps a delete failure to an http error", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}, 404));
+
+    await expect(
+      deleteItineraryItem(
+        { collectionId: "trip-1", itemId: "missing" },
+        { config: CONFIG, fetchImpl: fetchMock },
+      ),
+    ).rejects.toMatchObject({ reason: "http", status: 404 });
   });
 });
