@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getAdminEditablePostById } from "@/server/dal/admin-posts";
 import { AdminCommentsPanel } from "@/components/admin/admin-comments-panel";
@@ -36,10 +35,9 @@ export default async function AdminPostCommentsPage({
   return (
     <main
       id="main-content"
-      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      className="min-h-screen px-4 pb-12 pt-6 sm:px-6 lg:px-8"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
       <section className="container mx-auto mt-8 max-w-[min(92rem,calc(100vw-2rem))] sm:mt-10">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>

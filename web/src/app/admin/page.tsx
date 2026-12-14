@@ -6,8 +6,6 @@ import { updateAdminPostAction } from "@/app/admin/actions";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { PostEditorForm } from "@/components/admin/post-editor-form";
 import { AdminAuthButton } from "@/components/auth/admin-auth-button";
-import { SiteHeader } from "@/components/layout/site-header";
-import { adminNavLinks } from "@/lib/admin/navigation";
 import { ADMIN_FLASH_COOKIE_NAME, isAdminFlashKind } from "@/lib/admin-flash";
 import { getAdminAccessState } from "@/lib/auth/session";
 import { getPostHref } from "@/lib/utils";
@@ -119,11 +117,9 @@ export default async function AdminPage({
   return (
     <main
       id="main-content"
-      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      className="min-h-screen px-4 pb-12 pt-6 sm:px-6 lg:px-8"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
-
       <section className="container mx-auto max-w-[min(92rem,calc(100vw-2rem))] rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8 lg:p-10">
         <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">
           Admin access
@@ -259,43 +255,6 @@ export default async function AdminPage({
                 />
               </section>
             ) : null}
-
-            <section
-              className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--background)]/70 p-5 shadow-sm sm:p-6"
-              aria-label="Admin pages"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
-                    Admin pages
-                  </p>
-                  <h2 className="mt-2 text-xl font-semibold text-[var(--foreground)]">
-                    Jump straight to the tools you use most.
-                  </h2>
-                </div>
-                <p className="max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-                  Keep every admin route one click away so wishlist, tags,
-                  posts, and dashboard tasks stay easy to find.
-                </p>
-              </div>
-
-              <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                {adminNavLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-4 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/40"
-                    href={link.href}
-                  >
-                    <span className="block text-sm font-semibold text-[var(--foreground)]">
-                      {link.label}
-                    </span>
-                    <span className="mt-2 block text-sm leading-6 text-[var(--text-secondary)]">
-                      {link.description}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
 
             <AdminDashboard
               counts={

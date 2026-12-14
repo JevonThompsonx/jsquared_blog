@@ -3,19 +3,13 @@ import { describe, it, expect } from "vitest";
 import { adminNavLinks } from "@/lib/admin/navigation";
 
 describe("adminNavLinks", () => {
-  it("includes a Travel wishlist link", () => {
-    const hrefs = adminNavLinks.map((l) => l.href);
-    expect(hrefs).toContain("/admin/wishlist");
-  });
-
-  it("includes a Manage categories link for taxonomy CRUD", () => {
-    const hrefs = adminNavLinks.map((l) => l.href);
-    expect(hrefs).toContain("/admin/categories");
-  });
-
-  it("includes a Manage tags link for taxonomy CRUD", () => {
-    const hrefs = adminNavLinks.map((l) => l.href);
-    expect(hrefs).toContain("/admin/tags");
+  it("has exactly the four admin sections", () => {
+    expect(adminNavLinks.map((link) => link.href)).toEqual([
+      "/admin",
+      "/admin/travel",
+      "/admin/wishlist",
+      "/admin/organize",
+    ]);
   });
 
   it("does not expose a top-level route-planner link in admin nav", () => {

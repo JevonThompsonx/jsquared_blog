@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import {
   AdventureLogUnavailableError,
   getRecommendations,
@@ -150,11 +149,9 @@ export default async function AdminTripPlannerPage({
   return (
     <main
       id="main-content"
-      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      className="min-h-screen px-4 pb-12 pt-6 sm:px-6 lg:px-8"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
-
       <section className="container mx-auto max-w-[min(72rem,calc(100vw-2rem))]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>

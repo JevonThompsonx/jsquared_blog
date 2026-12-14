@@ -33,13 +33,13 @@ vi.mock("@/server/dal/categories", () => ({
   listAllCategoriesWithCounts: vi.fn(),
 }));
 
-vi.mock("@/app/admin/categories/actions", () => ({
+vi.mock("@/components/admin/taxonomy/categories-actions", () => ({
   createCategoryAction: vi.fn(),
   deleteCategoryAction: vi.fn(),
   updateCategoryAction: vi.fn(),
 }));
 
-import AdminCategoriesPage from "@/app/admin/categories/page";
+import AdminCategoriesPage from "@/components/admin/taxonomy/categories-panel";
 import { requireAdminSession } from "@/lib/auth/session";
 import { captureException } from "@/lib/sentry";
 import { listAllCategoriesWithCounts } from "@/server/dal/categories";

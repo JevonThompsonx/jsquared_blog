@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import {
   AdventureLogUnavailableError,
   getChecklistProgress,
@@ -219,11 +218,9 @@ export default async function AdminTravelPage({
   return (
     <main
       id="main-content"
-      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      className="min-h-screen px-4 pb-12 pt-6 sm:px-6 lg:px-8"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
-
       <section className="container mx-auto max-w-[min(72rem,calc(100vw-2rem))]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -247,12 +244,6 @@ export default async function AdminTravelPage({
             >
               Open AdventureLog ↗
             </a>
-            <Link
-              className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-              href="/admin"
-            >
-              ← Dashboard
-            </Link>
           </div>
         </div>
 

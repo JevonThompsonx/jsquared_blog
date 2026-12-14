@@ -22,7 +22,7 @@ vi.mock("@/server/dal/admin-tags", () => ({
 import { revalidatePath } from "next/cache";
 import type { AdminSession } from "@/lib/auth/session";
 import { requireAdminSession } from "@/lib/auth/session";
-import { updateTagDescriptionAction } from "@/app/admin/tags/actions";
+import { updateTagDescriptionAction } from "@/components/admin/taxonomy/tags-actions";
 import { updateTagDescription } from "@/server/dal/admin-tags";
 
 const ADMIN_SESSION: AdminSession = {

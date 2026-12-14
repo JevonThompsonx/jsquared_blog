@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { WishlistLocationAutocomplete } from "@/components/admin/wishlist-location-autocomplete";
 import { requireAdminSession } from "@/lib/auth/session";
 import {
@@ -57,11 +56,9 @@ export default async function AdminWishlistPage({
   return (
     <main
       id="main-content"
-      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      className="min-h-screen px-4 pb-12 pt-6 sm:px-6 lg:px-8"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
-
       <section className="container mx-auto max-w-[min(92rem,calc(100vw-2rem))]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -76,12 +73,6 @@ export default async function AdminWishlistPage({
               photos, and optional detail pages for the public wishlist.
             </p>
           </div>
-          <Link
-            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-            href="/admin"
-          >
-            ← Dashboard
-          </Link>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">

@@ -107,7 +107,7 @@ describe("AdminPage", () => {
     cookiesMock.mockReset();
   });
 
-  it("renders admin quick links for admin sessions", async () => {
+  it("renders the dashboard for admin sessions", async () => {
     vi.mocked(getAdminAccessState).mockResolvedValue({
       session: {
         user: {
@@ -122,11 +122,8 @@ describe("AdminPage", () => {
 
     const markup = renderToStaticMarkup(await AdminPage({}));
 
-    expect(markup).toContain("Admin pages");
-    expect(markup).toContain('href="/admin/wishlist"');
-    expect(markup).toContain('href="/admin/tags"');
-    expect(markup).toContain('href="/admin/posts/new"');
-    expect(markup).toContain("Travel wishlist");
+    expect(markup).toContain('data-testid="admin-dashboard"');
+    expect(markup).not.toContain("Admin pages");
     expect(markup).toContain('href="/api/auth/logout?returnTo=%2Fadmin"');
     expect(markup).not.toContain("switch account");
     expect(getAdminDashboardData).toHaveBeenCalled();
