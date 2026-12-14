@@ -77,10 +77,19 @@ export type LocationApi = {
     | { ok: true; location: AdventureLogLocation }
     | { ok: false; conflict: AdventureLogLocation }
   >;
+  /** Seed a visit when the blog already marks a place visited. */
+  createVisit(input: { locationId: string; year: number }): Promise<void>;
 };
 
 export type SyncActionName =
-  "create" | "map" | "pull" | "push" | "conflict" | "missing" | "unchanged";
+  | "create"
+  | "map"
+  | "pull"
+  | "push"
+  | "seed-visit"
+  | "conflict"
+  | "missing"
+  | "unchanged";
 
 export type SyncAction = {
   placeId: string;
@@ -96,6 +105,7 @@ export type SyncSummary = {
   mapped: number;
   pulled: number;
   pushed: number;
+  seededVisits: number;
   conflicts: number;
   missing: number;
   unchanged: number;
@@ -184,6 +194,7 @@ export async function runWishlistSync(input: {
     mapped: 0,
     pulled: 0,
     pushed: 0,
+    seededVisits: 0,
     conflicts: 0,
     missing: 0,
     unchanged: 0,
@@ -256,8 +267,29 @@ export async function runWishlistSync(input: {
             syncedAt: stamp,
           });
         }
-        continue;
+        if (!created) {
+          continue;
+        }
+        location = created;
       }
+    }
+
+    // The blog may already know a place was visited before AdventureLog did.
+    // Seed that visit instead of letting the empty AdventureLog record clear it.
+    if (place.visited && location.latestVisitYear === null) {
+      const year = place.visitedYear ?? new Date().getUTCFullYear();
+      if (!input.dryRun) {
+        await input.api.createVisit({ locationId: location.id, year });
+      }
+      location = { ...location, latestVisitYear: year };
+      summary.seededVisits += 1;
+      summary.actions.push({
+        placeId: place.id,
+        placeName: place.name,
+        locationId: location.id,
+        action: "seed-visit",
+        fields: ["visited", "visitedYear"],
+      });
     }
 
     // Pull the fields AdventureLog owns.

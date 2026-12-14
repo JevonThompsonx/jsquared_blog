@@ -70,7 +70,7 @@ function fakeRepo(places: WishlistSyncPlace[]) {
 }
 
 function fakeApi(locations: AdventureLogLocation[]) {
-  const calls = { create: 0, update: 0 };
+  const calls = { create: 0, update: 0, visit: 0 };
   let nextId = locations.length + 1;
   const api: LocationApi = {
     async listLocations() {
@@ -99,6 +99,11 @@ function fakeApi(locations: AdventureLogLocation[]) {
       current.description = input.description;
       current.etag = `"${Number(current.etag?.replaceAll('"', "") ?? 0) + 1}"`;
       return { ok: true, location: { ...current } };
+    },
+    async createVisit(input) {
+      calls.visit += 1;
+      const current = locations.find((l) => l.id === input.locationId)!;
+      current.latestVisitYear = input.year;
     },
   };
   return { api, calls, locations };
@@ -225,6 +230,30 @@ describe("runWishlistSync", () => {
     expect(summary.conflicts).toBe(1);
     expect(summary.pushed).toBe(1);
     expect(locations[0].name).toBe("Bixby Bridge");
+  });
+
+  it("seeds a visit instead of clearing a visited place when AdventureLog has none", async () => {
+    const places = [
+      place({
+        adventurelogLocationId: "loc-1",
+        visited: true,
+        visitedYear: 2023,
+      }),
+    ];
+    const { repo } = fakeRepo(places);
+    const { api, calls, locations } = fakeApi([location()]);
+
+    const summary = await runWishlistSync({
+      repository: repo,
+      api,
+      dryRun: false,
+    });
+
+    expect(summary.seededVisits).toBe(1);
+    expect(summary.pulled).toBe(0);
+    expect(calls.visit).toBe(1);
+    expect(locations[0].latestVisitYear).toBe(2023);
+    expect(places[0].visited).toBe(true);
   });
 
   it("is idempotent: a second run reports unchanged", async () => {

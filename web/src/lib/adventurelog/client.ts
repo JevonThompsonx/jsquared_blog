@@ -315,7 +315,7 @@ function latestVisitYear(record: AdventureLogLocationRecord): number | null {
 }
 
 export function toAdventureLogLocation(
-  record: AdventureLogLocationRecord,
+  record: AdventureLogLocationRecord & { etag?: string | null },
 ): AdventureLogLocation {
   return {
     id: record.id,
@@ -324,7 +324,7 @@ export function toAdventureLogLocation(
     latitude: record.latitude,
     longitude: record.longitude,
     updatedAt: record.updated_at ?? null,
-    etag: null,
+    etag: record.etag ?? null,
     latestVisitYear: latestVisitYear(record),
   };
 }
@@ -356,10 +356,10 @@ async function rawRequest(
   });
 }
 
-/** Every location, following the API's page links. */
+/** Every location, following the API's page links, hydrated with its detail. */
 export async function listAdventureLogLocations(
   options: ClientOptions = {},
-): Promise<AdventureLogLocationRecord[]> {
+): Promise<Array<AdventureLogLocationRecord & { etag: string | null }>> {
   const records: AdventureLogLocationRecord[] = [];
   let page = 1;
 
@@ -388,7 +388,14 @@ export async function listAdventureLogLocations(
     page += 1;
   }
 
-  return records;
+  // The list serializer omits description, visits and ETag, so hydrate each
+  // record from its detail endpoint. The wishlist sync is a low-frequency job.
+  return Promise.all(
+    records.map(async (record) => {
+      const detail = await getLocationWithEtag(record.id, options);
+      return { ...detail.record, etag: detail.etag };
+    }),
+  );
 }
 
 export async function createAdventureLogLocation(
@@ -516,6 +523,35 @@ export async function updateAdventureLogLocation(
   }
 
   return { ok: true, record: parsed.data, etag: response.headers.get("etag") };
+}
+
+export async function createAdventureLogVisit(
+  input: { locationId: string; year: number },
+  options: ClientOptions = {},
+): Promise<void> {
+  const date = `${input.year}-01-01`;
+  const response = await rawRequest(
+    "/api/visits",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        location: input.locationId,
+        start_date: date,
+        end_date: date,
+        timezone: "UTC",
+      }),
+    },
+    options,
+  );
+
+  if (!response.ok) {
+    throw new AdventureLogUnavailableError(
+      "http",
+      `AdventureLog returned HTTP ${response.status}`,
+      response.status,
+    );
+  }
 }
 
 export type TripPlanItem = {

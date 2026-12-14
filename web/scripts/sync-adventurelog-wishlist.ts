@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { wishlistPlaces } from "@/drizzle/schema";
 import {
   createAdventureLogLocation,
+  createAdventureLogVisit,
   listAdventureLogLocations,
   toAdventureLogLocation,
   updateAdventureLogLocation,
@@ -99,6 +100,9 @@ async function main() {
       return result.ok
         ? { ok: true, location: toAdventureLogLocation(result.record) }
         : { ok: false, conflict: toAdventureLogLocation(result.conflict) };
+    },
+    async createVisit(input) {
+      await createAdventureLogVisit(input);
     },
   };
 
