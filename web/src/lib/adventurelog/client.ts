@@ -156,16 +156,6 @@ export type ChecklistProgress = {
   total: number;
 };
 
-export type UpcomingTrip = AdventureLogTrip & {
-  checklist: ChecklistProgress | null;
-};
-
-export type TravelOverview = {
-  upcomingTrips: AdventureLogTrip[];
-  nextTrip: UpcomingTrip | null;
-  configured: boolean;
-};
-
 type ClientOptions = {
   config?: AdventureLogEnv | null;
   fetchImpl?: typeof fetch;
@@ -841,43 +831,6 @@ export async function getChecklistProgress(
   }
 
   return { checked, total };
-}
-
-/**
- * Everything the admin travel widget needs. Never throws for an unavailable
- * service: the caller renders the degraded state from `configured`.
- */
-export async function getTravelOverview(
-  options: ClientOptions & { limit?: number } = {},
-): Promise<TravelOverview> {
-  const config =
-    options.config === undefined ? getAdventureLogEnv() : options.config;
-
-  if (!config) {
-    return { upcomingTrips: [], nextTrip: null, configured: false };
-  }
-
-  const clientOptions: ClientOptions = { ...options, config };
-  const upcomingTrips = await listUpcomingTrips(clientOptions);
-  const next = upcomingTrips[0] ?? null;
-
-  if (!next) {
-    return { upcomingTrips, nextTrip: null, configured: true };
-  }
-
-  let checklist: ChecklistProgress | null = null;
-  try {
-    checklist = await getChecklistProgress(next.id, clientOptions);
-  } catch {
-    // The checklist is a bonus: keep the trip list when only this fails.
-    checklist = null;
-  }
-
-  return {
-    upcomingTrips,
-    nextTrip: { ...next, checklist },
-    configured: true,
-  };
 }
 
 // ---------------------------------------------------------------------------

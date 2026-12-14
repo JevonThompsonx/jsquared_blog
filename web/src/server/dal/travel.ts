@@ -165,6 +165,38 @@ export async function listTravelLinksForPost(
   }));
 }
 
+export type TravelLinkWithPost = PostTravelLink & {
+  postTitle: string;
+  postSlug: string;
+};
+
+/** Every trip/location link, with the post it belongs to. */
+export async function listTravelLinksWithPosts(): Promise<
+  TravelLinkWithPost[]
+> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      link: postTravelLinks,
+      postTitle: posts.title,
+      postSlug: posts.slug,
+    })
+    .from(postTravelLinks)
+    .innerJoin(posts, eq(postTravelLinks.postId, posts.id))
+    .orderBy(postTravelLinks.createdAt);
+
+  return rows.map(({ link, postTitle, postSlug }) => ({
+    id: link.id,
+    postId: link.postId,
+    targetType: link.targetType,
+    targetId: link.targetId,
+    label: link.label,
+    createdAt: link.createdAt,
+    postTitle,
+    postSlug,
+  }));
+}
+
 export async function addTravelLinkForPost(input: {
   postId: string;
   targetType: "trip" | "location";

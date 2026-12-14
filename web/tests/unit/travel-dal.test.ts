@@ -128,11 +128,20 @@ describe("post travel links DAL", () => {
       label: "Big Sur trip",
     });
 
+    const withPosts = await travel.listTravelLinksWithPosts();
+    expect(withPosts).toHaveLength(1);
+    expect(withPosts[0]).toMatchObject({
+      targetId: "collection-1",
+      postTitle: "Big Sur",
+      postSlug: "big-sur",
+    });
+
     await travel.removeTravelLinkForPost({
       postId: "post-1",
       targetType: "trip",
       targetId: "collection-1",
     });
     expect(await travel.listTravelLinksForPost("post-1")).toEqual([]);
+    expect(await travel.listTravelLinksWithPosts()).toEqual([]);
   });
 });

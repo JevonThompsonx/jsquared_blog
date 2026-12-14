@@ -288,3 +288,27 @@ deploy, destructive schema or service changes, and any ADR/code contradiction.
   in P2.
 - NOT VERIFIED: recommendations with a working upstream source; real-browser
   and mobile layout (unit render only).
+
+### P4 - simplify the travel admin: PASS
+
+- Hypothesis: one table over every AdventureLog trip can replace the Next
+  trip / Upcoming / Blog publishing duplication without losing a control.
+- Change: `/admin/travel` now renders a single table (trip, dates, checklist,
+  published state, linked post, actions) over `listTrips({limit:100})` rather
+  than upcoming trips only, so past trips can be published or unpublished too.
+  Each row has a publish form (slug + display flags) or an unpublish button.
+  The linked-post column shows the post and wires `unlinkTripFromPostAction`;
+  linking stays a compact form below the table. The unused `?error=` redirects
+  are now surfaced as a banner. Four AdventureLog pills became one
+  "Open AdventureLog ↗" link. When AdventureLog is down the page still lists
+  published trips with their unpublish controls.
+- DAL: `listTravelLinksWithPosts()` joins links to their post (title, slug).
+- Removed: `getTravelOverview`, `UpcomingTrip` and `TravelOverview` from the
+  client (the old page was their only consumer), plus their two obsolete tests;
+  the unconfigured case is now tested through `listUpcomingTrips`.
+- Commands run: `pnpm vitest run` on the travel page and DAL (10 tests); full
+  gate `pnpm run test` -> 231 files / 1,919 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- NOT VERIFIED: real-browser table layout; the publish button for a past trip
+  is unit-rendered, not clicked live.

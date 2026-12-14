@@ -6,7 +6,6 @@ import {
   createTrip,
   deleteItineraryItem,
   getChecklistProgress,
-  getTravelOverview,
   getTripDetail,
   createChecklist,
   createDay,
@@ -60,15 +59,11 @@ describe("AdventureLog client", () => {
   it("reports unconfigured when no base URL or key is set", async () => {
     const fetchMock = vi.fn();
 
-    const overview = await getTravelOverview({
-      config: null,
-      fetchImpl: fetchMock,
-    });
-
-    expect(overview).toEqual({
-      upcomingTrips: [],
-      nextTrip: null,
-      configured: false,
+    await expect(
+      listUpcomingTrips({ config: null, fetchImpl: fetchMock }),
+    ).rejects.toMatchObject({
+      name: "AdventureLogUnavailableError",
+      reason: "unconfigured",
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -135,44 +130,6 @@ describe("AdventureLog client", () => {
     });
 
     expect(progress).toEqual({ checked: 2, total: 4 });
-  });
-
-  it("builds the overview with checklist progress for the next trip", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ count: 1, results: [TRIP] }))
-      .mockResolvedValueOnce(
-        jsonResponse({
-          id: "trip-1",
-          checklists: [
-            { id: "list-1", name: "Packing", items: [{ is_checked: true }] },
-          ],
-        }),
-      );
-
-    const overview = await getTravelOverview({
-      config: CONFIG,
-      fetchImpl: fetchMock,
-    });
-
-    expect(overview.configured).toBe(true);
-    expect(overview.nextTrip?.name).toBe("Big Sur");
-    expect(overview.nextTrip?.checklist).toEqual({ checked: 1, total: 1 });
-  });
-
-  it("keeps the trip list when checklist loading fails", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ count: 1, results: [TRIP] }))
-      .mockRejectedValueOnce(new Error("boom"));
-
-    const overview = await getTravelOverview({
-      config: CONFIG,
-      fetchImpl: fetchMock,
-    });
-
-    expect(overview.nextTrip?.name).toBe("Big Sur");
-    expect(overview.nextTrip?.checklist).toBeNull();
   });
 
   it("maps an aborted request to a timeout", async () => {
