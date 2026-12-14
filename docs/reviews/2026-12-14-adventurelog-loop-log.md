@@ -131,8 +131,9 @@ the contract travels with the branch.
 
 Workspace: `t3-4166fb36-f879a63ba9674d85`, branch
 `t3/adventurelog-offline-reading` (branched from the AdventureLog integration
-branch after the documentation commits). Phase 7 was implemented on request;
-no commit, push or production deploy was performed.
+branch after the documentation commits). Phase 7 was implemented on request,
+committed as `3bff9e2`, merged into `main` as merge commit `1d8715a`, pushed to
+`origin/main`, and deployed with owner approval.
 
 ### Phase 7 - Offline reading in the blog PWA: PASS
 
@@ -147,6 +148,7 @@ no commit, push or production deploy was performed.
 | Cache cleared on sign-out | `web/src/components/auth/logout-link.tsx` clears IndexedDB before navigating to `/api/auth/logout`; wired into `admin-auth-button.tsx`, `comments.tsx` and `account-settings.tsx`, and account deletion clears the cache before sign-out. `tests/unit/logout-cache-clear.test.tsx` passes. |
 | Verification gates | `pnpm run test` -> 230 files / 1,880 tests passed (from `web/`); `pnpm exec tsc --noEmit` -> clean; `pnpm run lint` -> 0 errors, 2 pre-existing warnings (`cdn-image.tsx:79`, `worker-entry.ts:129`). |
 | Documentation | ADR status and Phase 7 row updated; runbook offline-reading section + shared-device caveat + known gaps; `docs/INDEX.md`, `docs/CHANGELOG.md`, root `AGENTS.md` travel/test facts updated. |
+| Commit, merge, push, deploy | Feature commit `3bff9e2` on `t3/adventurelog-offline-reading`; merge commit `1d8715a` on `main`; pushed `origin/main` (`0596203..1d8715a`). `sudo deploy/blog/verify-host.sh` passed; `sudo deploy/blog/deploy.sh main` deployed release `20261214T204313` (previous `20261214T175044`), backup `blog-20261214-2043.db`, ledger 30/30, 24 tables / 55 indexes, schema verification passed. Internal and public `/api/health` -> `"status":"ok"`, `https://jsquaredadventures.com/offline.html` -> 200, `sw.js` cache version `v5`, `jsquared-blog.service` active. |
 
 ### Overall (after iteration 2)
 
@@ -154,11 +156,11 @@ no commit, push or production deploy was performed.
   pending), 8 (docs done, e2e not run).
 - No automation is registered by the owner's decision: no T3 task, cron or
   systemd timer for the wishlist sync. Run it by hand when asked.
-- NOT VERIFIED: real-browser network-off verification and e2e; Phase 7 is on
-  the branch and has not been deployed to production (owner approval required).
+- NOT VERIFIED: real-browser network-off verification and e2e. Phase 7 is
+  deployed in production release `20261214T204313` (merge commit `1d8715a`).
 - Exact next actions for the owner:
   1. Link a photo in AdventureLog to exercise the Immich integration end to end.
   2. Paste the T3 MCP key into T3 settings if AdventureLog tools are wanted in
      T3-native threads.
-  3. Review/approve deploying the Phase 7 branch (and optionally verify offline
-     reading in a browser on the deployed release).
+  3. Optionally verify offline reading in a browser on the deployed release
+     (open a trip online, then disconnect the network).

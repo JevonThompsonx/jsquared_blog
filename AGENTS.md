@@ -24,9 +24,10 @@
 > private until an admin publishes them in the `travel_published_trips`
 > allowlist. Wishlist sync runs by hand from
 > `/srv/blog/shared/adventurelog-sync/run-sync.sh` (no automation by decision).
-> Offline reading (Phase 7) is on the branch only, not deployed: trip pages
-> cache a display-filtered snapshot in IndexedDB, the service worker precaches
-> `/offline.html` and never caches `/trips`, `/travel`, `/admin` or `/api`.
+> Offline reading (Phase 7) is live in production release `20261214T204313`
+> (commit `1d8715a`): trip pages cache a display-filtered snapshot in IndexedDB,
+> the service worker precaches `/offline.html` and never caches `/trips`,
+> `/travel`, `/admin` or `/api`.
 > See [`docs/runbooks/adventurelog.md`](./docs/runbooks/adventurelog.md).
 
 **Project**: J² Adventures blog

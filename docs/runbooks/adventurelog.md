@@ -16,7 +16,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | MCP | Running; registered in OpenCode; T3 optional |
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
-| Offline reading in the blog PWA | Implemented on branch (IndexedDB cache + offline shell); production deploy pending owner approval |
+| Offline reading in the blog PWA | Live in release `20261214T204313` (commit `1d8715a`): IndexedDB cache + offline shell, service worker v5 |
 
 ## Topology
 
@@ -242,6 +242,6 @@ config is backed up at
 ## Known gaps
 
 - Photo linking in Immich is not exercised end to end.
-- Offline reading is covered by unit/jsdom/service-worker tests and not yet
-  verified in a real browser with the network disabled or deployed to production.
+- Offline reading is deployed and covered by unit/jsdom/service-worker tests,
+  but not yet verified in a real browser with the network disabled.
 - No automated wishlist sync by decision; run it manually.

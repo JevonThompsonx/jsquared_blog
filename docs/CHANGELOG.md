@@ -19,7 +19,8 @@
 - **Added** Phase 7 offline reading in the blog PWA: the trip page now loads notes, checklists, lodging and transport, stores a display-filtered snapshot in IndexedDB (`j2-travel-offline`, with `fetchedAt`), shows an offline staleness banner and online Refresh action, and clears the cache on sign-out/account deletion. Service worker `v5` precaches `/offline.html`, `/offline.js` and `/offline.css`, falls back to the offline shell on failed navigations, never caches `/trips` or `/travel` HTML, and leaves the `/admin` and `/api` never-cache rules untouched.
 - **Verified** 230 test files / 1,880 tests, typecheck, lint (0 errors, 2 pre-existing warnings), migration apply/verify on a scratch database, a live trip with days and stops surviving a container restart, and a `pg_dump` restore into a scratch database.
 - **Verified** the live wishlist sync: 9 locations created, then converged (`unchanged: 9`, every other counter 0) on both apply and dry run.
-- **Not verified yet**: Immich photo linking end to end; offline reading in a real browser with the network disabled and production deployment of Phase 7 (branch only, awaiting owner approval). Automated sync is deliberately not set up.
+- **Deployed** Phase 7 to production as release `20261214T204313` from merge commit `1d8715a` on `main` (feature commit `3bff9e2`, pushed to `origin/main`). Pre-migration backup `blog-20261214-2043.db`, ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` report `ok`, `offline.html` serves 200, service worker `v5` is live, `/srv/blog/current` points at the new release, and `jsquared-blog.service` is active.
+- **Not verified yet**: Immich photo linking end to end; offline reading in a real browser with the network disabled. Automated sync is deliberately not set up.
 
 ### Lighthouse mobile performance
 
