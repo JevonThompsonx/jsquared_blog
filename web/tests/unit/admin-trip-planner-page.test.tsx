@@ -29,16 +29,26 @@ vi.mock("@/lib/adventurelog/client", async (importOriginal) => {
   return {
     ...actual,
     getTripDetail: vi.fn(),
+    getRecommendations: vi.fn(),
     searchPlaces: vi.fn(),
+    createDay: vi.fn(),
+    updateChecklist: vi.fn(),
   };
 });
 
-import { addStopAction } from "@/app/admin/travel/[collectionId]/actions";
+import {
+  addStopAction,
+  createDayAction,
+  toggleChecklistItemAction,
+} from "@/app/admin/travel/[collectionId]/actions";
 import AdminTripPlannerPage from "@/app/admin/travel/[collectionId]/page";
 import {
   AdventureLogUnavailableError,
+  createDay,
+  getRecommendations,
   getTripDetail,
   searchPlaces,
+  updateChecklist,
   type TripDetail,
 } from "@/lib/adventurelog/client";
 import { requireAdminSession } from "@/lib/auth/session";
@@ -94,10 +104,16 @@ const TRIP: TripDetail = {
   checklists: [],
   lodging: [],
   transport: [],
+  locations: [],
 };
 
 function renderPage(
-  searchParams: { q?: string; error?: string } = {},
+  searchParams: {
+    q?: string;
+    error?: string;
+    day?: string;
+    category?: string;
+  } = {},
   collectionId = "trip-1",
 ) {
   return AdminTripPlannerPage({
@@ -113,6 +129,7 @@ describe("Admin trip planner page", () => {
     } as never);
     vi.mocked(getTripDetail).mockResolvedValue(TRIP);
     vi.mocked(searchPlaces).mockResolvedValue([]);
+    vi.mocked(getRecommendations).mockResolvedValue([]);
   });
 
   it("renders the day plan with move and remove controls", async () => {
@@ -191,5 +208,141 @@ describe("Admin trip planner page", () => {
     await expect(addStopAction(formData)).rejects.toThrow(
       "NEXT_REDIRECT:/admin/travel/trip-1?error=invalid-stop",
     );
+  });
+});
+
+describe("Admin trip planner panels and actions", () => {
+  beforeEach(() => {
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { role: "admin" },
+    } as never);
+    vi.mocked(getTripDetail).mockResolvedValue(TRIP);
+    vi.mocked(searchPlaces).mockResolvedValue([]);
+    vi.mocked(getRecommendations).mockResolvedValue([]);
+  });
+
+  it("shows recommended stops near the selected day", async () => {
+    vi.mocked(getTripDetail).mockResolvedValue({
+      ...TRIP,
+      locations: [
+        {
+          id: "loc-1",
+          name: "Bixby Bridge",
+          latitude: 36.27,
+          longitude: -121.8,
+        },
+      ],
+    });
+    vi.mocked(getRecommendations).mockResolvedValue([
+      {
+        id: "rec-1",
+        name: "Nepenthe",
+        category: "food",
+        description: null,
+        latitude: 36.2,
+        longitude: -121.7,
+        address: "Highway 1",
+        distanceKm: 2.4,
+      },
+    ]);
+
+    const html = renderToStaticMarkup(
+      await renderPage({ day: "1", category: "food" }),
+    );
+
+    expect(getRecommendations).toHaveBeenCalledWith({
+      category: "food",
+      latitude: 36.27,
+      longitude: -121.8,
+      limit: 8,
+    });
+    expect(html).toContain("Nepenthe");
+    expect(html).toContain("Highway 1");
+    expect(html).toContain("Add stop");
+  });
+
+  it("degrades recommendations when AdventureLog cannot serve them", async () => {
+    vi.mocked(getTripDetail).mockResolvedValue({
+      ...TRIP,
+      locations: [
+        {
+          id: "loc-1",
+          name: "Bixby Bridge",
+          latitude: 36.27,
+          longitude: -121.8,
+        },
+      ],
+    });
+    vi.mocked(getRecommendations).mockRejectedValue(
+      new AdventureLogUnavailableError("http", "down", 503),
+    );
+
+    const html = renderToStaticMarkup(
+      await renderPage({ day: "1", category: "food" }),
+    );
+
+    expect(html).toContain("Recommendations are unavailable right now");
+  });
+
+  it("renders the notes, checklists, lodging and transport panels", async () => {
+    const html = renderToStaticMarkup(await renderPage());
+
+    expect(html).toContain("Add note");
+    expect(html).toContain("Add checklist");
+    expect(html).toContain("Add lodging");
+    expect(html).toContain("Add transport");
+    expect(html).toContain("Times and removal");
+  });
+
+  it("adds a day through the server action", async () => {
+    const formData = new FormData();
+    formData.set("collectionId", "trip-1");
+    formData.set("position", "3");
+
+    await expect(createDayAction(formData)).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/travel/trip-1",
+    );
+    expect(createDay).toHaveBeenCalledWith({
+      collectionId: "trip-1",
+      name: null,
+      position: 3,
+    });
+  });
+
+  it("toggles one checklist item without losing ids", async () => {
+    vi.mocked(getTripDetail).mockResolvedValue({
+      ...TRIP,
+      checklists: [
+        {
+          id: "list-1",
+          name: "Packing",
+          items: [
+            { id: "ci-1", name: "Tent", isChecked: false },
+            { id: "ci-2", name: "Stove", isChecked: true },
+          ],
+        },
+      ],
+    });
+    vi.mocked(updateChecklist).mockResolvedValue({
+      id: "list-1",
+      name: "Packing",
+      items: [],
+    });
+
+    const formData = new FormData();
+    formData.set("collectionId", "trip-1");
+    formData.set("checklistId", "list-1");
+    formData.set("itemId", "ci-1");
+
+    await expect(toggleChecklistItemAction(formData)).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/travel/trip-1",
+    );
+    expect(updateChecklist).toHaveBeenCalledWith({
+      checklistId: "list-1",
+      items: [
+        { id: "ci-1", name: "Tent", isChecked: true },
+        { id: "ci-2", name: "Stove", isChecked: true },
+      ],
+    });
   });
 });

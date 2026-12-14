@@ -263,3 +263,28 @@ deploy, destructive schema or service changes, and any ADR/code contradiction.
   checklists, lodging, transport and the trip each HTTP 204.
 - NOT VERIFIED: no UI consumes these yet (P3); `ADVENTURELOG_ORIGIN` is still
   unset in the production env.
+
+### P3 - planner UI: PASS
+
+- Hypothesis: the admin planner can cover the Wanderlog-style loop (search,
+  add, recommend, reorder, edit times, remove, notes, checklists, lodging,
+  transport) with server-rendered forms, no client-side state.
+- Change: the `/admin/travel/[collectionId]` page is now the full editor. Day
+  plan with move up/down, inline time editing and a two-step remove; add-day
+  form; place search; recommended stops (category + day, anchored on the day's
+  first location or the trip's first point); notes; checklist item toggles and
+  checklist creation; lodging and transport creation. Added `loading.tsx` and
+  `error.tsx`. Layout is single-column on mobile and two columns from `lg`.
+- Client: `getRecommendations` (zod-validated, category enum from the API) and
+  trip location coordinates on `TripDetail`.
+- Commands run: `pnpm vitest run` on the planner page (11 tests) and the client
+  (30 tests); full gate `pnpm run test` -> 231 files / 1,917 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- Live note: `GET /api/recommendations` on the real instance answers HTTP 503
+  `upstream_error` ("No recommendation source is available right now"), so the
+  degraded branch is what a real request hits today; the success branch is
+  covered by the mocked client test. Every write the UI calls was live-verified
+  in P2.
+- NOT VERIFIED: recommendations with a working upstream source; real-browser
+  and mobile layout (unit render only).

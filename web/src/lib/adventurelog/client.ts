@@ -96,6 +96,8 @@ const tripTransportationSchema = z.object({
 const collectionLocationSchema = z.object({
   id: z.string(),
   name: z.string(),
+  latitude: z.number().nullable().optional(),
+  longitude: z.number().nullable().optional(),
 });
 
 const collectionDetailSchema = z.object({
@@ -683,6 +685,13 @@ export type TripTransport = {
   flightNumber: string | null;
 };
 
+export type TripLocation = {
+  id: string;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
 export type TripDetail = {
   id: string;
   name: string;
@@ -696,6 +705,7 @@ export type TripDetail = {
   checklists: TripChecklist[];
   lodging: TripLodging[];
   transport: TripTransport[];
+  locations: TripLocation[];
 };
 
 /** Trip summary plus its day-by-day plan, resolved in one round of calls. */
@@ -799,6 +809,12 @@ export async function getTripDetail(
       date: transport.date ?? null,
       endDate: transport.end_date ?? null,
       flightNumber: transport.flight_number ?? null,
+    })),
+    locations: (collection.locations ?? []).map((location) => ({
+      id: location.id,
+      name: location.name,
+      latitude: location.latitude ?? null,
+      longitude: location.longitude ?? null,
     })),
   };
 }
@@ -1601,4 +1617,85 @@ export async function updateTransportation(
   );
 
   return toTransport(data);
+}
+
+const recommendationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.string(),
+  description: z.string().nullable().optional(),
+  latitude: z.number(),
+  longitude: z.number(),
+  address: z.string().nullable().optional(),
+  distance_km: z.number().nullable().optional(),
+});
+
+const recommendationResponseSchema = z.object({
+  count: z.number().int().nonnegative(),
+  category: z.string(),
+  results: z.array(recommendationSchema),
+  warnings: z.array(z.string()).optional(),
+});
+
+export const RECOMMENDATION_CATEGORIES = [
+  "attractions",
+  "culture",
+  "nature",
+  "food",
+  "nightlife",
+  "lodging",
+  "activities",
+  "tourism",
+] as const;
+
+export type RecommendationCategory = (typeof RECOMMENDATION_CATEGORIES)[number];
+
+export type RecommendedPlace = {
+  id: string;
+  name: string;
+  category: string;
+  description: string | null;
+  latitude: number;
+  longitude: number;
+  address: string | null;
+  distanceKm: number | null;
+};
+
+/** Nearby suggestions for a day, from AdventureLog's recommendation sources. */
+export async function getRecommendations(
+  input: {
+    category: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    limit?: number;
+  },
+  options: ClientOptions = {},
+): Promise<RecommendedPlace[]> {
+  const params = new URLSearchParams({
+    category: input.category,
+    limit: String(input.limit ?? 10),
+  });
+  if (input.latitude !== null && input.latitude !== undefined) {
+    params.set("lat", String(input.latitude));
+  }
+  if (input.longitude !== null && input.longitude !== undefined) {
+    params.set("lon", String(input.longitude));
+  }
+
+  const data = await requestJson(
+    `/api/recommendations?${params.toString()}`,
+    recommendationResponseSchema,
+    options,
+  );
+
+  return data.results.map((result) => ({
+    id: result.id,
+    name: result.name,
+    category: result.category,
+    description: result.description ?? null,
+    latitude: result.latitude,
+    longitude: result.longitude,
+    address: result.address ?? null,
+    distanceKm: result.distance_km ?? null,
+  }));
 }
