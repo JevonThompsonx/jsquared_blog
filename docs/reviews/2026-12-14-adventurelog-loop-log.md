@@ -227,3 +227,39 @@ deploy, destructive schema or service changes, and any ADR/code contradiction.
 - NOT VERIFIED: the production `ADVENTURELOG_ORIGIN` value is not set yet
   (owner action at deploy); the planner page was not exercised in a browser
   (unit render only).
+
+### P2 - complete the write client: PASS
+
+- Hypothesis: every planner record type can be written through the same
+  server-side client, keeping prices and reservation numbers out of mapped
+  results.
+- Change: `updateTrip` (If-Match, one 412 re-read/re-apply/retry, then a
+  conflict result), `createDay`/`updateDay`, `reorderItineraryItems`,
+  `createNote`/`updateNote`, `createChecklist`/`updateChecklist`,
+  `createLodging`/`updateLodging`,
+  `createTransportation`/`updateTransportation`. All responses are
+  zod-validated; lodging and transport mappings drop `price` and
+  `reservation_number`.
+- Discovery 1: Node's fetch sees weakened ETags (`W/"…"`) through the proxy
+  even though the stored validator is strong, so `If-Match` failed with 412.
+  `readEtag` now strips the `W/` marker (also used by the wishlist location
+  path).
+- Discovery 2: the OpenAPI schema says `PATCH /days/{id}` returns `PlanState`;
+  the running v0.14 returns the day object itself. `updateDay` validates the
+  day, not the documented wrapper.
+- Commands run: `pnpm vitest run tests/unit/adventurelog-client.test.ts` ->
+  30 tests passed; full gate `pnpm run test` -> 231 files / 1,909 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- Live check (throwaway records, all deleted afterwards): trip
+  `532506eb-b1b6-43aa-8357-a1c8f5ef0d21`; `updateTrip` ok with a new ETag;
+  days `49100df9-34d0-4d00-98d3-fa8ad1405d7f` and
+  `04285a07-9189-49aa-941e-1244d7eca36d`; note
+  `6fff50d0-d07e-432c-b85b-c64feb4859fc`; checklist
+  `494a91f3-5204-461f-8909-a6fa796d5c09`; lodging
+  `f26ac9cb-db22-4f86-89fa-74803da719d1`; transport
+  `827d90fb-a198-4c3f-9e07-2575cc1b1fcb`; item
+  `572fb8fe-8e12-4443-8df3-623ee919a199` reordered to day 2. Cleanup: notes,
+  checklists, lodging, transport and the trip each HTTP 204.
+- NOT VERIFIED: no UI consumes these yet (P3); `ADVENTURELOG_ORIGIN` is still
+  unset in the production env.

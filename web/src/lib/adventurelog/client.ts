@@ -170,12 +170,12 @@ type ClientOptions = {
   timeoutMs?: number;
 };
 
-async function requestJson<Schema extends z.ZodType>(
+async function requestJsonResponse<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
   options: ClientOptions,
   init: RequestInit = {},
-): Promise<z.infer<Schema>> {
+): Promise<{ data: z.infer<Schema>; etag: string | null }> {
   const config =
     options.config === undefined ? getAdventureLogEnv() : options.config;
 
@@ -251,7 +251,25 @@ async function requestJson<Schema extends z.ZodType>(
     );
   }
 
-  return parsed.data;
+  return { data: parsed.data, etag: readEtag(response) };
+}
+
+/**
+ * Proxies may weaken an ETag (`W/"…"`) on the way out, but `If-Match` needs
+ * the strong validator the server stored, so drop the weakness marker.
+ */
+function readEtag(response: Response): string | null {
+  const etag = response.headers.get("etag");
+  return etag ? etag.replace(/^W\//, "") : null;
+}
+
+async function requestJson<Schema extends z.ZodType>(
+  path: string,
+  schema: Schema,
+  options: ClientOptions,
+  init: RequestInit = {},
+): Promise<z.infer<Schema>> {
+  return (await requestJsonResponse(path, schema, options, init)).data;
 }
 
 function toTrip(collection: z.infer<typeof slimCollectionSchema>) {
@@ -518,7 +536,7 @@ async function getLocationWithEtag(
       "AdventureLog returned an unexpected location payload",
     );
   }
-  return { record: parsed.data, etag: response.headers.get("etag") };
+  return { record: parsed.data, etag: readEtag(response) };
 }
 
 /** PATCH with If-Match; a 412 returns the current record for one retry. */
@@ -573,7 +591,7 @@ export async function updateAdventureLogLocation(
     );
   }
 
-  return { ok: true, record: parsed.data, etag: response.headers.get("etag") };
+  return { ok: true, record: parsed.data, etag: readEtag(response) };
 }
 
 export async function createAdventureLogVisit(
@@ -1061,4 +1079,526 @@ export async function deleteItineraryItem(
     options,
     { method: "DELETE" },
   );
+}
+
+// ---------------------------------------------------------------------------
+// Planner writes: trip metadata, days, reorder, notes, checklists, lodging,
+// transport. Mapped results never carry prices or reservation numbers.
+// ---------------------------------------------------------------------------
+
+function toCreatedTrip(
+  data: z.infer<typeof createdTripSchema>,
+  fallbackName: string,
+): CreatedTrip {
+  return {
+    id: data.id,
+    name: data.name ?? fallbackName,
+    description: data.description ?? null,
+    startDate: data.start_date ?? null,
+    endDate: data.end_date ?? null,
+    dayCount: data.day_count ?? null,
+  };
+}
+
+export type UpdateTripInput = {
+  collectionId: string;
+  name?: string;
+  description?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  timezone?: string;
+  etag?: string | null;
+};
+
+export type TripWriteResult =
+  | { ok: true; trip: CreatedTrip; etag: string | null }
+  | { ok: false; conflict: CreatedTrip; etag: string | null };
+
+/**
+ * PATCH a trip. Without an ETag the current one is read first; a 412 re-reads
+ * the collection, re-applies the same patch and retries exactly once.
+ */
+export async function updateTrip(
+  input: UpdateTripInput,
+  options: ClientOptions = {},
+): Promise<TripWriteResult> {
+  const path = `/api/collections/${encodeURIComponent(input.collectionId)}`;
+  const body = JSON.stringify({
+    ...(input.name !== undefined ? { name: input.name } : {}),
+    ...(input.description !== undefined
+      ? { description: input.description }
+      : {}),
+    ...(input.startDate !== undefined ? { start_date: input.startDate } : {}),
+    ...(input.endDate !== undefined ? { end_date: input.endDate } : {}),
+    ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+  });
+
+  let etag = input.etag ?? null;
+  if (!etag) {
+    etag = (await requestJsonResponse(path, createdTripSchema, options)).etag;
+  }
+
+  let conflict: CreatedTrip | null = null;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { data, etag: nextEtag } = await requestJsonResponse(
+        path,
+        createdTripSchema,
+        options,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            ...(etag ? { "If-Match": etag } : {}),
+          },
+          body,
+        },
+      );
+      return {
+        ok: true,
+        trip: toCreatedTrip(data, input.name ?? "Trip"),
+        etag: nextEtag,
+      };
+    } catch (cause) {
+      if (
+        !(cause instanceof AdventureLogUnavailableError) ||
+        cause.status !== 412
+      ) {
+        throw cause;
+      }
+      const current = await requestJsonResponse(
+        path,
+        createdTripSchema,
+        options,
+      );
+      conflict = toCreatedTrip(current.data, "Trip");
+      etag = current.etag;
+    }
+  }
+
+  return { ok: false, conflict: conflict as CreatedTrip, etag };
+}
+
+const planStateSchema = z.object({
+  itinerary_days: z.array(itineraryDaySchema),
+});
+
+const planStateWithDaySchema = planStateSchema.extend({
+  day: z.string(),
+});
+
+export type CreatedDay = {
+  id: string;
+  index: number | null;
+  date: string | null;
+  name: string | null;
+  description: string | null;
+};
+
+function toCreatedDay(day: z.infer<typeof itineraryDaySchema>): CreatedDay {
+  return {
+    id: day.id,
+    index: day.index ?? null,
+    date: day.date ?? null,
+    name: day.name ?? null,
+    description: day.description ?? null,
+  };
+}
+
+/** Insert a day; `position` becomes that day's index (default: last). */
+export async function createDay(
+  input: {
+    collectionId: string;
+    position?: number | null;
+    name?: string | null;
+    description?: string | null;
+  },
+  options: ClientOptions = {},
+): Promise<CreatedDay> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(input.collectionId)}/days`,
+    planStateWithDaySchema,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.position ? { position: input.position } : {}),
+        ...(input.name ? { name: input.name } : {}),
+        ...(input.description ? { description: input.description } : {}),
+      }),
+    },
+  );
+
+  const day = data.itinerary_days.find((entry) => entry.id === data.day);
+  if (!day) {
+    throw new AdventureLogUnavailableError(
+      "invalid_response",
+      "AdventureLog did not return the new day",
+    );
+  }
+  return toCreatedDay(day);
+}
+
+export async function updateDay(
+  input: {
+    collectionId: string;
+    dayId: string;
+    name?: string | null;
+    description?: string | null;
+    date?: string | null;
+  },
+  options: ClientOptions = {},
+): Promise<CreatedDay> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(input.collectionId)}/days/${encodeURIComponent(input.dayId)}`,
+    itineraryDaySchema,
+    options,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
+        ...(input.date !== undefined ? { date: input.date } : {}),
+      }),
+    },
+  );
+
+  return toCreatedDay(data);
+}
+
+export type ReorderEntry = {
+  id: string;
+  order: number;
+  dayIndex?: number | null;
+};
+
+const reorderResultSchema = z.object({
+  items: z.array(itineraryItemSchema),
+});
+
+/** Set the day/order of several items in one call. */
+export async function reorderItineraryItems(
+  input: { collectionId: string; items: ReorderEntry[] },
+  options: ClientOptions = {},
+): Promise<TripPlanItem[]> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(input.collectionId)}/itinerary/reorder`,
+    reorderResultSchema,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: input.items.map((entry) => ({
+          id: entry.id,
+          order: entry.order,
+          ...(entry.dayIndex !== undefined
+            ? { day_index: entry.dayIndex }
+            : {}),
+        })),
+      }),
+    },
+  );
+
+  return data.items.map(toPlanItem);
+}
+
+function toNote(note: z.infer<typeof tripNoteSchema>): TripNote {
+  return {
+    id: note.id,
+    name: note.name,
+    content: note.content ?? null,
+    date: note.date ?? null,
+  };
+}
+
+export async function createNote(
+  input: {
+    collectionId: string;
+    name: string;
+    content?: string | null;
+    date?: string | null;
+  },
+  options: ClientOptions = {},
+): Promise<TripNote> {
+  const data = await requestJson("/api/notes", tripNoteSchema, options, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: input.name,
+      content: input.content ?? "",
+      date: input.date ?? null,
+      collection: input.collectionId,
+    }),
+  });
+
+  return toNote(data);
+}
+
+export async function updateNote(
+  input: {
+    noteId: string;
+    name?: string;
+    content?: string | null;
+    date?: string | null;
+  },
+  options: ClientOptions = {},
+): Promise<TripNote> {
+  const data = await requestJson(
+    `/api/notes/${encodeURIComponent(input.noteId)}`,
+    tripNoteSchema,
+    options,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.content !== undefined ? { content: input.content } : {}),
+        ...(input.date !== undefined ? { date: input.date } : {}),
+      }),
+    },
+  );
+
+  return toNote(data);
+}
+
+export type ChecklistItemInput = {
+  id?: string;
+  name: string;
+  isChecked: boolean;
+};
+
+function toChecklist(
+  checklist: z.infer<typeof checklistSchema>,
+): TripChecklist {
+  return {
+    id: checklist.id,
+    name: checklist.name,
+    items: checklist.items.map((item, index) => ({
+      id: item.id ?? `${checklist.id}-${index}`,
+      name: item.name ?? "Item",
+      isChecked: item.is_checked,
+    })),
+  };
+}
+
+function toChecklistItemBody(item: ChecklistItemInput) {
+  return {
+    ...(item.id ? { id: item.id } : {}),
+    name: item.name,
+    is_checked: item.isChecked,
+  };
+}
+
+export async function createChecklist(
+  input: {
+    collectionId: string;
+    name: string;
+    items?: ChecklistItemInput[];
+  },
+  options: ClientOptions = {},
+): Promise<TripChecklist> {
+  const data = await requestJson("/api/checklists", checklistSchema, options, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: input.name,
+      collection: input.collectionId,
+      items: (input.items ?? []).map(toChecklistItemBody),
+    }),
+  });
+
+  return toChecklist(data);
+}
+
+/** Rename a checklist and/or save its items (ids keep existing rows). */
+export async function updateChecklist(
+  input: {
+    checklistId: string;
+    name?: string;
+    items?: ChecklistItemInput[];
+  },
+  options: ClientOptions = {},
+): Promise<TripChecklist> {
+  const data = await requestJson(
+    `/api/checklists/${encodeURIComponent(input.checklistId)}`,
+    checklistSchema,
+    options,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.items !== undefined
+          ? { items: input.items.map(toChecklistItemBody) }
+          : {}),
+      }),
+    },
+  );
+
+  return toChecklist(data);
+}
+
+function toLodging(lodging: z.infer<typeof tripLodgingSchema>): TripLodging {
+  return {
+    id: lodging.id,
+    name: lodging.name,
+    description: lodging.description ?? null,
+    location: lodging.location ?? null,
+    checkIn: lodging.check_in ?? null,
+    checkOut: lodging.check_out ?? null,
+  };
+}
+
+export type LodgingInput = {
+  collectionId: string;
+  name: string;
+  description?: string | null;
+  location?: string | null;
+  checkIn?: string | null;
+  checkOut?: string | null;
+};
+
+export async function createLodging(
+  input: LodgingInput,
+  options: ClientOptions = {},
+): Promise<TripLodging> {
+  const data = await requestJson("/api/lodgings", tripLodgingSchema, options, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: input.name,
+      collection: input.collectionId,
+      description: input.description ?? "",
+      location: input.location ?? null,
+      check_in: input.checkIn ?? null,
+      check_out: input.checkOut ?? null,
+    }),
+  });
+
+  return toLodging(data);
+}
+
+export async function updateLodging(
+  input: Partial<Omit<LodgingInput, "collectionId">> & { lodgingId: string },
+  options: ClientOptions = {},
+): Promise<TripLodging> {
+  const data = await requestJson(
+    `/api/lodgings/${encodeURIComponent(input.lodgingId)}`,
+    tripLodgingSchema,
+    options,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
+        ...(input.location !== undefined ? { location: input.location } : {}),
+        ...(input.checkIn !== undefined ? { check_in: input.checkIn } : {}),
+        ...(input.checkOut !== undefined ? { check_out: input.checkOut } : {}),
+      }),
+    },
+  );
+
+  return toLodging(data);
+}
+
+function toTransport(
+  transport: z.infer<typeof tripTransportationSchema>,
+): TripTransport {
+  return {
+    id: transport.id,
+    type: transport.type ?? null,
+    name: transport.name,
+    description: transport.description ?? null,
+    fromLocation: transport.from_location ?? null,
+    toLocation: transport.to_location ?? null,
+    date: transport.date ?? null,
+    endDate: transport.end_date ?? null,
+    flightNumber: transport.flight_number ?? null,
+  };
+}
+
+export type TransportationInput = {
+  collectionId: string;
+  name: string;
+  type: string;
+  description?: string | null;
+  fromLocation?: string | null;
+  toLocation?: string | null;
+  date?: string | null;
+  endDate?: string | null;
+  flightNumber?: string | null;
+};
+
+export async function createTransportation(
+  input: TransportationInput,
+  options: ClientOptions = {},
+): Promise<TripTransport> {
+  const data = await requestJson(
+    "/api/transportations",
+    tripTransportationSchema,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: input.name,
+        type: input.type,
+        collection: input.collectionId,
+        description: input.description ?? "",
+        from_location: input.fromLocation ?? null,
+        to_location: input.toLocation ?? null,
+        date: input.date ?? null,
+        end_date: input.endDate ?? null,
+        flight_number: input.flightNumber ?? null,
+      }),
+    },
+  );
+
+  return toTransport(data);
+}
+
+export async function updateTransportation(
+  input: Partial<Omit<TransportationInput, "collectionId">> & {
+    transportationId: string;
+  },
+  options: ClientOptions = {},
+): Promise<TripTransport> {
+  const data = await requestJson(
+    `/api/transportations/${encodeURIComponent(input.transportationId)}`,
+    tripTransportationSchema,
+    options,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.type !== undefined ? { type: input.type } : {}),
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
+        ...(input.fromLocation !== undefined
+          ? { from_location: input.fromLocation }
+          : {}),
+        ...(input.toLocation !== undefined
+          ? { to_location: input.toLocation }
+          : {}),
+        ...(input.date !== undefined ? { date: input.date } : {}),
+        ...(input.endDate !== undefined ? { end_date: input.endDate } : {}),
+        ...(input.flightNumber !== undefined
+          ? { flight_number: input.flightNumber }
+          : {}),
+      }),
+    },
+  );
+
+  return toTransport(data);
 }

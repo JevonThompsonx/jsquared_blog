@@ -8,9 +8,21 @@ import {
   getChecklistProgress,
   getTravelOverview,
   getTripDetail,
+  createChecklist,
+  createDay,
+  createLodging,
+  createNote,
+  createTransportation,
   listUpcomingTrips,
   moveItineraryItem,
+  reorderItineraryItems,
   searchPlaces,
+  updateChecklist,
+  updateDay,
+  updateLodging,
+  updateNote,
+  updateTransportation,
+  updateTrip,
 } from "@/lib/adventurelog/client";
 
 const CONFIG = {
@@ -19,10 +31,14 @@ const CONFIG = {
   origin: null,
 };
 
-function jsonResponse(body: unknown, status = 200): Response {
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
   });
 }
 
@@ -612,5 +628,398 @@ describe("AdventureLog planner writes", () => {
         { config: CONFIG, fetchImpl: fetchMock },
       ),
     ).rejects.toMatchObject({ reason: "http", status: 404 });
+  });
+});
+
+describe("AdventureLog planner records", () => {
+  const COLLECTION = {
+    id: "trip-1",
+    name: "Big Sur",
+    description: "Coast weekend",
+    start_date: "2027-03-01",
+    end_date: "2027-03-03",
+    day_count: 2,
+  };
+
+  it("patches a trip with If-Match and returns the new ETag", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(COLLECTION, 200, { etag: '"v2"' }));
+
+    const result = await updateTrip(
+      { collectionId: "trip-1", name: "Big Sur", etag: '"v1"' },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(result).toMatchObject({ ok: true, etag: '"v2"' });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://travel.example.test/api/collections/trip-1");
+    expect(init.method).toBe("PATCH");
+    expect((init.headers as Record<string, string>)["If-Match"]).toBe('"v1"');
+  });
+
+  it("re-reads and retries a trip patch once after a 412", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, 412))
+      .mockResolvedValueOnce(jsonResponse(COLLECTION, 200, { etag: '"v2"' }))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...COLLECTION, name: "Renamed" }, 200, {
+          etag: '"v3"',
+        }),
+      );
+
+    const result = await updateTrip(
+      { collectionId: "trip-1", name: "Renamed", etag: '"v1"' },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      trip: { name: "Renamed" },
+      etag: '"v3"',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const [, retry] = fetchMock.mock.calls[2] as [string, RequestInit];
+    expect((retry.headers as Record<string, string>)["If-Match"]).toBe('"v2"');
+  });
+
+  it("reports a conflict when the retry also gets a 412", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, 412))
+      .mockResolvedValueOnce(jsonResponse(COLLECTION, 200, { etag: '"v2"' }))
+      .mockResolvedValueOnce(jsonResponse({}, 412))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...COLLECTION, name: "Theirs" }, 200, {
+          etag: '"v3"',
+        }),
+      );
+
+    const result = await updateTrip(
+      { collectionId: "trip-1", name: "Mine", etag: '"v1"' },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected a conflict");
+    expect(result.conflict.name).toBe("Theirs");
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("creates a day and returns it from the plan state", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          day: "day-2",
+          itinerary_days: [
+            { id: "day-1", index: 1 },
+            { id: "day-2", index: 2, date: "2027-03-02", name: "Hike" },
+          ],
+          itinerary: [],
+          collection: {},
+          lodging: [],
+          transportations: [],
+          day_activities: [],
+          day_trails: [],
+          day_images: [],
+        },
+        201,
+      ),
+    );
+
+    const day = await createDay(
+      { collectionId: "trip-1", position: 2, name: "Hike" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(day).toEqual({
+      id: "day-2",
+      index: 2,
+      date: "2027-03-02",
+      name: "Hike",
+      description: null,
+    });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      position: 2,
+      name: "Hike",
+    });
+  });
+
+  it("updates a day", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        id: "day-1",
+        index: 1,
+        date: null,
+        name: "Arrival",
+        description: null,
+      }),
+    );
+
+    const day = await updateDay(
+      { collectionId: "trip-1", dayId: "day-1", name: "Arrival" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(day.name).toBe("Arrival");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      "https://travel.example.test/api/collections/trip-1/days/day-1",
+    );
+    expect(init.method).toBe("PATCH");
+  });
+
+  it("reorders itinerary items in one call", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        items: [
+          {
+            id: "item-1",
+            content_type: "location",
+            object_id: "loc-1",
+            object_name: "Museum",
+            day_index: 1,
+            order: 0,
+          },
+        ],
+        updated_objects: [],
+      }),
+    );
+
+    const items = await reorderItineraryItems(
+      {
+        collectionId: "trip-1",
+        items: [
+          { id: "item-1", order: 0, dayIndex: 1 },
+          { id: "item-2", order: 1 },
+        ],
+      },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(items).toHaveLength(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      "https://travel.example.test/api/collections/trip-1/itinerary/reorder",
+    );
+    expect(JSON.parse(init.body as string)).toEqual({
+      items: [
+        { id: "item-1", order: 0, day_index: 1 },
+        { id: "item-2", order: 1 },
+      ],
+    });
+  });
+
+  it("creates and updates a note", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { id: "note-1", name: "Dinner", content: "Book it", date: null },
+          201,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "note-1",
+          name: "Dinner",
+          content: "Booked",
+          date: null,
+        }),
+      );
+
+    const created = await createNote(
+      { collectionId: "trip-1", name: "Dinner", content: "Book it" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+    const updated = await updateNote(
+      { noteId: "note-1", content: "Booked" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(created).toEqual({
+      id: "note-1",
+      name: "Dinner",
+      content: "Book it",
+      date: null,
+    });
+    expect(updated.content).toBe("Booked");
+    const [createUrl, createInit] = fetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    expect(createUrl).toBe("https://travel.example.test/api/notes");
+    expect(JSON.parse(createInit.body as string)).toMatchObject({
+      name: "Dinner",
+      collection: "trip-1",
+    });
+  });
+
+  it("creates and updates a checklist with item ids preserved", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            id: "list-1",
+            name: "Packing",
+            items: [{ id: "ci-1", name: "Tent", is_checked: false }],
+          },
+          201,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "list-1",
+          name: "Packing",
+          items: [{ id: "ci-1", name: "Tent", is_checked: true }],
+        }),
+      );
+
+    const created = await createChecklist(
+      {
+        collectionId: "trip-1",
+        name: "Packing",
+        items: [{ name: "Tent", isChecked: false }],
+      },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+    const updated = await updateChecklist(
+      {
+        checklistId: "list-1",
+        items: [{ id: "ci-1", name: "Tent", isChecked: true }],
+      },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(created.items[0]).toEqual({
+      id: "ci-1",
+      name: "Tent",
+      isChecked: false,
+    });
+    expect(updated.items[0]?.isChecked).toBe(true);
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      items: [{ id: "ci-1", name: "Tent", is_checked: true }],
+    });
+  });
+
+  it("creates lodging without leaking price or reservation number", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          id: "lodging-1",
+          name: "Campground",
+          description: "Site 12",
+          location: "Big Sur",
+          check_in: "2027-03-01T15:00:00Z",
+          check_out: "2027-03-03T11:00:00Z",
+          price: "120.00",
+          reservation_number: "ABC123",
+        },
+        201,
+      ),
+    );
+
+    const lodging = await createLodging(
+      {
+        collectionId: "trip-1",
+        name: "Campground",
+        checkIn: "2027-03-01T15:00:00Z",
+      },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(lodging).toEqual({
+      id: "lodging-1",
+      name: "Campground",
+      description: "Site 12",
+      location: "Big Sur",
+      checkIn: "2027-03-01T15:00:00Z",
+      checkOut: "2027-03-03T11:00:00Z",
+    });
+    expect(JSON.stringify(lodging)).not.toContain("ABC123");
+    expect(JSON.stringify(lodging)).not.toContain("120.00");
+  });
+
+  it("updates lodging", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        id: "lodging-1",
+        name: "Motel",
+        description: null,
+        location: null,
+        check_in: null,
+        check_out: null,
+      }),
+    );
+
+    const lodging = await updateLodging(
+      { lodgingId: "lodging-1", name: "Motel" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(lodging.name).toBe("Motel");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://travel.example.test/api/lodgings/lodging-1");
+    expect(init.method).toBe("PATCH");
+  });
+
+  it("creates and updates transport without the price field", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            id: "transport-1",
+            type: "flight",
+            name: "SFO → NRT",
+            description: null,
+            from_location: "SFO",
+            to_location: "NRT",
+            date: null,
+            end_date: null,
+            flight_number: "JL1",
+            price: "900.00",
+          },
+          201,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: "transport-1",
+          type: "flight",
+          name: "SFO → NRT",
+          description: null,
+          from_location: "SFO",
+          to_location: "NRT",
+          date: null,
+          end_date: null,
+          flight_number: "JL2",
+          price: "900.00",
+        }),
+      );
+
+    const created = await createTransportation(
+      {
+        collectionId: "trip-1",
+        name: "SFO → NRT",
+        type: "flight",
+        flightNumber: "JL1",
+      },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+    const updated = await updateTransportation(
+      { transportationId: "transport-1", flightNumber: "JL2" },
+      { config: CONFIG, fetchImpl: fetchMock },
+    );
+
+    expect(created.flightNumber).toBe("JL1");
+    expect(updated.flightNumber).toBe("JL2");
+    expect(JSON.stringify(created)).not.toContain("900.00");
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ flight_number: "JL2" });
   });
 });
