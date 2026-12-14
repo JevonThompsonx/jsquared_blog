@@ -1,0 +1,12 @@
+[Unit]
+Description=AdventureLog PostgreSQL and media backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/adventurelog-backup
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

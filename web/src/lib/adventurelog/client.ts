@@ -1,0 +1,419 @@
+import "server-only";
+
+import { z } from "zod";
+
+import { getAdventureLogEnv, type AdventureLogEnv } from "@/lib/env";
+
+/**
+ * Server-side client for the self-hosted AdventureLog REST API.
+ *
+ * The API key grants full account access, so this module is server-only and
+ * the key is never logged, echoed in errors, or shipped to the browser.
+ * AdventureLog has no read-only keys yet (v0.14).
+ */
+
+const DEFAULT_TIMEOUT_MS = 5_000;
+
+export type AdventureLogFailureReason =
+  "unconfigured" | "timeout" | "network" | "http" | "invalid_response";
+
+export class AdventureLogUnavailableError extends Error {
+  readonly reason: AdventureLogFailureReason;
+  readonly status?: number;
+
+  constructor(
+    reason: AdventureLogFailureReason,
+    message: string,
+    status?: number,
+  ) {
+    super(message);
+    this.name = "AdventureLogUnavailableError";
+    this.reason = reason;
+    this.status = status;
+  }
+}
+
+const slimCollectionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  start_date: z.string().nullable().optional(),
+  end_date: z.string().nullable().optional(),
+  day_count: z.number().int().nullable().optional(),
+  days_until_start: z.number().int().nullable().optional(),
+  status: z.string().nullable().optional(),
+  type: z.string().optional(),
+  location_count: z.number().int().nullable().optional(),
+  primary_image: z.string().nullable().optional(),
+});
+
+const collectionListSchema = z.object({
+  count: z.number().int().nonnegative(),
+  results: z.array(slimCollectionSchema),
+});
+
+const checklistItemSchema = z.object({
+  is_checked: z.boolean(),
+});
+
+const checklistSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  items: z.array(checklistItemSchema),
+});
+
+const collectionDetailSchema = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  description: z.string().nullable().optional(),
+  start_date: z.string().nullable().optional(),
+  end_date: z.string().nullable().optional(),
+  day_count: z.number().int().nullable().optional(),
+  status: z.string().nullable().optional(),
+  timezone: z.string().optional(),
+  checklists: z.array(checklistSchema),
+});
+
+const itineraryDaySchema = z.object({
+  id: z.string(),
+  index: z.number().int(),
+  date: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+});
+
+const itineraryItemSchema = z.object({
+  id: z.string(),
+  content_type: z.string(),
+  object_id: z.string(),
+  object_name: z.string().nullable().optional(),
+  day_index: z.number().int().nullable().optional(),
+  order: z.number().int().nullable().optional(),
+  start_time: z.string().nullable().optional(),
+  end_time: z.string().nullable().optional(),
+  is_global: z.boolean().optional(),
+});
+
+const itineraryDaysSchema = z.array(itineraryDaySchema);
+const itineraryItemsSchema = z.array(itineraryItemSchema);
+
+export type AdventureLogTrip = {
+  id: string;
+  name: string;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  dayCount: number | null;
+  daysUntilStart: number | null;
+  status: string | null;
+  locationCount: number | null;
+};
+
+export type ChecklistProgress = {
+  checked: number;
+  total: number;
+};
+
+export type UpcomingTrip = AdventureLogTrip & {
+  checklist: ChecklistProgress | null;
+};
+
+export type TravelOverview = {
+  upcomingTrips: AdventureLogTrip[];
+  nextTrip: UpcomingTrip | null;
+  configured: boolean;
+};
+
+type ClientOptions = {
+  config?: AdventureLogEnv | null;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+};
+
+async function requestJson<Schema extends z.ZodType>(
+  path: string,
+  schema: Schema,
+  options: ClientOptions,
+): Promise<z.infer<Schema>> {
+  const config =
+    options.config === undefined ? getAdventureLogEnv() : options.config;
+
+  if (!config) {
+    throw new AdventureLogUnavailableError(
+      "unconfigured",
+      "AdventureLog is not configured",
+    );
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const url = `${config.baseUrl}${path}`;
+
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {
+      headers: {
+        Accept: "application/json",
+        "X-API-Key": config.apiKey,
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+      cache: "no-store",
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new AdventureLogUnavailableError(
+        "timeout",
+        "AdventureLog did not respond in time",
+      );
+    }
+    throw new AdventureLogUnavailableError(
+      "network",
+      "AdventureLog is unreachable",
+    );
+  }
+
+  if (!response.ok) {
+    throw new AdventureLogUnavailableError(
+      "http",
+      `AdventureLog returned HTTP ${response.status}`,
+      response.status,
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new AdventureLogUnavailableError(
+      "invalid_response",
+      "AdventureLog returned a non-JSON response",
+    );
+  }
+
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new AdventureLogUnavailableError(
+      "invalid_response",
+      "AdventureLog returned an unexpected payload",
+    );
+  }
+
+  return parsed.data;
+}
+
+function toTrip(collection: z.infer<typeof slimCollectionSchema>) {
+  return {
+    id: collection.id,
+    name: collection.name,
+    description: collection.description ?? null,
+    startDate: collection.start_date ?? null,
+    endDate: collection.end_date ?? null,
+    dayCount: collection.day_count ?? null,
+    daysUntilStart: collection.days_until_start ?? null,
+    status: collection.status ?? null,
+    locationCount: collection.location_count ?? null,
+  } satisfies AdventureLogTrip;
+}
+
+export async function listUpcomingTrips(
+  options: ClientOptions & { limit?: number } = {},
+): Promise<AdventureLogTrip[]> {
+  return listTrips({ ...options, status: "upcoming" });
+}
+
+export async function listTrips(
+  options: ClientOptions & { limit?: number; status?: string } = {},
+): Promise<AdventureLogTrip[]> {
+  const params = new URLSearchParams({
+    type: "trip",
+    ordering: "start_date",
+    page_size: String(options.limit ?? 5),
+  });
+  if (options.status) {
+    params.set("status", options.status);
+  }
+
+  const data = await requestJson(
+    `/api/collections?${params.toString()}`,
+    collectionListSchema,
+    options,
+  );
+
+  return data.results.map(toTrip);
+}
+
+export type CollectionSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  dayCount: number | null;
+  status: string | null;
+};
+
+/** Lightweight collection summary for cards and link labels. */
+export async function getCollectionSummary(
+  collectionId: string,
+  options: ClientOptions = {},
+): Promise<CollectionSummary> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(collectionId)}`,
+    collectionDetailSchema,
+    options,
+  );
+
+  return {
+    id: data.id,
+    name: data.name ?? "Untitled trip",
+    description: data.description ?? null,
+    startDate: data.start_date ?? null,
+    endDate: data.end_date ?? null,
+    dayCount: data.day_count ?? null,
+    status: data.status ?? null,
+  };
+}
+
+export type TripPlanItem = {
+  id: string;
+  contentType: string;
+  objectId: string;
+  objectName: string | null;
+  dayIndex: number | null;
+  order: number | null;
+  startTime: string | null;
+  endTime: string | null;
+};
+
+export type TripPlanDay = {
+  id: string;
+  index: number;
+  date: string | null;
+  name: string | null;
+  description: string | null;
+  items: TripPlanItem[];
+};
+
+export type TripDetail = {
+  id: string;
+  name: string;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  dayCount: number | null;
+  status: string | null;
+  days: TripPlanDay[];
+};
+
+/** Trip summary plus its day-by-day plan, resolved in one round of calls. */
+export async function getTripDetail(
+  collectionId: string,
+  options: ClientOptions = {},
+): Promise<TripDetail> {
+  const id = encodeURIComponent(collectionId);
+  const [collection, days, items] = await Promise.all([
+    requestJson(`/api/collections/${id}`, collectionDetailSchema, options),
+    requestJson(`/api/collections/${id}/days`, itineraryDaysSchema, options),
+    requestJson(
+      `/api/collections/${id}/itinerary-items`,
+      itineraryItemsSchema,
+      options,
+    ),
+  ]);
+
+  const planItems: TripPlanItem[] = items.map((item) => ({
+    id: item.id,
+    contentType: item.content_type,
+    objectId: item.object_id,
+    objectName: item.object_name ?? null,
+    dayIndex: item.day_index ?? null,
+    order: item.order ?? null,
+    startTime: item.start_time ?? null,
+    endTime: item.end_time ?? null,
+  }));
+
+  return {
+    id: collection.id,
+    name: collection.name ?? "Untitled trip",
+    description: collection.description ?? null,
+    startDate: collection.start_date ?? null,
+    endDate: collection.end_date ?? null,
+    dayCount: collection.day_count ?? null,
+    status: collection.status ?? null,
+    days: days
+      .slice()
+      .sort((a, b) => a.index - b.index)
+      .map((day) => ({
+        id: day.id,
+        index: day.index,
+        date: day.date ?? null,
+        name: day.name ?? null,
+        description: day.description ?? null,
+        items: planItems
+          .filter((item) => item.dayIndex === day.index)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+      })),
+  };
+}
+
+export async function getChecklistProgress(
+  collectionId: string,
+  options: ClientOptions = {},
+): Promise<ChecklistProgress> {
+  const data = await requestJson(
+    `/api/collections/${encodeURIComponent(collectionId)}`,
+    collectionDetailSchema,
+    options,
+  );
+
+  let checked = 0;
+  let total = 0;
+  for (const checklist of data.checklists) {
+    for (const item of checklist.items) {
+      total += 1;
+      if (item.is_checked) {
+        checked += 1;
+      }
+    }
+  }
+
+  return { checked, total };
+}
+
+/**
+ * Everything the admin travel widget needs. Never throws for an unavailable
+ * service: the caller renders the degraded state from `configured`.
+ */
+export async function getTravelOverview(
+  options: ClientOptions & { limit?: number } = {},
+): Promise<TravelOverview> {
+  const config =
+    options.config === undefined ? getAdventureLogEnv() : options.config;
+
+  if (!config) {
+    return { upcomingTrips: [], nextTrip: null, configured: false };
+  }
+
+  const clientOptions: ClientOptions = { ...options, config };
+  const upcomingTrips = await listUpcomingTrips(clientOptions);
+  const next = upcomingTrips[0] ?? null;
+
+  if (!next) {
+    return { upcomingTrips, nextTrip: null, configured: true };
+  }
+
+  let checklist: ChecklistProgress | null = null;
+  try {
+    checklist = await getChecklistProgress(next.id, clientOptions);
+  } catch {
+    // The checklist is a bonus: keep the trip list when only this fails.
+    checklist = null;
+  }
+
+  return {
+    upcomingTrips,
+    nextTrip: { ...next, checklist },
+    configured: true,
+  };
+}

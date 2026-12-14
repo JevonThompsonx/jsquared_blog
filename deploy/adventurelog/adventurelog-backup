@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# AdventureLog server backup: PostgreSQL dump + media archive + env copy.
+# Installed as /usr/local/bin/adventurelog-backup (root), run by
+# adventurelog-backup.timer. Backups live under /srv/adventurelog/backups,
+# which the templetonBak restic job snapshots.
+set -euo pipefail
+umask 077
+
+COMPOSE_DIR=${COMPOSE_DIR:-/srv/adventurelog}
+BACKUP_ROOT=$COMPOSE_DIR/backups
+RETENTION_DAYS=${RETENTION_DAYS:-14}
+STAMP=$(date -u +%Y%m%d-%H%M)
+TARGET=$BACKUP_ROOT/$STAMP
+
+mkdir -p "$TARGET"
+
+docker compose -f "$COMPOSE_DIR/docker-compose.yml" --env-file "$COMPOSE_DIR/.env" \
+  exec -T db pg_dump -U adventure -d database -Fc > "$TARGET/database.dump"
+
+tar -C "$COMPOSE_DIR/media" -czf "$TARGET/media.tar.gz" .
+cp -p "$COMPOSE_DIR/.env" "$TARGET/.env"
+
+find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +"$RETENTION_DAYS" -exec rm -rf {} +
+
+echo "adventurelog backup written: $TARGET"

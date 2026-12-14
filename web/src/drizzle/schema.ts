@@ -562,3 +562,70 @@ export const betterAuthVerifications = sqliteTable(
     identifierIdx: index("verification_identifier_idx").on(table.identifier),
   }),
 );
+
+// ---------------------------------------------------------------------------
+// AdventureLog travel integration (see docs/ADVENTURELOG-INTEGRATION.md).
+// AdventureLog keeps its own PostgreSQL database; these tables only hold the
+// blog-side publishing allowlist and post links.
+// ---------------------------------------------------------------------------
+
+export const travelPublishedTrips = sqliteTable(
+  "travel_published_trips",
+  {
+    id: text("id").primaryKey(),
+    /** AdventureLog collection id (UUID). */
+    collectionId: text("collection_id").notNull().unique(),
+    slug: text("slug").notNull().unique(),
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }).notNull(),
+    /** Per-field display flags for the public page. */
+    showCosts: integer("show_costs", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    showReservations: integer("show_reservations", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    showNotes: integer("show_notes", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    publishedByUserId: text("published_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => ({
+    publishedAtIndex: index("travel_published_trips_published_at_idx").on(
+      table.publishedAt,
+    ),
+    publishedByIdx: index("travel_published_trips_published_by_idx").on(
+      table.publishedByUserId,
+    ),
+  }),
+);
+
+export const postTravelLinks = sqliteTable(
+  "post_travel_links",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id),
+    targetType: text("target_type", { enum: ["trip", "location"] }).notNull(),
+    /** AdventureLog collection id for a trip, location id for a location. */
+    targetId: text("target_id").notNull(),
+    label: text("label"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => ({
+    postIdIdx: index("post_travel_links_post_id_idx").on(table.postId),
+    targetIdx: index("post_travel_links_target_idx").on(
+      table.targetType,
+      table.targetId,
+    ),
+    postTargetUnique: uniqueIndex("post_travel_links_post_target_unique").on(
+      table.postId,
+      table.targetType,
+      table.targetId,
+    ),
+  }),
+);

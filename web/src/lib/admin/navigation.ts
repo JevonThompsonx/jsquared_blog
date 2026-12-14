@@ -28,6 +28,12 @@ export const adminNavLinks: AdminNavLink[] = [
       "Manage the destinations that power the public wishlist experiences.",
   },
   {
+    href: "/admin/travel",
+    label: "Travel planner",
+    description:
+      "Upcoming AdventureLog trips, countdowns, and checklist progress.",
+  },
+  {
     href: "/admin/categories",
     label: "Manage categories",
     description:

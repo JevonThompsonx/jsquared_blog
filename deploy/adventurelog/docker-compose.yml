@@ -1,0 +1,72 @@
+name: adventurelog
+
+services:
+  app:
+    # Pinned to the v0.14.0 "Abisko" release. Never track latest.
+    image: ghcr.io/seanmorley15/adventurelog:v0.14.0@sha256:9b375cba3ba49cca2d020c0b0b6932a3153d8e3dbc08075c1c9384bfd4797807
+    container_name: adventurelog
+    restart: unless-stopped
+    stop_grace_period: 70s
+    env_file:
+      - .env
+    environment:
+      SITE_URL: ${SITE_URL:-http://localhost:8015}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGHOST: db
+      POSTGRES_DB: database
+      POSTGRES_USER: adventure
+      PORT: "3000"
+    ports:
+      # Loopback only: the Cloudflare Tunnel on the host is the ingress.
+      - "127.0.0.1:${HOST_PORT:-8015}:80"
+    volumes:
+      - ./media:/code/media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:80/health')\""
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  # AdventureLog MCP server v0.0.1 (upstream publishes no version tags; pinned
+  # by digest). Loopback only; each client authenticates with its own API key.
+  mcp:
+    image: ghcr.io/seanmorley15/adventurelog-mcp@sha256:888679a8cb7a74521d4289b04adc413e39a8ad9e004857d011e845129cb7dd26
+    container_name: adventurelog-mcp
+    restart: unless-stopped
+    environment:
+      ADVENTURELOG_URL: http://app:80
+      ADVENTURELOG_PUBLIC_URL: ${SITE_URL:-http://localhost:8015}
+      MCP_ALLOW_DESTRUCTIVE: "false"
+    ports:
+      - "127.0.0.1:8017:8017"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: postgis/postgis:16-3.5@sha256:94146ac37bc61e2322f88016056c5920729cb8c64c8542ed590af8fc2abdac07
+    container_name: adventurelog-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: database
+      POSTGRES_USER: adventure
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adventure -d database"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  postgres_data:

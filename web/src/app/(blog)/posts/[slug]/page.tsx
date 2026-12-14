@@ -16,6 +16,7 @@ import { ShareButtons } from "@/components/blog/share-buttons";
 import { PostGallery } from "@/components/blog/post-gallery";
 import { PostMapClient } from "@/components/blog/post-map-client";
 import { PostLinks } from "@/components/blog/post-links";
+import { PostTravelLinks } from "@/components/blog/post-travel-links";
 import { PostSongMetadata } from "@/components/blog/post-song-metadata";
 import { ProseContent } from "@/components/blog/prose-content";
 import { ReadingProgressBar } from "@/components/blog/reading-progress-bar";
@@ -347,6 +348,9 @@ export default async function PostPage({ params }: PostPageProps) {
               />
             </div>
           ) : null}
+
+          {/* Linked AdventureLog trips and places */}
+          <PostTravelLinks postId={post.id} />
 
           {/* Author bio */}
           {authorProfile ? (

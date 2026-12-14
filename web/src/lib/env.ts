@@ -163,6 +163,14 @@ const serverEnvSchema = z.object({
   CF_ACCESS_TEAM_DOMAIN: optionalTrimmedString(),
   CF_ACCESS_AUD: optionalTrimmedString(),
   ADMIN_ALLOWED_EMAILS: optionalTrimmedString(),
+  // Self-hosted AdventureLog instance. Server-only: this is never exposed to
+  // the browser as NEXT_PUBLIC_*. Optional so a deployment without the travel
+  // integration still boots.
+  ADVENTURELOG_BASE_URL: z.preprocess(
+    blankStringToUndefined,
+    z.string().trim().url().optional(),
+  ),
+  ADVENTURELOG_API_KEY: optionalTrimmedString(),
 });
 
 // NEXT_PUBLIC_ vars are embedded at build time, so they can't be validated
@@ -494,4 +502,26 @@ export function getCloudinaryEnv(): CloudinaryEnv {
 
 export function getPublicEnv(): PublicEnv {
   return publicEnvSchema.parse(getEnvSource());
+}
+
+export type AdventureLogEnv = {
+  baseUrl: string;
+  apiKey: string;
+};
+
+/**
+ * The AdventureLog integration is optional: return null unless both the base
+ * URL and the API key are configured, so callers can degrade instead of
+ * failing the page.
+ */
+export function getAdventureLogEnv(): AdventureLogEnv | null {
+  const env = getEnvSource();
+  const baseUrl = env.ADVENTURELOG_BASE_URL?.trim();
+  const apiKey = env.ADVENTURELOG_API_KEY?.trim();
+
+  if (!baseUrl || !apiKey) {
+    return null;
+  }
+
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), apiKey };
 }

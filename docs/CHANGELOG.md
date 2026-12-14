@@ -8,6 +8,16 @@
 
 ## [Unreleased] — 2026-11-26
 
+### AdventureLog travel integration
+
+- **Added** the self-hosted AdventureLog stack on templetonbak: pinned `adventurelog:v0.14.0` + `postgis:16-3.5` + the MCP server, loopback-bound `8015`/`8017`, `travel.jsquaredadventures.com` through the existing tunnel, daily PostgreSQL/media backup with a rehearsed restore, and `/srv/adventurelog` in the restic coverage.
+- **Added** WorkOS Connect as the OIDC identity provider for AdventureLog (`provider_id=workos`), with registration disabled and public access off.
+- **Added** the blog-side integration: a server-only AdventureLog API client, `/admin/travel` with upcoming trips, countdown, checklist progress, publish/unpublish controls, and a post-link picker, plus `/travel` and `/trips/[slug]` pages gated by the `travel_published_trips` allowlist.
+- **Added** migration `0028` with `travel_published_trips` and `post_travel_links`, and linked-trip cards on post pages.
+- **Added** `deploy/adventurelog/` host contract, the operations runbook, and the ADR.
+- **Verified** 224 test files / 1,852 tests, typecheck, lint, migration apply/verify on a scratch database, a live trip with days and stops surviving a container restart, and a `pg_dump` restore into a scratch database.
+- **Not verified yet**: WorkOS sign-in by the owner/companion (human), Immich linking (owner credentials), wishlist two-way sync, and offline reading.
+
 ### Lighthouse mobile performance
 
 - **Fixed** `/favicon.ico` redirecting to `http://localhost:3010/icon.svg` in production (it used `request.url`, the internal tunnel origin); it now redirects to the public `SITE_URL`.
