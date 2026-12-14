@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { getAdventureLogEnv, type AdventureLogEnv } from "@/lib/env";
+import type { AdventureLogLocation } from "@/lib/adventurelog/wishlist-sync";
 
 /**
  * Server-side client for the self-hosted AdventureLog REST API.
@@ -273,6 +274,248 @@ export async function getCollectionSummary(
     dayCount: data.day_count ?? null,
     status: data.status ?? null,
   };
+}
+
+const alLocationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  latitude: z.number(),
+  longitude: z.number(),
+  updated_at: z.string().nullable().optional(),
+  visits: z
+    .array(
+      z.object({
+        start_date: z.string().nullable().optional(),
+        end_date: z.string().nullable().optional(),
+      }),
+    )
+    .optional(),
+});
+
+const alLocationListSchema = z.object({
+  count: z.number().int().nonnegative(),
+  next: z.string().nullable().optional(),
+  results: z.array(alLocationSchema),
+});
+
+export type AdventureLogLocationRecord = z.infer<typeof alLocationSchema>;
+
+function latestVisitYear(record: AdventureLogLocationRecord): number | null {
+  let year: number | null = null;
+  for (const visit of record.visits ?? []) {
+    const date = visit.end_date ?? visit.start_date;
+    const parsed = date ? new Date(date) : null;
+    if (parsed && !Number.isNaN(parsed.getTime())) {
+      const value = parsed.getUTCFullYear();
+      if (year === null || value > year) year = value;
+    }
+  }
+  return year;
+}
+
+export function toAdventureLogLocation(
+  record: AdventureLogLocationRecord,
+): AdventureLogLocation {
+  return {
+    id: record.id,
+    name: record.name,
+    description: record.description ?? null,
+    latitude: record.latitude,
+    longitude: record.longitude,
+    updatedAt: record.updated_at ?? null,
+    etag: null,
+    latestVisitYear: latestVisitYear(record),
+  };
+}
+
+async function rawRequest(
+  path: string,
+  init: RequestInit,
+  options: ClientOptions,
+): Promise<Response> {
+  const config =
+    options.config === undefined ? getAdventureLogEnv() : options.config;
+  if (!config) {
+    throw new AdventureLogUnavailableError(
+      "unconfigured",
+      "AdventureLog is not configured",
+    );
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  return fetchImpl(`${config.baseUrl}${path}`, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      "X-API-Key": config.apiKey,
+      ...(init.headers as Record<string, string> | undefined),
+    },
+    signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    cache: "no-store",
+  });
+}
+
+/** Every location, following the API's page links. */
+export async function listAdventureLogLocations(
+  options: ClientOptions = {},
+): Promise<AdventureLogLocationRecord[]> {
+  const records: AdventureLogLocationRecord[] = [];
+  let page = 1;
+
+  for (;;) {
+    const response = await rawRequest(
+      `/api/locations?page=${page}&page_size=200`,
+      { method: "GET" },
+      options,
+    );
+    if (!response.ok) {
+      throw new AdventureLogUnavailableError(
+        "http",
+        `AdventureLog returned HTTP ${response.status}`,
+        response.status,
+      );
+    }
+    const parsed = alLocationListSchema.safeParse(await response.json());
+    if (!parsed.success) {
+      throw new AdventureLogUnavailableError(
+        "invalid_response",
+        "AdventureLog returned an unexpected locations payload",
+      );
+    }
+    records.push(...parsed.data.results);
+    if (!parsed.data.next || parsed.data.results.length === 0) break;
+    page += 1;
+  }
+
+  return records;
+}
+
+export async function createAdventureLogLocation(
+  input: {
+    name: string;
+    description: string | null;
+    latitude: number;
+    longitude: number;
+  },
+  options: ClientOptions = {},
+): Promise<AdventureLogLocationRecord> {
+  const response = await rawRequest(
+    "/api/locations",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: input.name,
+        description: input.description ?? "",
+        latitude: input.latitude,
+        longitude: input.longitude,
+      }),
+    },
+    options,
+  );
+
+  if (!response.ok) {
+    throw new AdventureLogUnavailableError(
+      "http",
+      `AdventureLog returned HTTP ${response.status}`,
+      response.status,
+    );
+  }
+
+  const parsed = alLocationSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new AdventureLogUnavailableError(
+      "invalid_response",
+      "AdventureLog returned an unexpected location payload",
+    );
+  }
+  return parsed.data;
+}
+
+export type LocationWriteResult =
+  | { ok: true; record: AdventureLogLocationRecord; etag: string | null }
+  | { ok: false; conflict: AdventureLogLocationRecord; etag: string | null };
+
+async function getLocationWithEtag(
+  id: string,
+  options: ClientOptions,
+): Promise<{ record: AdventureLogLocationRecord; etag: string | null }> {
+  const response = await rawRequest(
+    `/api/locations/${encodeURIComponent(id)}`,
+    { method: "GET" },
+    options,
+  );
+  if (!response.ok) {
+    throw new AdventureLogUnavailableError(
+      "http",
+      `AdventureLog returned HTTP ${response.status}`,
+      response.status,
+    );
+  }
+  const parsed = alLocationSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new AdventureLogUnavailableError(
+      "invalid_response",
+      "AdventureLog returned an unexpected location payload",
+    );
+  }
+  return { record: parsed.data, etag: response.headers.get("etag") };
+}
+
+/** PATCH with If-Match; a 412 returns the current record for one retry. */
+export async function updateAdventureLogLocation(
+  input: {
+    id: string;
+    name: string;
+    description: string | null;
+    etag: string | null;
+  },
+  options: ClientOptions = {},
+): Promise<LocationWriteResult> {
+  let etag = input.etag;
+  if (!etag) {
+    etag = (await getLocationWithEtag(input.id, options)).etag;
+  }
+
+  const response = await rawRequest(
+    `/api/locations/${encodeURIComponent(input.id)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...(etag ? { "If-Match": etag } : {}),
+      },
+      body: JSON.stringify({
+        name: input.name,
+        description: input.description ?? "",
+      }),
+    },
+    options,
+  );
+
+  if (response.status === 412) {
+    const current = await getLocationWithEtag(input.id, options);
+    return { ok: false, conflict: current.record, etag: current.etag };
+  }
+
+  if (!response.ok) {
+    throw new AdventureLogUnavailableError(
+      "http",
+      `AdventureLog returned HTTP ${response.status}`,
+      response.status,
+    );
+  }
+
+  const parsed = alLocationSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new AdventureLogUnavailableError(
+      "invalid_response",
+      "AdventureLog returned an unexpected location payload",
+    );
+  }
+
+  return { ok: true, record: parsed.data, etag: response.headers.get("etag") };
 }
 
 export type TripPlanItem = {

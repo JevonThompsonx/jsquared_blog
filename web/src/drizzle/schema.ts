@@ -294,6 +294,15 @@ export const wishlistPlaces = sqliteTable(
     createdByUserId: text("created_by_user_id")
       .notNull()
       .references(() => users.id),
+    /** AdventureLog location id for the two-way sync (see ADR D5). */
+    adventurelogLocationId: text("adventurelog_location_id").unique(),
+    /** Last AdventureLog updated_at/version this row was reconciled against. */
+    adventurelogUpdatedAt: integer("adventurelog_updated_at", {
+      mode: "timestamp_ms",
+    }),
+    adventurelogSyncedAt: integer("adventurelog_synced_at", {
+      mode: "timestamp_ms",
+    }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },

@@ -30,7 +30,7 @@ the contract travels with the branch.
 | Restic coverage | `/srv/adventurelog` added to `/opt/templetonBak/scripts/backup-restic.sh` (backup `.bak-20261214`), `bash -n` clean |
 | API key | Full-account key `blog-integration`; raw value only in `/srv/adventurelog/blog-integration.key` (600) and `/srv/blog/shared/.env` (`ADVENTURELOG_API_KEY`, 600 blog:blog) |
 
-### Phase 2 - Identity: PARTIAL (human sign-in pending)
+### Phase 2 - Identity: PASS (owner confirmed sign-in)
 
 | Task | Evidence |
 | --- | --- |
@@ -39,7 +39,7 @@ the contract travels with the branch.
 | allauth callback path | PROVEN from upstream `documentation/docs/configuration/social_auth/oidc.md`: `/accounts/oidc/<PROVIDER_ID>/login/callback/`; Provider ID `workos` |
 | AdventureLog social app | `SocialApp(provider=openid_connect, provider_id=workos, name=WorkOS, settings.server_url=<issuer>)` linked to Site `travel.jsquaredadventures.com` |
 | Authorize redirect | `GET /accounts/oidc/workos/login/` -> 302 to `api.workos.com/user_management/authorize` with the correct `client_id`, `redirect_uri`, `response_type=code`, `scope=openid email profile`, and a `state` |
-| Actual owner/companion sign-in | NOT VERIFIED - needs a human browser session at WorkOS |
+| Owner sign-in | Owner confirmed login after changing the bootstrap password (2026-12-14) |
 
 ### Phase 3 - Immich and MCP: PARTIAL
 
@@ -50,7 +50,7 @@ the contract travels with the branch.
 | MCP creates a trip day | `set_plan_length(day_count=4)` then `get_day_plan`: 4 days, day 4 = 2026-12-23, original day-1 stop preserved |
 | OpenCode registration | `mcp.servers.adventurelog` (remote, `http://127.0.0.1:8017/mcp`, `Authorization: Bearer {file:adventurelog-opencode.key}`); key at `~/.config/opencode/adventurelog-opencode.key` (600); JSON validated. This session now exposes the 51 AdventureLog tools |
 | T3 registration | PENDING owner action: registering an HTTP header credential through `t3_mcp_server_update` would require the raw key in the transcript. T3 key `t3-mcp` is created and stored in `/srv/adventurelog/keys/t3-mcp.key` (600) |
-| Immich linking | BLOCKED on owner-provided Immich URL + API key; upstream semantics verified: it links photos from Immich (no upload), each user connects their own account, optional local copy |
+| Immich linking | Owner added the Immich integration for the admin user (server URL `https://immich.jsquaredadventures.com`, key stored by AdventureLog). AdventureLog only saves it after `/users/me` returns 200 with the expected fields, so the connection was validated at save time. Photo linking itself is not yet exercised. |
 
 ### Phase 4 - Admin travel widget: PASS
 
@@ -79,7 +79,24 @@ the contract travels with the branch.
   SQLite; trip page public render, notes gate, anonymous 404, admin preview;
   linked-post card render and AdventureLog-down fallback.
 
-### Phase 6 - Wishlist two-way sync: NOT STARTED
+### Phase 6 - Wishlist two-way sync: PARTIAL
+
+- Migration `0029_slippery_starhawk.sql`: `wishlist_places.adventurelog_location_id`
+  (unique), `adventurelog_updated_at`, `adventurelog_synced_at`.
+- `web/src/lib/adventurelog/wishlist-sync.ts`: injected core with the ADR field
+  ownership, 150 m + normalized-name matching, no private-location imports, no
+  auto-deletes, dry-run, JSON summary, and one If-Match/412 retry.
+- `web/scripts/sync-adventurelog-wishlist.ts` and `pnpm run
+  sync:adventurelog-wishlist` (dry run by default, `-- --apply` to write).
+- 9 unit tests: map vs create, far-away same name, pull, push, 412 retry,
+  idempotent second run, private locations only counted, missing record flagged,
+  dry run writes nothing.
+- Live dry run against a copy of the production database and the real API:
+  two identical runs reported 9 planned creates, 1 unmapped AdventureLog
+  location, 0 conflicts, 0 missing.
+- NOT VERIFIED: an apply run and post-apply convergence. Applying would create
+  9 AdventureLog locations from test wishlist rows, so it waits for the owner.
+- T3 scheduled automation not registered.
 
 ### Phase 7 - Offline reading in the blog PWA: NOT STARTED
 
@@ -91,15 +108,17 @@ the contract travels with the branch.
 - Gates: `pnpm run test` -> 224 files / 1,852 tests passed;
   `pnpm exec tsc --noEmit` -> clean; `pnpm run lint` -> 0 errors (2 pre-existing
   warnings in `cdn-image.tsx` and `worker-entry.ts`).
-- Blog changes are NOT deployed to production (owner approval required).
+- Blog changes deployed to production: release `20261214T153804` (commit
+  `08a4950`), migration 0028 applied (ledger 29/29), health `ok`. A later batch
+  with migration 0029 is committed separately.
 
 ### Overall
 
-- PASS: 1, 4, 5. PARTIAL: 2, 3, 8. NOT STARTED: 6, 7.
+- PASS: 1, 2, 4, 5. PARTIAL: 3, 6, 8. NOT STARTED: 7.
 - Exact next actions for the owner:
-  1. Complete the WorkOS sign-in in a browser (owner + one companion).
-  2. Provide the Immich base URL and API key to finish photo linking.
-  3. Paste the T3 MCP key into T3 settings, or approve a secret-store path.
-  4. Approve the production deploy of the blog changes
-     (`deploy/blog/deploy.sh <commit>`), then decide whether to proceed with
-     Phases 6 and 7.
+  1. Approve an apply run of the wishlist sync (it would create 9 locations
+     from the current test wishlist rows), or clean up the test rows first.
+  2. Link a photo in AdventureLog to exercise the Immich integration end to end.
+  3. Paste the T3 MCP key into T3 settings if AdventureLog tools are wanted in
+     T3-native threads.
+  4. Decide whether to proceed with Phase 7 (offline reading).

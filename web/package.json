@@ -26,6 +26,7 @@
     "workos:provision-admins": "node ./scripts/provision-workos-admins.mjs",
     "test:authkit-smoke": "node ./scripts/smoke-authkit-anonymous.mjs",
     "seed:wishlist": "tsx ./scripts/seed-wishlist.ts",
+    "sync:adventurelog-wishlist": "NODE_OPTIONS=--conditions=react-server tsx ./scripts/sync-adventurelog-wishlist.ts",
     "backup:data": "node scripts/backup-blog-data.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
