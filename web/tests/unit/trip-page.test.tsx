@@ -122,6 +122,7 @@ const DETAIL: TripDetail = {
       flightNumber: null,
     },
   ],
+  locations: [],
 };
 
 function params() {

@@ -59,6 +59,7 @@ const DETAIL: TripDetail = {
   ],
   lodging: [],
   transport: [],
+  locations: [],
 };
 
 describe("trip display model", () => {

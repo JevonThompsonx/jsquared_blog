@@ -13,29 +13,12 @@ vi.mock("@/components/admin/admin-dashboard", () => ({
   AdminDashboard: () => <div data-testid="admin-dashboard">Dashboard</div>,
 }));
 
-vi.mock("@/components/admin/post-editor-form", () => ({
-  PostEditorForm: vi.fn(() => <div data-testid="post-editor-form">Editor</div>),
-}));
-
 vi.mock("@/components/layout/site-header", () => ({
   SiteHeader: () => null,
 }));
 
-vi.mock("@/app/admin/actions", () => ({
-  updateAdminPostAction: vi.fn(),
-}));
-
 vi.mock("@/lib/auth/session", () => ({
   getAdminAccessState: vi.fn(),
-}));
-
-vi.mock("@/server/dal/admin-posts", () => ({
-  getAdminEditablePostById: vi.fn(),
-  listAllAdminTags: vi.fn(async () => []),
-}));
-
-vi.mock("@/server/dal/series", () => ({
-  listAllSeries: vi.fn(async () => []),
 }));
 
 vi.mock("@/server/forms/admin-post-list", () => ({
@@ -68,14 +51,7 @@ vi.mock("@/server/queries/admin-dashboard", () => ({
 }));
 
 import AdminPage from "@/app/admin/page";
-import { updateAdminPostAction } from "@/app/admin/actions";
-import { PostEditorForm } from "@/components/admin/post-editor-form";
 import { getAdminAccessState } from "@/lib/auth/session";
-import {
-  getAdminEditablePostById,
-  listAllAdminTags,
-} from "@/server/dal/admin-posts";
-import { listAllSeries } from "@/server/dal/series";
 import { parseAdminPostListSearchParams } from "@/server/forms/admin-post-list";
 import {
   getAdminDashboardData,
@@ -107,7 +83,7 @@ describe("AdminPage", () => {
     cookiesMock.mockReset();
   });
 
-  it("renders admin quick links for admin sessions", async () => {
+  it("renders the dashboard for admin sessions", async () => {
     vi.mocked(getAdminAccessState).mockResolvedValue({
       session: {
         user: {
@@ -122,12 +98,9 @@ describe("AdminPage", () => {
 
     const markup = renderToStaticMarkup(await AdminPage({}));
 
-    expect(markup).toContain("Admin pages");
-    expect(markup).toContain('href="/admin/wishlist"');
-    expect(markup).toContain('href="/admin/tags"');
-    expect(markup).toContain('href="/admin/posts/new"');
-    expect(markup).toContain("Travel wishlist");
-    expect(markup).toContain('href="/api/auth/logout?returnTo=%2Fadmin"');
+    expect(markup).toContain('data-testid="admin-dashboard"');
+    expect(markup).not.toContain("Admin pages");
+    expect(markup).not.toContain("Editorial control center");
     expect(markup).not.toContain("switch account");
     expect(getAdminDashboardData).toHaveBeenCalled();
     expect(getAdminDashboardMetadata).toHaveBeenCalled();
@@ -288,166 +261,6 @@ describe("AdminPage", () => {
     expect(markup).not.toContain("Draft clone created successfully.");
     expect(markup).not.toContain(
       "The legacy post edit route has moved into the admin dashboard.",
-    );
-  });
-
-  it("renders the inline editor when a valid postId is provided", async () => {
-    vi.mocked(getAdminAccessState).mockResolvedValue({
-      session: {
-        user: {
-          id: "admin-1",
-          role: "admin",
-        },
-      } as never,
-      stale: false,
-      viewer: null,
-    });
-    cookiesMock.mockResolvedValue(makeCookieStore());
-    vi.mocked(getAdminEditablePostById).mockResolvedValue({
-      id: "post-123",
-      slug: "admin-fixture",
-      title: "Admin fixture",
-      status: "draft",
-      excerpt: "Fixture excerpt",
-      category: "Travel",
-      categoryId: "cat-1",
-      imageUrl: null,
-      createdAt: new Date("2026-04-01T00:00:00.000Z"),
-      updatedAt: new Date("2026-04-01T00:00:00.000Z"),
-      publishedAt: null,
-      scheduledPublishTime: null,
-      viewCount: 0,
-      layoutType: "standard",
-      contentJson: '{"type":"doc","content":[]}',
-      contentFormat: "tiptap-json",
-      contentHtml: null,
-      contentPlainText: null,
-      featuredImageAlt: null,
-      seriesId: null,
-      seriesTitle: null,
-      seriesOrder: null,
-      locationName: null,
-      locationLat: null,
-      locationLng: null,
-      locationZoom: null,
-      iovanderUrl: null,
-      songTitle: null,
-      songArtist: null,
-      songUrl: null,
-      tags: [],
-      galleryImages: [],
-    } as never);
-    vi.mocked(listAllSeries).mockResolvedValue([
-      { id: "series-1", title: "Summer", slug: "summer", description: null },
-    ] as never);
-    vi.mocked(listAllAdminTags).mockResolvedValue([
-      { id: "tag-1", name: "Road trip", slug: "road-trip" },
-    ] as never);
-
-    const markup = renderToStaticMarkup(
-      await AdminPage({
-        searchParams: Promise.resolve({ postId: " post-123 " }),
-      }),
-    );
-
-    expect(markup).toContain("Edit post");
-    expect(markup).toContain("Close editor");
-    expect(getAdminEditablePostById).toHaveBeenCalledWith("post-123");
-    expect(listAllSeries).toHaveBeenCalled();
-    expect(listAllAdminTags).toHaveBeenCalled();
-    expect(PostEditorForm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        mode: "edit",
-        post: expect.objectContaining({ id: "post-123" }),
-        allSeries: [
-          {
-            id: "series-1",
-            title: "Summer",
-            slug: "summer",
-            description: null,
-          },
-        ],
-        allTags: [{ id: "tag-1", name: "Road trip", slug: "road-trip" }],
-        returnTo: "/admin",
-      }),
-      undefined,
-    );
-
-    const [[props]] = vi.mocked(PostEditorForm).mock.calls;
-    await props.action(new FormData());
-
-    expect(updateAdminPostAction).toHaveBeenCalledWith(
-      "post-123",
-      expect.any(FormData),
-    );
-  });
-
-  it("preserves dashboard filters in the inline editor close/save path", async () => {
-    vi.mocked(getAdminAccessState).mockResolvedValue({
-      session: {
-        user: {
-          id: "admin-1",
-          role: "admin",
-        },
-      } as never,
-      stale: false,
-      viewer: null,
-    });
-    cookiesMock.mockResolvedValue(makeCookieStore());
-    vi.mocked(getAdminEditablePostById).mockResolvedValue({
-      id: "post-123",
-      slug: "admin-fixture",
-      title: "Admin fixture",
-      status: "draft",
-      excerpt: "Fixture excerpt",
-      category: "Travel",
-      categoryId: "cat-1",
-      imageUrl: null,
-      createdAt: new Date("2026-04-01T00:00:00.000Z"),
-      updatedAt: new Date("2026-04-01T00:00:00.000Z"),
-      publishedAt: null,
-      scheduledPublishTime: null,
-      viewCount: 0,
-      layoutType: "standard",
-      contentJson: '{"type":"doc","content":[]}',
-      contentFormat: "tiptap-json",
-      contentHtml: null,
-      contentPlainText: null,
-      featuredImageAlt: null,
-      seriesId: null,
-      seriesTitle: null,
-      seriesOrder: null,
-      locationName: null,
-      locationLat: null,
-      locationLng: null,
-      locationZoom: null,
-      iovanderUrl: null,
-      songTitle: null,
-      songArtist: null,
-      songUrl: null,
-      tags: [],
-      galleryImages: [],
-    } as never);
-
-    const markup = renderToStaticMarkup(
-      await AdminPage({
-        searchParams: Promise.resolve({
-          postId: "post-123",
-          status: "published",
-          page: "2",
-          search: "coast",
-        }),
-      }),
-    );
-
-    expect(markup).toContain(
-      'href="/admin?status=published&amp;page=2&amp;search=coast"',
-    );
-    expect(PostEditorForm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        returnTo: "/admin?status=published&page=2&search=coast",
-      }),
-      undefined,
     );
   });
 

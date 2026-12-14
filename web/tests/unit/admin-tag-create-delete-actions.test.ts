@@ -47,7 +47,10 @@ import {
   TagSlugConflictError,
 } from "@/server/dal/admin-tags";
 
-import { createTagAction, deleteTagAction } from "@/app/admin/tags/actions";
+import {
+  createTagAction,
+  deleteTagAction,
+} from "@/components/admin/taxonomy/tags-actions";
 
 const ADMIN_SESSION: AdminSession = {
   user: { id: "admin-1", role: "admin" },

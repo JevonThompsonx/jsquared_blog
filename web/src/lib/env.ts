@@ -171,6 +171,13 @@ const serverEnvSchema = z.object({
     z.string().trim().url().optional(),
   ),
   ADVENTURELOG_API_KEY: optionalTrimmedString(),
+  // Public origin of the AdventureLog site. Django's CSRF check rejects
+  // unsafe requests (DELETE) whose Origin does not match it, so the
+  // server-side client sends this on writes. Optional: reads never need it.
+  ADVENTURELOG_ORIGIN: z.preprocess(
+    blankStringToUndefined,
+    z.string().trim().url().optional(),
+  ),
 });
 
 // NEXT_PUBLIC_ vars are embedded at build time, so they can't be validated
@@ -507,6 +514,7 @@ export function getPublicEnv(): PublicEnv {
 export type AdventureLogEnv = {
   baseUrl: string;
   apiKey: string;
+  origin: string | null;
 };
 
 /**
@@ -523,5 +531,9 @@ export function getAdventureLogEnv(): AdventureLogEnv | null {
     return null;
   }
 
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), apiKey };
+  return {
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    apiKey,
+    origin: env.ADVENTURELOG_ORIGIN?.trim().replace(/\/+$/, "") ?? null,
+  };
 }

@@ -33,13 +33,13 @@ vi.mock("@/server/dal/admin-tags", () => ({
   listAllTagsWithCounts: vi.fn(),
 }));
 
-vi.mock("@/app/admin/tags/actions", () => ({
+vi.mock("@/components/admin/taxonomy/tags-actions", () => ({
   createTagAction: vi.fn(),
   deleteTagAction: vi.fn(),
   updateTagDescriptionAction: vi.fn(),
 }));
 
-import AdminTagsPage from "@/app/admin/tags/page";
+import AdminTagsPage from "@/components/admin/taxonomy/tags-panel";
 import { requireAdminSession } from "@/lib/auth/session";
 import { captureException } from "@/lib/sentry";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";

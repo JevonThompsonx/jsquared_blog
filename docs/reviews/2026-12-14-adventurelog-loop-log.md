@@ -164,3 +164,194 @@ committed as `3bff9e2`, merged into `main` as merge commit `1d8715a`, pushed to
      T3-native threads.
   3. Optionally verify offline reading in a browser on the deployed release
      (open a trip online, then disconnect the network).
+
+## Iteration 3 - 2026-12-14 - in-blog planner, admin cleanup, site trim
+
+Workspace: `t3-8a9ac985-3cd1adc888afab6d` on branch
+`t3/travel-planner-admin-site-trim`, cut from `origin/main` (`862a1de`).
+Owner intent: keep the self-hosted AdventureLog as the private planning
+backend, make the blog the primary planning UI (Wanderlog-like), then clean up
+the admin area and trim the public site. AdventureLog stays standalone; the
+blog integrates through its API only.
+
+Baseline (iteration 3 start): `pnpm run test` 230 files / 1,880 tests passed;
+`pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors, 2 pre-existing
+warnings (`cdn-image.tsx:79`, `worker-entry.ts:129`). AdventureLog health
+`{"ok":true,"backend":"reachable"}` on `127.0.0.1:8015`.
+
+### Plan and acceptance criteria
+
+| Phase | Acceptance criteria |
+| --- | --- |
+| P1 planner spike | Client exposes `createTrip`, `addItineraryItem`, `moveItineraryItem`, `deleteItineraryItem`, `searchPlaces`, all zod-validated and reusing `AdventureLogUnavailableError` without logging the key. `/admin/travel/[collectionId]` lists the day plan, searches a place, adds a stop and reorders it. Unit tests cover success/timeout/HTTP/malformed for the client and page render + one interaction. Live round-trip (create throwaway trip, add stop, move it, delete trip) recorded with IDs only. |
+| P2 write client | Trip create/patch (If-Match on patch), day create/patch, item create/patch/delete, note, checklist (+ item toggle), lodging and transportation create/patch. Mapped types carry no prices or reservation numbers unless a display flag opts in. Unit tests per operation and for one 412 re-read/retry. |
+| P3 planner UI | Day-by-day editor: add stop from search, recommended stops near a day, reorder, edit times, delete with confirm; notes/checklist toggle; lodging and transport forms; empty/loading/error/AdventureLog-down states; mobile layout; tests for main flows and degraded state. |
+| P4 travel admin simplification | One trip table (dates, checklist, publish state, linked post) replacing the Next trip + Upcoming + Blog publishing duplication. Publish/unpublish works for every trip including past ones. `unlinkTripFromPostAction` wired or deleted; unused `?error=` redirects surfaced or removed. One "Open AdventureLog ↗" link. |
+| P5 admin shell and cleanup | Persistent admin shell with 4 nav items (Posts, Travel, Wishlist, Organize). Wishlist list + one shared add/edit form; iOverlander prefill fixed; post-ID input replaced by a picker. The 5 unused `/api/admin/posts*` routes deleted after a caller check. Dead LinkEditorPanel/PostLinkPicker removed or wired. Dashboard decluttered (no auth hero when signed in, real edit page, no stale copy or page-jump controls). Categories/Tags/Seasons merged into `/admin/organize` with tabs. Editor advanced fields collapsed. Comments queue folded into post detail or global; Moderate hidden at 0 comments. |
+| P6 public site trim | Zero indexable URL loss. Shared `(blog)/layout.tsx` + PageHero/TaxonomyCard/SeasonIcon; /categories + /tags + /series indexes merged into /explore with 308 redirects and header/footer/sitemap/not-found updates; one map surface with a Stories ⇄ Wishlist toggle; /bookmarks folded into /account as a Saved tab with a redirect; password/email auth pages collapsed to redirect stubs; /cookies merged into /privacy; /about interest cards slimmed; /author/[id] comment excerpts removed; adjacent CopyLinkButton removed; sitemap/robots agree on /terms, /author/*, /wishlist/[slug], /trips/*. /travel left alone (owner gate). |
+| P7 gates and handoff | Full gates green with file/test counts recorded; docs/INDEX.md, docs/CHANGELOG.md, ADR status, runbook, AGENTS.md test counts and this log updated, including NOT VERIFIED items; exact deploy command reported for owner approval without deploying. |
+
+Per-item gate: `cd web && pnpm run test && pnpm exec tsc --noEmit && pnpm run lint`.
+Lint must stay at 0 errors; the 2 pre-existing warnings are allowed. No push,
+PR or deploy without the owner. Owner gates: /travel direction, production
+deploy, destructive schema or service changes, and any ADR/code contradiction.
+
+### P1 - planner spike: PASS
+
+- Hypothesis: the v0.14 write API can be driven from the existing server-side
+  client with the same fail-soft error type, and the admin page can chart a
+  trip without touching AdventureLog's UI.
+- Change: `web/src/lib/adventurelog/client.ts` gained `searchPlaces`,
+  `createTrip`, `addItineraryItem`, `moveItineraryItem`, `deleteItineraryItem`
+  (all zod-validated; `requestJson` now accepts a `RequestInit` and tolerates
+  `204`). New `/admin/travel/[collectionId]` page plus server actions for
+  add/move/delete; it lists the day plan, searches a place and adds it to a day
+  or Ideas, and reorders/removes stops.
+- Discovery: AdventureLog's Django CSRF check rejects `DELETE` unless the
+  request carries `Origin: <AdventureLog site origin>` ("Cross-site DELETE form
+  submissions are forbidden"); `Origin: http://127.0.0.1:8015` is rejected.
+  Added optional `ADVENTURELOG_ORIGIN` (documented in `web/.env.example`), sent
+  on non-GET/HEAD requests.
+- Commands run: `pnpm vitest run tests/unit/adventurelog-client.test.ts
+  tests/unit/admin-trip-planner-page.test.tsx` -> 2 files / 25 tests passed;
+  full gate `pnpm run test` -> 231 files / 1,898 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- Live round-trip (real instance, `ADVENTURELOG_ORIGIN` set, throwaway data
+  deleted afterwards): search "Paris" -> 4 results; created trip
+  `3cea8126-566b-415e-a4e9-0f734acc83a9`; created location
+  `97bf9067-5140-4831-8d7a-12361cfe2f03`; added item
+  `fbae0f05-819d-40c6-a15f-83df0563a2c3` on day 1; moved it to day 2; verified
+  by re-reading the plan; deleted the item. The trip and location were then
+  deleted with HTTP 204 each.
+- NOT VERIFIED: the production `ADVENTURELOG_ORIGIN` value is not set yet
+  (owner action at deploy); the planner page was not exercised in a browser
+  (unit render only).
+
+### P2 - complete the write client: PASS
+
+- Hypothesis: every planner record type can be written through the same
+  server-side client, keeping prices and reservation numbers out of mapped
+  results.
+- Change: `updateTrip` (If-Match, one 412 re-read/re-apply/retry, then a
+  conflict result), `createDay`/`updateDay`, `reorderItineraryItems`,
+  `createNote`/`updateNote`, `createChecklist`/`updateChecklist`,
+  `createLodging`/`updateLodging`,
+  `createTransportation`/`updateTransportation`. All responses are
+  zod-validated; lodging and transport mappings drop `price` and
+  `reservation_number`.
+- Discovery 1: Node's fetch sees weakened ETags (`W/"…"`) through the proxy
+  even though the stored validator is strong, so `If-Match` failed with 412.
+  `readEtag` now strips the `W/` marker (also used by the wishlist location
+  path).
+- Discovery 2: the OpenAPI schema says `PATCH /days/{id}` returns `PlanState`;
+  the running v0.14 returns the day object itself. `updateDay` validates the
+  day, not the documented wrapper.
+- Commands run: `pnpm vitest run tests/unit/adventurelog-client.test.ts` ->
+  30 tests passed; full gate `pnpm run test` -> 231 files / 1,909 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- Live check (throwaway records, all deleted afterwards): trip
+  `532506eb-b1b6-43aa-8357-a1c8f5ef0d21`; `updateTrip` ok with a new ETag;
+  days `49100df9-34d0-4d00-98d3-fa8ad1405d7f` and
+  `04285a07-9189-49aa-941e-1244d7eca36d`; note
+  `6fff50d0-d07e-432c-b85b-c64feb4859fc`; checklist
+  `494a91f3-5204-461f-8909-a6fa796d5c09`; lodging
+  `f26ac9cb-db22-4f86-89fa-74803da719d1`; transport
+  `827d90fb-a198-4c3f-9e07-2575cc1b1fcb`; item
+  `572fb8fe-8e12-4443-8df3-623ee919a199` reordered to day 2. Cleanup: notes,
+  checklists, lodging, transport and the trip each HTTP 204.
+- NOT VERIFIED: no UI consumes these yet (P3); `ADVENTURELOG_ORIGIN` is still
+  unset in the production env.
+
+### P3 - planner UI: PASS
+
+- Hypothesis: the admin planner can cover the Wanderlog-style loop (search,
+  add, recommend, reorder, edit times, remove, notes, checklists, lodging,
+  transport) with server-rendered forms, no client-side state.
+- Change: the `/admin/travel/[collectionId]` page is now the full editor. Day
+  plan with move up/down, inline time editing and a two-step remove; add-day
+  form; place search; recommended stops (category + day, anchored on the day's
+  first location or the trip's first point); notes; checklist item toggles and
+  checklist creation; lodging and transport creation. Added `loading.tsx` and
+  `error.tsx`. Layout is single-column on mobile and two columns from `lg`.
+- Client: `getRecommendations` (zod-validated, category enum from the API) and
+  trip location coordinates on `TripDetail`.
+- Commands run: `pnpm vitest run` on the planner page (11 tests) and the client
+  (30 tests); full gate `pnpm run test` -> 231 files / 1,917 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- Live note: `GET /api/recommendations` on the real instance answers HTTP 503
+  `upstream_error` ("No recommendation source is available right now"), so the
+  degraded branch is what a real request hits today; the success branch is
+  covered by the mocked client test. Every write the UI calls was live-verified
+  in P2.
+- NOT VERIFIED: recommendations with a working upstream source; real-browser
+  and mobile layout (unit render only).
+
+### P4 - simplify the travel admin: PASS
+
+- Hypothesis: one table over every AdventureLog trip can replace the Next
+  trip / Upcoming / Blog publishing duplication without losing a control.
+- Change: `/admin/travel` now renders a single table (trip, dates, checklist,
+  published state, linked post, actions) over `listTrips({limit:100})` rather
+  than upcoming trips only, so past trips can be published or unpublished too.
+  Each row has a publish form (slug + display flags) or an unpublish button.
+  The linked-post column shows the post and wires `unlinkTripFromPostAction`;
+  linking stays a compact form below the table. The unused `?error=` redirects
+  are now surfaced as a banner. Four AdventureLog pills became one
+  "Open AdventureLog ↗" link. When AdventureLog is down the page still lists
+  published trips with their unpublish controls.
+- DAL: `listTravelLinksWithPosts()` joins links to their post (title, slug).
+- Removed: `getTravelOverview`, `UpcomingTrip` and `TravelOverview` from the
+  client (the old page was their only consumer), plus their two obsolete tests;
+  the unconfigured case is now tested through `listUpcomingTrips`.
+- Commands run: `pnpm vitest run` on the travel page and DAL (10 tests); full
+  gate `pnpm run test` -> 231 files / 1,919 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- NOT VERIFIED: real-browser table layout; the publish button for a past trip
+  is unit-rendered, not clicked live.
+
+### P5 - admin shell and cleanup: PARTIAL
+
+- Done: persistent admin shell in `web/src/app/admin/layout.tsx` with four
+  nav items (Posts, Travel, Wishlist, Organize), account button and signed-in
+  label; per-page `SiteHeader` and the five Dashboard back-pills removed.
+  Categories/Tags/Seasons merged into `/admin/organize` tabs (panels and
+  actions moved to `components/admin/taxonomy`, old routes redirect). The
+  dashboard nav-card grid is gone. Five unused `/api/admin/posts*` routes were
+  deleted after `git grep` showed no in-repo caller (their route tests went
+  too); `[postId]/comments` and the revisions routes stay because the comments
+  panel and revision history call them. `LinkEditorPanel` and `PostLinkPicker`
+  had no production consumer and were deleted. The wishlist iOverlander
+  prefill is its own form now (it used to submit the create form) and the raw
+  post-id input is a post picker. The dashboard hides the auth hero when signed
+  in, moved the inline editor to `/admin/posts/[postId]/edit` (the old redirect
+  route is gone), dropped the stale GitHub/Cloudinary notes and the page-jump
+  and page-size controls, and hides "Moderate comments" at 0 comments.
+- Commands run: full gate after each chunk; final `pnpm run test` -> 225 files
+  / 1,876 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0
+  errors, 2 pre-existing warnings.
+- Remaining (not done, context budget): the wishlist still uses per-row inline
+  edit forms instead of one shared add/edit form (drawer or detail page); the
+  post editor's Song/External links/Series/Location fields are not yet
+  collapsed under "Advanced", and its static prose boxes and unused import
+  remain; the comments queue is still per-post rather than global/folded into
+  post detail.
+- NOT VERIFIED: browser layout of the new admin shell; all checks above are
+  unit/render-level.
+
+### P6 - public site trim: PARTIAL (owner decision applied)
+
+- Owner decision (2026-12-14): "/travel: I haven't used any travel routes yet
+  so you can delete if needed" -> delete, keeping `/trips/[slug]` canonical.
+- Change: removed `web/src/app/(blog)/travel/page.tsx`; no header, footer or
+  sitemap referenced it. ADR D7 and the runbook now say the index is gone and
+  the offline shell keeps its cached-trip listing. The rest of P6 (shared
+  layout, /explore merge, one map surface, bookmarks/account, auth stubs,
+  cookies/privacy, about, author, copy-link, SEO pass) is not done.
+- Commands run: `pnpm run test` -> 225 files / 1,875 tests passed;
+  `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
+  warnings.
+- NOT VERIFIED: browser check of /travel returning 404 after deploy.

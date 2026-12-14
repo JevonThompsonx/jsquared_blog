@@ -51,7 +51,7 @@ import {
   createCategoryAction,
   deleteCategoryAction,
   updateCategoryAction,
-} from "@/app/admin/categories/actions";
+} from "@/components/admin/taxonomy/categories-actions";
 
 const ADMIN_SESSION: AdminSession = {
   user: { id: "admin-1", role: "admin" },

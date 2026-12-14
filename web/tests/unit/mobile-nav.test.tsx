@@ -133,17 +133,11 @@ describe("MobileNav", () => {
     await openMenu();
 
     expect(container.textContent).toContain("Admin");
-    expect(container.textContent).toContain("Dashboard");
     expect(container.querySelector('a[href="/admin"]')).not.toBeNull();
-    expect(
-      container.querySelector('a[href="/admin/posts/new"]')?.textContent,
-    ).toContain("New post");
-    expect(
-      container.querySelector('a[href="/admin/wishlist"]')?.textContent,
-    ).toContain("Travel wishlist");
-    expect(
-      container.querySelector('a[href="/admin/tags"]')?.textContent,
-    ).toContain("Manage tags");
+    expect(container.textContent).toContain("Posts");
+    expect(container.textContent).toContain("Travel");
+    expect(container.textContent).toContain("Wishlist");
+    expect(container.textContent).toContain("Organize");
   });
 
   it("keeps admin destinations hidden for non-admin sessions", async () => {

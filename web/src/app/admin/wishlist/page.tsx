@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { WishlistLocationAutocomplete } from "@/components/admin/wishlist-location-autocomplete";
 import { requireAdminSession } from "@/lib/auth/session";
 import {
   listAdminWishlistPlaces,
   type AdminWishlistPlaceRecord,
 } from "@/server/dal/admin-wishlist-places";
+import {
+  listTravelPostOptions,
+  type TravelPostOption,
+} from "@/server/dal/travel";
 
 import {
   createWishlistPlaceAction,
   deleteWishlistPlaceAction,
   updateWishlistPlaceAction,
   checkOffWishlistPlaceAction,
+  importIOverlanderPlaceAction,
 } from "./actions";
 
 type WishlistSearchParams = Record<string, string | string[] | undefined>;
@@ -51,17 +55,22 @@ export default async function AdminWishlistPage({
     wishlistLoadFailed = true;
   }
 
+  let postOptions: TravelPostOption[] = [];
+  try {
+    postOptions = await listTravelPostOptions();
+  } catch (error) {
+    console.error("[admin wishlist] Failed to load post options", error);
+  }
+
   // Multi-site parent options (for parentId dropdown)
   const multiPlaces = places.filter((p) => p.itemType === "multi");
 
   return (
     <main
       id="main-content"
-      className="min-h-screen px-4 pb-12 pt-24 sm:px-6 lg:px-8"
+      className="min-h-screen px-4 pb-12 pt-6 sm:px-6 lg:px-8"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
-
       <section className="container mx-auto max-w-[min(92rem,calc(100vw-2rem))]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -76,12 +85,6 @@ export default async function AdminWishlistPage({
               photos, and optional detail pages for the public wishlist.
             </p>
           </div>
-          <Link
-            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-            href="/admin"
-          >
-            ← Dashboard
-          </Link>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
@@ -97,186 +100,26 @@ export default async function AdminWishlistPage({
               </p>
             </section>
           ) : (
-            <form
-              action={createWishlistPlaceAction}
-              className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
-              data-testid="admin-wishlist-create-form"
-            >
-              <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-                Add destination
-              </h2>
-              <div className="mt-5 space-y-4">
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Name
-                  </span>
-                  <input
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    name="name"
-                    required
-                    type="text"
-                  />
-                </label>
-                <WishlistLocationAutocomplete />
-
-                {/* Item type */}
-                <fieldset>
-                  <legend className="mb-2 text-sm font-medium text-[var(--text-primary)]">
-                    Item type
-                  </legend>
-                  <div className="flex flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        defaultChecked
-                        name="itemType"
-                        type="radio"
-                        value="single"
-                      />
-                      Single location
-                    </label>
-                    <label className="inline-flex items-center gap-2">
-                      <input name="itemType" type="radio" value="multi" />
-                      Multi-site area
-                    </label>
-                  </div>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    Multi-site: a geographic area containing child locations.
-                    Requires a detail slug.
+            <div className="space-y-6">
+              <form
+                action={importIOverlanderPlaceAction}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
+                data-testid="admin-wishlist-import-form"
+              >
+                <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+                  Import from iOverlander
+                </h2>
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                  Paste an iOverlander place URL to prefill the form below.
+                  Nothing is saved until you submit it.
+                </p>
+                {importError ? (
+                  <p
+                    className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700"
+                    role="alert"
+                  >
+                    {importError}
                   </p>
-                </fieldset>
-
-                {/* Detail level for single sites */}
-                <fieldset>
-                  <legend className="mb-2 text-sm font-medium text-[var(--text-primary)]">
-                    Detail page level
-                  </legend>
-                  <div className="flex flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        defaultChecked
-                        name="detailLevel"
-                        type="radio"
-                        value="full_page"
-                      />
-                      Full page (image, description, link)
-                    </label>
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        name="detailLevel"
-                        type="radio"
-                        value="name_location"
-                      />
-                      Name &amp; location only
-                    </label>
-                  </div>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    Name &amp; location: shows just the name and location on the
-                    detail page.
-                  </p>
-                </fieldset>
-
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Short description{" "}
-                    <span className="font-normal text-[var(--text-secondary)]">
-                      (optional, max 500 chars)
-                    </span>
-                  </span>
-                  <textarea
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    maxLength={500}
-                    name="description"
-                    rows={2}
-                  />
-                </label>
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Sort order
-                  </span>
-                  <input
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    defaultValue="0"
-                    name="sortOrder"
-                    step="1"
-                    type="number"
-                  />
-                </label>
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Optional link
-                  </span>
-                  <input
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    name="externalUrl"
-                    placeholder="https://example.com/place-guide"
-                    type="url"
-                  />
-                </label>
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Visited year{" "}
-                    <span className="font-normal text-[var(--text-secondary)]">
-                      (optional)
-                    </span>
-                  </span>
-                  <input
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    name="visitedYear"
-                    placeholder="2026"
-                    step="1"
-                    type="number"
-                  />
-                </label>
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Image URL{" "}
-                    <span className="font-normal text-[var(--text-secondary)]">
-                      (optional HTTPS image)
-                    </span>
-                  </span>
-                  <input
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    name="imageUrl"
-                    placeholder="https://images.example.com/place.jpg"
-                    type="url"
-                  />
-                </label>
-                <label className="block text-sm text-[var(--text-secondary)]">
-                  <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                    Detail page slug{" "}
-                    <span className="font-normal text-[var(--text-secondary)]">
-                      (optional; required for multi-site)
-                    </span>
-                  </span>
-                  <input
-                    className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                    name="detailSlug"
-                    placeholder="banff-gondola"
-                    type="text"
-                  />
-                </label>
-
-                {/* Parent selection for new single items */}
-                {multiPlaces.length > 0 ? (
-                  <label className="block text-sm text-[var(--text-secondary)]">
-                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                      Parent area{" "}
-                      <span className="font-normal text-[var(--text-secondary)]">
-                        (optional — assign to a multi-site parent)
-                      </span>
-                    </span>
-                    <select
-                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                      name="parentId"
-                    >
-                      <option value="">— None —</option>
-                      {multiPlaces.map((mp) => (
-                        <option key={mp.id} value={mp.id}>
-                          {mp.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
                 ) : null}
                 <div className="mt-4 flex flex-wrap items-end gap-3">
                   <label className="block min-w-0 flex-1 text-sm text-[var(--text-secondary)]">
@@ -285,6 +128,7 @@ export default async function AdminWishlistPage({
                     </span>
                     <input
                       className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      defaultValue={importUrl}
                       name="url"
                       placeholder="https://www.ioverlander.com/places/..."
                       required
@@ -298,14 +142,199 @@ export default async function AdminWishlistPage({
                     Prefill form
                   </button>
                 </div>
-                <button
-                  className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
-                  type="submit"
-                >
-                  Save destination
-                </button>
-              </div>
-            </form>
+              </form>
+
+              <form
+                action={createWishlistPlaceAction}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
+                data-testid="admin-wishlist-create-form"
+              >
+                <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+                  Add destination
+                </h2>
+                <div className="mt-5 space-y-4">
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Name
+                    </span>
+                    <input
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      defaultValue={importName}
+                      name="name"
+                      required
+                      type="text"
+                    />
+                  </label>
+                  <WishlistLocationAutocomplete />
+
+                  {/* Item type */}
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-[var(--text-primary)]">
+                      Item type
+                    </legend>
+                    <div className="flex flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
+                      <label className="inline-flex items-center gap-2">
+                        <input
+                          defaultChecked
+                          name="itemType"
+                          type="radio"
+                          value="single"
+                        />
+                        Single location
+                      </label>
+                      <label className="inline-flex items-center gap-2">
+                        <input name="itemType" type="radio" value="multi" />
+                        Multi-site area
+                      </label>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                      Multi-site: a geographic area containing child locations.
+                      Requires a detail slug.
+                    </p>
+                  </fieldset>
+
+                  {/* Detail level for single sites */}
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-[var(--text-primary)]">
+                      Detail page level
+                    </legend>
+                    <div className="flex flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
+                      <label className="inline-flex items-center gap-2">
+                        <input
+                          defaultChecked
+                          name="detailLevel"
+                          type="radio"
+                          value="full_page"
+                        />
+                        Full page (image, description, link)
+                      </label>
+                      <label className="inline-flex items-center gap-2">
+                        <input
+                          name="detailLevel"
+                          type="radio"
+                          value="name_location"
+                        />
+                        Name &amp; location only
+                      </label>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                      Name &amp; location: shows just the name and location on
+                      the detail page.
+                    </p>
+                  </fieldset>
+
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Short description{" "}
+                      <span className="font-normal text-[var(--text-secondary)]">
+                        (optional, max 500 chars)
+                      </span>
+                    </span>
+                    <textarea
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      maxLength={500}
+                      name="description"
+                      rows={2}
+                    />
+                  </label>
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Sort order
+                    </span>
+                    <input
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      defaultValue="0"
+                      name="sortOrder"
+                      step="1"
+                      type="number"
+                    />
+                  </label>
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Optional link
+                    </span>
+                    <input
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      name="externalUrl"
+                      placeholder="https://example.com/place-guide"
+                      type="url"
+                    />
+                  </label>
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Visited year{" "}
+                      <span className="font-normal text-[var(--text-secondary)]">
+                        (optional)
+                      </span>
+                    </span>
+                    <input
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      name="visitedYear"
+                      placeholder="2026"
+                      step="1"
+                      type="number"
+                    />
+                  </label>
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Image URL{" "}
+                      <span className="font-normal text-[var(--text-secondary)]">
+                        (optional HTTPS image)
+                      </span>
+                    </span>
+                    <input
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      name="imageUrl"
+                      placeholder="https://images.example.com/place.jpg"
+                      type="url"
+                    />
+                  </label>
+                  <label className="block text-sm text-[var(--text-secondary)]">
+                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                      Detail page slug{" "}
+                      <span className="font-normal text-[var(--text-secondary)]">
+                        (optional; required for multi-site)
+                      </span>
+                    </span>
+                    <input
+                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                      name="detailSlug"
+                      placeholder="banff-gondola"
+                      type="text"
+                    />
+                  </label>
+
+                  {/* Parent selection for new single items */}
+                  {multiPlaces.length > 0 ? (
+                    <label className="block text-sm text-[var(--text-secondary)]">
+                      <span className="mb-1 block font-medium text-[var(--text-primary)]">
+                        Parent area{" "}
+                        <span className="font-normal text-[var(--text-secondary)]">
+                          (optional — assign to a multi-site parent)
+                        </span>
+                      </span>
+                      <select
+                        className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
+                        name="parentId"
+                      >
+                        <option value="">— None —</option>
+                        {multiPlaces.map((mp) => (
+                          <option key={mp.id} value={mp.id}>
+                            {mp.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  <button
+                    className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
+                    type="submit"
+                  >
+                    Save destination
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
 
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-xl">
@@ -669,16 +698,29 @@ export default async function AdminWishlistPage({
                         <span className="mb-1 block font-medium text-[var(--text-primary)]">
                           Link to published post{" "}
                           <span className="font-normal text-[var(--text-secondary)]">
-                            (post id — clears from public wishlist on publish)
+                            (published post)
                           </span>
                         </span>
-                        <input
+                        <select
                           className="w-72 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--input-text)]"
                           defaultValue={place.linkedPostId ?? ""}
                           name="linkedPostId"
-                          placeholder="Leave blank to unlink"
-                          type="text"
-                        />
+                        >
+                          <option value="">No linked post</option>
+                          {postOptions.map((post) => (
+                            <option key={post.id} value={post.id}>
+                              {post.title}
+                            </option>
+                          ))}
+                          {place.linkedPostId &&
+                          !postOptions.some(
+                            (post) => post.id === place.linkedPostId,
+                          ) ? (
+                            <option value={place.linkedPostId}>
+                              Current link ({place.linkedPostId})
+                            </option>
+                          ) : null}
+                        </select>
                       </label>
                       <button
                         className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
