@@ -312,3 +312,32 @@ deploy, destructive schema or service changes, and any ADR/code contradiction.
   warnings.
 - NOT VERIFIED: real-browser table layout; the publish button for a past trip
   is unit-rendered, not clicked live.
+
+### P5 - admin shell and cleanup: PARTIAL
+
+- Done: persistent admin shell in `web/src/app/admin/layout.tsx` with four
+  nav items (Posts, Travel, Wishlist, Organize), account button and signed-in
+  label; per-page `SiteHeader` and the five Dashboard back-pills removed.
+  Categories/Tags/Seasons merged into `/admin/organize` tabs (panels and
+  actions moved to `components/admin/taxonomy`, old routes redirect). The
+  dashboard nav-card grid is gone. Five unused `/api/admin/posts*` routes were
+  deleted after `git grep` showed no in-repo caller (their route tests went
+  too); `[postId]/comments` and the revisions routes stay because the comments
+  panel and revision history call them. `LinkEditorPanel` and `PostLinkPicker`
+  had no production consumer and were deleted. The wishlist iOverlander
+  prefill is its own form now (it used to submit the create form) and the raw
+  post-id input is a post picker. The dashboard hides the auth hero when signed
+  in, moved the inline editor to `/admin/posts/[postId]/edit` (the old redirect
+  route is gone), dropped the stale GitHub/Cloudinary notes and the page-jump
+  and page-size controls, and hides "Moderate comments" at 0 comments.
+- Commands run: full gate after each chunk; final `pnpm run test` -> 225 files
+  / 1,876 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0
+  errors, 2 pre-existing warnings.
+- Remaining (not done, context budget): the wishlist still uses per-row inline
+  edit forms instead of one shared add/edit form (drawer or detail page); the
+  post editor's Song/External links/Series/Location fields are not yet
+  collapsed under "Advanced", and its static prose boxes and unused import
+  remain; the comments queue is still per-post rather than global/folded into
+  post detail.
+- NOT VERIFIED: browser layout of the new admin shell; all checks above are
+  unit/render-level.

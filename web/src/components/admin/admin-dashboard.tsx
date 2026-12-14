@@ -689,12 +689,14 @@ export function AdminDashboard({
                           >
                             Edit
                           </Link>
-                          <Link
-                            className="rounded-full border border-[var(--border)] px-3 py-2 text-center font-semibold text-[var(--accent)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                            href={`/admin/posts/${post.id}/comments`}
-                          >
-                            Moderate comments
-                          </Link>
+                          {post.commentCount > 0 ? (
+                            <Link
+                              className="rounded-full border border-[var(--border)] px-3 py-2 text-center font-semibold text-[var(--accent)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                              href={`/admin/posts/${post.id}/comments`}
+                            >
+                              Moderate comments
+                            </Link>
+                          ) : null}
                           {post.status === "published" ? (
                             <Link
                               className="rounded-full border border-[var(--border)] px-3 py-2 text-center font-semibold text-[var(--accent)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
