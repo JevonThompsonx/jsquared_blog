@@ -1,3 +1,5 @@
+import { LogoutLink } from "@/components/auth/logout-link";
+
 type SignedInAs = "admin" | "non-admin" | null;
 
 type AdminAuthButtonProps = {
@@ -7,23 +9,23 @@ type AdminAuthButtonProps = {
 export function AdminAuthButton({ signedInAs }: AdminAuthButtonProps) {
   if (signedInAs === "admin") {
     return (
-      <a
+      <LogoutLink
         className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
         href="/api/auth/logout?returnTo=%2Fadmin"
       >
         Sign out
-      </a>
+      </LogoutLink>
     );
   }
 
   if (signedInAs === "non-admin") {
     return (
-      <a
+      <LogoutLink
         className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
         href="/api/auth/logout?returnTo=%2Fadmin"
       >
         Sign out and switch account
-      </a>
+      </LogoutLink>
     );
   }
 

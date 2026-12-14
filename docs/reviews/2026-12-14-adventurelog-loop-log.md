@@ -100,7 +100,7 @@ the contract travels with the branch.
   strategy control, and an hourly agent run would create a worktree per run and
   spend tokens. Recommend a systemd timer on the wrapper instead.
 
-### Phase 7 - Offline reading in the blog PWA: NOT STARTED
+### Phase 7 - Offline reading in the blog PWA: NOT STARTED (completed in iteration 2)
 
 ### Phase 8 - Docs and gates: PARTIAL
 
@@ -116,9 +116,9 @@ the contract travels with the branch.
   migration 0029). Health `ok` after each; ledger 30/30.
 - E2E not run.
 
-### Overall
+### Overall (after iteration 1)
 
-- PASS: 1, 2, 4, 5, 6. PARTIAL: 3, 8. NOT STARTED: 7.
+- PASS: 1, 2, 4, 5, 6. PARTIAL: 3, 8. NOT STARTED: 7 (done in iteration 2).
 - No automation is registered by the owner's decision: no T3 task, cron or
   systemd timer for the wishlist sync. Run it by hand when asked.
 - Exact next actions for the owner:
@@ -126,3 +126,39 @@ the contract travels with the branch.
   2. Paste the T3 MCP key into T3 settings if AdventureLog tools are wanted in
      T3-native threads.
   3. Decide whether to proceed with Phase 7 (offline reading).
+
+## Iteration 2 - 2026-12-14
+
+Workspace: `t3-4166fb36-f879a63ba9674d85`, branch
+`t3/adventurelog-offline-reading` (branched from the AdventureLog integration
+branch after the documentation commits). Phase 7 was implemented on request;
+no commit, push or production deploy was performed.
+
+### Phase 7 - Offline reading in the blog PWA: PASS
+
+| Task | Evidence |
+| --- | --- |
+| Full trip detail API mapping | `web/src/lib/adventurelog/client.ts` now parses collection notes, checklists (names + checked state), lodging and transportations; resolves itinerary record names from collection records (v0.14 `object_name` is the model class); drops prices and reservation numbers from the mapped detail. `tests/unit/adventurelog-client.test.ts` covers the full mapping. |
+| Display-filtered cache model | `web/src/lib/travel/display.ts` produces the serializable `TripDisplay`; strips top-level notes and day note items when `showNotes` is false, so hidden notes cannot reach the cache. `tests/unit/trip-display.test.ts` passes. |
+| IndexedDB read cache | `web/src/lib/travel/offline-cache.ts` stores `{slug, collectionId, fetchedAt, trip}` in `j2-travel-offline` / `trips`, supports get/list (newest first)/clear and degrades to no-ops without IndexedDB. `tests/unit/offline-cache.test.ts` uses an in-test IndexedDB fake (3 tests). |
+| Trip page rendering and cache population | `/trips/[slug]` renders days/stops, top-level notes, checklists with checked counts, lodging and transport, and mounts `TripOfflineBanner` which writes the snapshot to IndexedDB, shows the offline "Fetched at `<fetchedAt>`" staleness banner, and offers Refresh only online. `tests/unit/trip-page.test.tsx`, `tests/unit/trip-offline-banner.test.tsx` pass. |
+| Offline shell | `web/public/offline.html`, `offline.js`, `offline.css` render `/trips/<slug>` and `/travel` from IndexedDB, show the staleness banner with `fetchedAt`, and expose Refresh when `navigator.onLine` returns. `tests/unit/offline-shell.test.ts` covers full-section rendering, cached-trip list and missing-trip message. |
+| Service worker rules | `web/public/sw.js` bumped to cache version `v5`, precaches the offline shell + assets, falls back to `/offline.html` on failed navigation, and adds `/trips` and `/travel` to uncached HTML. `/admin` and `/api` never-cache prefixes are unchanged; `/api/auth/logout` remains untouched. `tests/unit/sw.test.ts` verifies both rules, offline fallback and precache set. |
+| Cache cleared on sign-out | `web/src/components/auth/logout-link.tsx` clears IndexedDB before navigating to `/api/auth/logout`; wired into `admin-auth-button.tsx`, `comments.tsx` and `account-settings.tsx`, and account deletion clears the cache before sign-out. `tests/unit/logout-cache-clear.test.tsx` passes. |
+| Verification gates | `pnpm run test` -> 230 files / 1,880 tests passed (from `web/`); `pnpm exec tsc --noEmit` -> clean; `pnpm run lint` -> 0 errors, 2 pre-existing warnings (`cdn-image.tsx:79`, `worker-entry.ts:129`). |
+| Documentation | ADR status and Phase 7 row updated; runbook offline-reading section + shared-device caveat + known gaps; `docs/INDEX.md`, `docs/CHANGELOG.md`, root `AGENTS.md` travel/test facts updated. |
+
+### Overall (after iteration 2)
+
+- PASS: 1, 2, 4, 5, 6, 7. PARTIAL: 3 (Immich photo linking untested, T3 MCP key
+  pending), 8 (docs done, e2e not run).
+- No automation is registered by the owner's decision: no T3 task, cron or
+  systemd timer for the wishlist sync. Run it by hand when asked.
+- NOT VERIFIED: real-browser network-off verification and e2e; Phase 7 is on
+  the branch and has not been deployed to production (owner approval required).
+- Exact next actions for the owner:
+  1. Link a photo in AdventureLog to exercise the Immich integration end to end.
+  2. Paste the T3 MCP key into T3 settings if AdventureLog tools are wanted in
+     T3-native threads.
+  3. Review/approve deploying the Phase 7 branch (and optionally verify offline
+     reading in a browser on the deployed release).

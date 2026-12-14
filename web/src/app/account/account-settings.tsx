@@ -6,7 +6,9 @@ import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import { LogoutLink } from "@/components/auth/logout-link";
 import { useNextTheme } from "@/components/theme/theme-provider";
+import { clearOfflineTripCache } from "@/lib/travel/offline-cache";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]";
@@ -471,6 +473,7 @@ export function AccountSettings() {
       // away; otherwise the next request would recreate an empty account.
       // A full document navigation is required: the logout route clears
       // HttpOnly cookies and redirects to WorkOS.
+      await clearOfflineTripCache();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/api/auth/logout");
     } catch {
@@ -840,12 +843,12 @@ export function AccountSettings() {
         <p className="mb-5 text-sm text-[var(--text-secondary)]">
           You will be returned to the home page.
         </p>
-        <a
+        <LogoutLink
           className={`inline-flex rounded-lg border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--color-error-text)] transition-colors hover:opacity-90 ${FOCUS_RING}`}
           href="/api/auth/logout"
         >
           Sign out
-        </a>
+        </LogoutLink>
       </section>
     </div>
   );

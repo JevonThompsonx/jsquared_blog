@@ -81,6 +81,47 @@ const DETAIL: TripDetail = {
       ],
     },
   ],
+  notes: [
+    {
+      id: "note-1",
+      name: "Book dinner",
+      content: "Nepenthe at sunset",
+      date: "2027-03-01",
+    },
+  ],
+  checklists: [
+    {
+      id: "list-1",
+      name: "Packing",
+      items: [
+        { id: "ci-1", name: "Tent", isChecked: true },
+        { id: "ci-2", name: "Stove", isChecked: false },
+      ],
+    },
+  ],
+  lodging: [
+    {
+      id: "lodging-1",
+      name: "Campground",
+      description: "Site 12",
+      location: "Big Sur",
+      checkIn: "2027-03-01T15:00:00Z",
+      checkOut: "2027-03-03T11:00:00Z",
+    },
+  ],
+  transport: [
+    {
+      id: "transport-1",
+      type: "car",
+      name: "Road trip",
+      description: "Highway 1",
+      fromLocation: "Home",
+      toLocation: "Big Sur",
+      date: "2027-03-01T08:00:00Z",
+      endDate: "2027-03-01T12:00:00Z",
+      flightNumber: null,
+    },
+  ],
 };
 
 function params() {
@@ -127,6 +168,13 @@ describe("Trip page", () => {
     expect(html).toContain("Day 1");
     expect(html).toContain("Bixby Bridge");
     expect(html).toContain("Book dinner");
+    expect(html).toContain("Nepenthe at sunset");
+    expect(html).toContain("Packing");
+    expect(html).toContain("Tent");
+    expect(html).toContain("Campground");
+    expect(html).toContain("Road trip");
+    expect(html).toContain("Home");
+    expect(html).toContain("Refresh");
     expect(html).not.toContain("Admin preview");
   });
 
@@ -148,6 +196,8 @@ describe("Trip page", () => {
 
     expect(html).toContain("Bixby Bridge");
     expect(html).not.toContain("Book dinner");
+    expect(html).not.toContain("Nepenthe at sunset");
+    expect(html).toContain("Packing");
   });
 
   it("404s an unpublished trip for anonymous visitors", async () => {

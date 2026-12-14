@@ -16,9 +16,10 @@
 - **Added** migration `0028` with `travel_published_trips` and `post_travel_links`, and linked-trip cards on post pages.
 - **Added** migration `0029` mapping wishlist places to AdventureLog locations, the two-way sync core (field ownership, 150 m matching, no private imports, no auto-deletes, dry-run, `If-Match`/412 retry, visit seeding), and the manual CLI `pnpm run sync:adventurelog-wishlist`.
 - **Added** `deploy/adventurelog/` host contract, the operations runbook, the ADR, and the integration-worth assessment.
-- **Verified** 225 test files / 1,862 tests, typecheck, lint, migration apply/verify on a scratch database, a live trip with days and stops surviving a container restart, and a `pg_dump` restore into a scratch database.
+- **Added** Phase 7 offline reading in the blog PWA: the trip page now loads notes, checklists, lodging and transport, stores a display-filtered snapshot in IndexedDB (`j2-travel-offline`, with `fetchedAt`), shows an offline staleness banner and online Refresh action, and clears the cache on sign-out/account deletion. Service worker `v5` precaches `/offline.html`, `/offline.js` and `/offline.css`, falls back to the offline shell on failed navigations, never caches `/trips` or `/travel` HTML, and leaves the `/admin` and `/api` never-cache rules untouched.
+- **Verified** 230 test files / 1,880 tests, typecheck, lint (0 errors, 2 pre-existing warnings), migration apply/verify on a scratch database, a live trip with days and stops surviving a container restart, and a `pg_dump` restore into a scratch database.
 - **Verified** the live wishlist sync: 9 locations created, then converged (`unchanged: 9`, every other counter 0) on both apply and dry run.
-- **Not verified yet**: Immich photo linking end to end, and offline reading in the blog PWA. Automated sync is deliberately not set up.
+- **Not verified yet**: Immich photo linking end to end; offline reading in a real browser with the network disabled and production deployment of Phase 7 (branch only, awaiting owner approval). Automated sync is deliberately not set up.
 
 ### Lighthouse mobile performance
 

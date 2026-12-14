@@ -4,6 +4,8 @@ import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { LogoutLink } from "@/components/auth/logout-link";
+
 import { getAuthorHref } from "@/lib/utils";
 import {
   useCallback,
@@ -576,12 +578,12 @@ export function Comments({ postId }: { postId: string }) {
             value={newComment}
           />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <a
+            <LogoutLink
               className={`text-xs text-[var(--text-secondary)] underline-offset-2 hover:underline ${FOCUS_RING}`}
               href="/api/auth/logout"
             >
               Sign out
-            </a>
+            </LogoutLink>
             <button
               className={`rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60 ${FOCUS_RING}`}
               disabled={submitting || !newComment.trim()}

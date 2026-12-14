@@ -54,6 +54,8 @@ const collectionListSchema = z.object({
 });
 
 const checklistItemSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().optional(),
   is_checked: z.boolean(),
 });
 
@@ -61,6 +63,39 @@ const checklistSchema = z.object({
   id: z.string(),
   name: z.string(),
   items: z.array(checklistItemSchema),
+});
+
+const tripNoteSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  content: z.string().nullable().optional(),
+  date: z.string().nullable().optional(),
+});
+
+const tripLodgingSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
+  check_in: z.string().nullable().optional(),
+  check_out: z.string().nullable().optional(),
+});
+
+const tripTransportationSchema = z.object({
+  id: z.string(),
+  type: z.string().nullable().optional(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  date: z.string().nullable().optional(),
+  end_date: z.string().nullable().optional(),
+  from_location: z.string().nullable().optional(),
+  to_location: z.string().nullable().optional(),
+  flight_number: z.string().nullable().optional(),
+});
+
+const collectionLocationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
 });
 
 const collectionDetailSchema = z.object({
@@ -72,7 +107,11 @@ const collectionDetailSchema = z.object({
   day_count: z.number().int().nullable().optional(),
   status: z.string().nullable().optional(),
   timezone: z.string().optional(),
+  locations: z.array(collectionLocationSchema).optional(),
+  notes: z.array(tripNoteSchema).optional(),
   checklists: z.array(checklistSchema),
+  lodging: z.array(tripLodgingSchema).optional(),
+  transportations: z.array(tripTransportationSchema).optional(),
 });
 
 const itineraryDaySchema = z.object({
@@ -574,6 +613,46 @@ export type TripPlanDay = {
   items: TripPlanItem[];
 };
 
+export type TripNote = {
+  id: string;
+  name: string;
+  content: string | null;
+  date: string | null;
+};
+
+export type TripChecklistItem = {
+  id: string;
+  name: string;
+  isChecked: boolean;
+};
+
+export type TripChecklist = {
+  id: string;
+  name: string;
+  items: TripChecklistItem[];
+};
+
+export type TripLodging = {
+  id: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  checkIn: string | null;
+  checkOut: string | null;
+};
+
+export type TripTransport = {
+  id: string;
+  type: string | null;
+  name: string;
+  description: string | null;
+  fromLocation: string | null;
+  toLocation: string | null;
+  date: string | null;
+  endDate: string | null;
+  flightNumber: string | null;
+};
+
 export type TripDetail = {
   id: string;
   name: string;
@@ -583,6 +662,10 @@ export type TripDetail = {
   dayCount: number | null;
   status: string | null;
   days: TripPlanDay[];
+  notes: TripNote[];
+  checklists: TripChecklist[];
+  lodging: TripLodging[];
+  transport: TripTransport[];
 };
 
 /** Trip summary plus its day-by-day plan, resolved in one round of calls. */
@@ -601,11 +684,31 @@ export async function getTripDetail(
     ),
   ]);
 
+  // The itinerary item's `object_name` is the model class name in AdventureLog
+  // v0.14, not the record's display name. Resolve names from the collection's
+  // records so stops, notes, lodging and transport stay readable offline.
+  const recordNames = new Map<string, string>();
+  for (const location of collection.locations ?? []) {
+    recordNames.set(`location:${location.id}`, location.name);
+  }
+  for (const note of collection.notes ?? []) {
+    recordNames.set(`note:${note.id}`, note.name);
+  }
+  for (const lodging of collection.lodging ?? []) {
+    recordNames.set(`lodging:${lodging.id}`, lodging.name);
+  }
+  for (const transport of collection.transportations ?? []) {
+    recordNames.set(`transportation:${transport.id}`, transport.name);
+  }
+
   const planItems: TripPlanItem[] = items.map((item) => ({
     id: item.id,
     contentType: item.content_type,
     objectId: item.object_id,
-    objectName: item.object_name ?? null,
+    objectName:
+      recordNames.get(`${item.content_type}:${item.object_id}`) ??
+      item.object_name ??
+      null,
     dayIndex: item.day_index ?? null,
     order: item.order ?? null,
     startTime: item.start_time ?? null,
@@ -633,6 +736,40 @@ export async function getTripDetail(
           .filter((item) => item.dayIndex === day.index)
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
       })),
+    notes: (collection.notes ?? []).map((note) => ({
+      id: note.id,
+      name: note.name,
+      content: note.content ?? null,
+      date: note.date ?? null,
+    })),
+    checklists: collection.checklists.map((checklist) => ({
+      id: checklist.id,
+      name: checklist.name,
+      items: checklist.items.map((item, index) => ({
+        id: item.id ?? `${checklist.id}-${index}`,
+        name: item.name ?? "Item",
+        isChecked: item.is_checked,
+      })),
+    })),
+    lodging: (collection.lodging ?? []).map((lodging) => ({
+      id: lodging.id,
+      name: lodging.name,
+      description: lodging.description ?? null,
+      location: lodging.location ?? null,
+      checkIn: lodging.check_in ?? null,
+      checkOut: lodging.check_out ?? null,
+    })),
+    transport: (collection.transportations ?? []).map((transport) => ({
+      id: transport.id,
+      type: transport.type ?? null,
+      name: transport.name,
+      description: transport.description ?? null,
+      fromLocation: transport.from_location ?? null,
+      toLocation: transport.to_location ?? null,
+      date: transport.date ?? null,
+      endDate: transport.end_date ?? null,
+      flightNumber: transport.flight_number ?? null,
+    })),
   };
 }
 

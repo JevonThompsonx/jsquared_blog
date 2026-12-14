@@ -3,7 +3,7 @@
 One line per document in `docs/`. Start here when you need to know what exists and where the answer lives.
 
 - [`ARCHITECTURE.md`](./ARCHITECTURE.md) — System architecture, WorkOS AuthKit reader/admin flow, data model, API routes, deployment layout.
-- [`ADVENTURELOG-INTEGRATION.md`](./ADVENTURELOG-INTEGRATION.md) — ADR for the self-hosted AdventureLog travel planner: deployment, identity, API-only integration, publishing allowlist, wishlist sync contract, offline reading.
+- [`ADVENTURELOG-INTEGRATION.md`](./ADVENTURELOG-INTEGRATION.md) — ADR for the self-hosted AdventureLog travel planner: deployment, identity, API-only integration, publishing allowlist, wishlist sync contract, IndexedDB offline reading (Phase 7 implemented on branch, not deployed).
 - [`CODING.md`](./CODING.md) — Codemap: file patterns, conventions, component organization.
 - [`IMPROVEMENTS.md`](./IMPROVEMENTS.md) — Prioritized feature / tech-debt / security / perf backlog (M, S, P, F, R, D, O sections).
 - [`KNOWLEDGE_BASE.md`](./KNOWLEDGE_BASE.md) — Living reference of project gotchas (SQLite, Drizzle, Turso, React 19, Next.js). Append, update in place, never delete.
@@ -26,7 +26,7 @@ One line per document in `docs/`. Start here when you need to know what exists a
 - [`runbooks/workos-auth.md`](./runbooks/workos-auth.md) — WorkOS AuthKit keyless reader/admin auth: verified dashboard values, env, identity mapping, cutover, smoke, scripts, and rollback.
 - [`runbooks/public-auth.md`](./runbooks/public-auth.md) — Superseded pointer to the WorkOS AuthKit runbook.
 - [`runbooks/listmonk.md`](./runbooks/listmonk.md) — Self-hosted Listmonk operations: SMTP, double opt-in, backups, token rotation, rollback.
-- [`runbooks/adventurelog.md`](./runbooks/adventurelog.md) — AdventureLog operations on templetonbak: topology, identity, API keys, manual wishlist sync, backup/restore, upgrades, MCP, tunnel.
+- [`runbooks/adventurelog.md`](./runbooks/adventurelog.md) — AdventureLog operations on templetonbak: topology, identity, API keys, manual wishlist sync, blog PWA offline reading, backup/restore, upgrades, MCP, tunnel.
 
 ## Internal / local-only documents
 

@@ -4,6 +4,7 @@ import {
   AdventureLogUnavailableError,
   getChecklistProgress,
   getTravelOverview,
+  getTripDetail,
   listUpcomingTrips,
 } from "@/lib/adventurelog/client";
 
@@ -178,6 +179,175 @@ describe("AdventureLog client", () => {
       reason: "http",
       status: 503,
     });
+  });
+
+  it("loads a full trip detail with notes, checklists, lodging and transport", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith("/api/collections/trip-1")) {
+        return jsonResponse({
+          id: "trip-1",
+          name: "Big Sur",
+          description: "Coast weekend",
+          start_date: "2027-03-01",
+          end_date: "2027-03-03",
+          day_count: 1,
+          status: "upcoming",
+          locations: [{ id: "loc-1", name: "Bixby Bridge" }],
+          notes: [
+            {
+              id: "note-1",
+              name: "Book dinner",
+              content: "Nepenthe at sunset",
+              date: "2027-03-01",
+            },
+          ],
+          checklists: [
+            {
+              id: "list-1",
+              name: "Packing",
+              items: [
+                { id: "ci-1", name: "Tent", is_checked: true },
+                { id: "ci-2", name: "Stove", is_checked: false },
+              ],
+            },
+          ],
+          lodging: [
+            {
+              id: "lodging-1",
+              name: "Campground",
+              description: "Site 12",
+              location: "Big Sur",
+              check_in: "2027-03-01T15:00:00Z",
+              check_out: "2027-03-03T11:00:00Z",
+              price: "120.00",
+              reservation_number: "ABC123",
+            },
+          ],
+          transportations: [
+            {
+              id: "transport-1",
+              type: "car",
+              name: "Road trip",
+              description: "Highway 1",
+              from_location: "Home",
+              to_location: "Big Sur",
+              date: "2027-03-01T08:00:00Z",
+              end_date: "2027-03-01T12:00:00Z",
+              flight_number: null,
+              price: "50.00",
+            },
+          ],
+        });
+      }
+      if (url.endsWith("/api/collections/trip-1/days")) {
+        return jsonResponse([
+          {
+            id: "day-1",
+            index: 1,
+            date: "2027-03-01",
+            name: "Arrival",
+            description: "Drive down",
+          },
+        ]);
+      }
+      if (url.endsWith("/api/collections/trip-1/itinerary-items")) {
+        return jsonResponse([
+          {
+            id: "item-1",
+            content_type: "location",
+            object_id: "loc-1",
+            object_name: "location",
+            day_index: 1,
+            order: 0,
+            start_time: "09:00",
+            end_time: null,
+          },
+          {
+            id: "item-2",
+            content_type: "note",
+            object_id: "note-1",
+            object_name: "note",
+            day_index: 1,
+            order: 1,
+            start_time: null,
+            end_time: null,
+          },
+        ]);
+      }
+      throw new Error(`unexpected url ${url}`);
+    });
+
+    const trip = await getTripDetail("trip-1", {
+      config: CONFIG,
+      fetchImpl: fetchMock,
+    });
+
+    expect(trip.name).toBe("Big Sur");
+    expect(trip.days[0]?.items).toEqual([
+      {
+        id: "item-1",
+        contentType: "location",
+        objectId: "loc-1",
+        objectName: "Bixby Bridge",
+        dayIndex: 1,
+        order: 0,
+        startTime: "09:00",
+        endTime: null,
+      },
+      {
+        id: "item-2",
+        contentType: "note",
+        objectId: "note-1",
+        objectName: "Book dinner",
+        dayIndex: 1,
+        order: 1,
+        startTime: null,
+        endTime: null,
+      },
+    ]);
+    expect(trip.notes).toEqual([
+      {
+        id: "note-1",
+        name: "Book dinner",
+        content: "Nepenthe at sunset",
+        date: "2027-03-01",
+      },
+    ]);
+    expect(trip.checklists).toEqual([
+      {
+        id: "list-1",
+        name: "Packing",
+        items: [
+          { id: "ci-1", name: "Tent", isChecked: true },
+          { id: "ci-2", name: "Stove", isChecked: false },
+        ],
+      },
+    ]);
+    expect(trip.lodging).toEqual([
+      {
+        id: "lodging-1",
+        name: "Campground",
+        description: "Site 12",
+        location: "Big Sur",
+        checkIn: "2027-03-01T15:00:00Z",
+        checkOut: "2027-03-03T11:00:00Z",
+      },
+    ]);
+    expect(trip.transport).toEqual([
+      {
+        id: "transport-1",
+        type: "car",
+        name: "Road trip",
+        description: "Highway 1",
+        fromLocation: "Home",
+        toLocation: "Big Sur",
+        date: "2027-03-01T08:00:00Z",
+        endDate: "2027-03-01T12:00:00Z",
+        flightNumber: null,
+      },
+    ]);
+    expect(JSON.stringify(trip)).not.toContain("ABC123");
+    expect(JSON.stringify(trip)).not.toContain("120.00");
   });
 
   it("rejects a malformed payload", async () => {
