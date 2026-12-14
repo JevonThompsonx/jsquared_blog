@@ -255,6 +255,15 @@ export function AccountSettings() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [themeStatus, setThemeStatus] = useState<FieldStatus>("idle");
 
+  // Data export / account deletion
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deleteStatus, setDeleteStatus] = useState<
+    "idle" | "deleting" | "error"
+  >("idle");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   useEffect(() => {
     if (didInit.current || loading) return;
 
@@ -405,6 +414,68 @@ export function AccountSettings() {
       setTimeout(() => setThemeStatus("idle"), 3000);
     } else {
       setThemeStatus("error");
+    }
+  }
+
+  async function handleExportData() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const res = await fetch("/api/account/export");
+      if (!res.ok) {
+        setExportError("Failed to prepare your data. Please try again.");
+        return;
+      }
+
+      const blob = await res.blob();
+      const filename = `j2-account-export-${new Date()
+        .toISOString()
+        .slice(0, 10)}.json`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError("Failed to prepare your data. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeleteStatus("deleting");
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteConfirmation }),
+      });
+
+      if (!res.ok) {
+        const json: unknown = await res.json().catch(() => null);
+        const message =
+          json && typeof json === "object" && "error" in json
+            ? String((json as { error: unknown }).error)
+            : "Failed to delete account.";
+        setDeleteError(message);
+        setDeleteStatus("error");
+        return;
+      }
+
+      // The WorkOS identity outlives the local account, so sign out right
+      // away; otherwise the next request would recreate an empty account.
+      // A full document navigation is required: the logout route clears
+      // HttpOnly cookies and redirects to WorkOS.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/api/auth/logout");
+    } catch {
+      setDeleteError("Failed to delete account. Please try again.");
+      setDeleteStatus("error");
     }
   }
 
@@ -679,6 +750,86 @@ export function AccountSettings() {
           managed by WorkOS AuthKit. Use the hosted sign-in page to update your
           account.
         </p>
+      </section>
+
+      {/* Your data */}
+      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
+        <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
+          Your data
+        </h2>
+        <p className="mb-5 text-sm text-[var(--text-secondary)]">
+          Download a copy of what this site stores about you: your profile,
+          comments, likes and bookmarks, as a JSON file.
+        </p>
+        <button
+          className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+          disabled={exporting}
+          onClick={() => void handleExportData()}
+          type="button"
+        >
+          {exporting ? "Preparing…" : "Download my data"}
+        </button>
+        {exportError ? (
+          <p
+            className="mt-3 text-sm text-[var(--color-error-text)]"
+            role="alert"
+          >
+            {exportError}
+          </p>
+        ) : null}
+      </section>
+
+      {/* Delete account */}
+      <section className="mb-6 rounded-2xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] p-6 shadow-sm">
+        <h2 className="mb-4 text-xl font-semibold text-[var(--color-error-text)]">
+          Delete account
+        </h2>
+        <p className="mb-2 text-sm text-[var(--text-secondary)]">
+          This permanently removes your profile, comments, likes and bookmarks
+          from this site. It cannot be undone. Your WorkOS sign-in identity is
+          managed by WorkOS, and you are signed out afterwards.
+        </p>
+        <p className="mb-4 text-sm text-[var(--text-secondary)]">
+          Prefer a copy first? Use “Download my data” above.
+        </p>
+        <label
+          className="mb-1 block text-sm font-medium text-[var(--text-primary)]"
+          htmlFor="delete-account-confirmation"
+        >
+          Type DELETE to confirm
+        </label>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            aria-describedby={deleteError ? "delete-account-error" : undefined}
+            aria-invalid={deleteError ? true : undefined}
+            autoComplete="off"
+            className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
+            id="delete-account-confirmation"
+            onChange={(e) => setDeleteConfirmation(e.target.value)}
+            placeholder="DELETE"
+            type="text"
+            value={deleteConfirmation}
+          />
+          <button
+            className={`rounded-lg border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--color-error-text)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+            disabled={
+              deleteConfirmation !== "DELETE" || deleteStatus === "deleting"
+            }
+            onClick={() => void handleDeleteAccount()}
+            type="button"
+          >
+            {deleteStatus === "deleting" ? "Deleting…" : "Delete my account"}
+          </button>
+        </div>
+        {deleteError ? (
+          <p
+            className="mt-3 text-sm text-[var(--color-error-text)]"
+            id="delete-account-error"
+            role="alert"
+          >
+            {deleteError}
+          </p>
+        ) : null}
       </section>
 
       {/* Sign out */}
