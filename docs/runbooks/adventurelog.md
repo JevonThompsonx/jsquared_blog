@@ -16,7 +16,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | MCP | Running; registered in OpenCode; T3 optional |
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
-| Offline reading in the blog PWA | Not started |
+| Offline reading in the blog PWA | Implemented on branch (IndexedDB cache + offline shell); production deploy pending owner approval |
 
 ## Topology
 
@@ -171,6 +171,32 @@ The bundle keeps `@libsql/client` external and resolves it through the
 - **Missing record**: the AdventureLog location was deleted. The sync never
   deletes the wishlist row; clear the mapping deliberately if that is intended.
 
+## Offline reading in the blog PWA
+
+The blog service worker (`web/public/sw.js`, cache version `v5`) caches the
+public offline shell (`/offline.html`, `/offline.js`, `/offline.css`) and always
+falls back to it when a navigation fails offline. It still never touches
+`/admin`, `/api`, or the other private paths, and it never stores `/trips` or
+`/travel` HTML in the HTTP cache.
+
+Open a trip page while online (admin preview or a published trip) to populate
+the browser's IndexedDB database `j2-travel-offline` (store `trips`, keyed by
+trip slug). The snapshot contains the display-filtered trip (days/stops,
+notes/checklists, lodging/transport) and a `fetchedAt` timestamp, with notes
+removed when the publish flag hides them, and no costs or reservation numbers.
+Offline, `/trips/<slug>` renders from that snapshot with an "Offline — showing
+cached trip data" banner including `fetchedAt`; `/travel` lists saved trips.
+When online, the trip page and offline shell show a Refresh action.
+
+Signing out from the blog (or deleting the account) clears the IndexedDB cache
+before navigating to `/api/auth/logout`. Clearing browser site data also
+removes it. Shared-device caveat: the cache lives in the browser profile until
+sign-out or site-data clearing, same as the offline trip data design in the ADR.
+
+To change the offline shell, bump `CACHE_VERSION` in `web/public/sw.js` so
+activation drops the old cache. Production only registers the service worker on
+HTTPS, so local HTTP testing does not exercise it unless served securely.
+
 ## Backups and restore
 
 `adventurelog-backup.timer` runs daily at 02:30 local (before the 03:00 restic
@@ -216,5 +242,6 @@ config is backed up at
 ## Known gaps
 
 - Photo linking in Immich is not exercised end to end.
-- Offline reading in the blog PWA is not implemented.
+- Offline reading is covered by unit/jsdom/service-worker tests and not yet
+  verified in a real browser with the network disabled or deployed to production.
 - No automated wishlist sync by decision; run it manually.

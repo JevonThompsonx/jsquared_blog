@@ -1,7 +1,7 @@
 // Build version for the caching rules. Bump CACHE_VERSION whenever the rules or
 // the precache set change: activation deletes every older `j2-adventures-*`
 // cache, so a deploy that changes this file starts from a clean slate.
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v5";
 const CACHE_NAME = `j2-adventures-cache-${CACHE_VERSION}`;
 const STATIC_ASSET_EXTENSION_PATTERN =
   /\.(css|js|woff2?|png|jpe?g|gif|svg|webp|ico)$/i;
@@ -21,12 +21,15 @@ const NEVER_CACHE_PATH_PREFIXES = [
 ];
 
 // HTML that changes on every publish is not worth an offline copy; a stale
-// article is worse than the offline fallback.
-const UNCACHED_HTML_PATH_PREFIXES = ["/posts/"];
+// article is worse than the offline fallback. Trip/travel HTML carries private
+// trip data and must never enter the HTTP cache; the offline shell reads the
+// IndexedDB read cache instead.
+const UNCACHED_HTML_PATH_PREFIXES = ["/posts", "/trips", "/travel"];
 
 // Assets to cache immediately on install (only stored when the response is
-// actually cacheable — the current HTML shell is served `no-store`).
-const PRECACHE_ASSETS = ["/"];
+// actually cacheable — the current HTML shell is served `no-store`). The
+// offline shell and its assets render cached trips from IndexedDB.
+const PRECACHE_ASSETS = ["/", "/offline.html", "/offline.js", "/offline.css"];
 
 function isStaticAssetPath(pathname) {
   return STATIC_ASSET_EXTENSION_PATTERN.test(pathname);
@@ -116,7 +119,12 @@ async function handleNavigation(request, pathname) {
       return cachedResponse;
     }
 
-    // If not in cache, fallback to generic root or offline page if cached
+    // Prefer the offline shell: it reads cached trips from IndexedDB without
+    // putting private trip data in the HTTP cache.
+    const offlineShell = await caches.match("/offline.html");
+    if (offlineShell) return offlineShell;
+
+    // Otherwise fall back to the generic root if cached.
     const fallback = await caches.match("/");
     if (fallback) return fallback;
 

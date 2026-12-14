@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–6 (2–3 completed by the owner), Phase 7 pending. Automated sync deliberately not scheduled. |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (e2e not run). Automated sync deliberately not scheduled. Phase 7 is on the branch and not yet deployed to production. |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -264,7 +264,7 @@ Estimates are rough and exclude waiting on upstream or deployment surprises.
 | 4 | PASS - widget, publish controls, post-link picker |
 | 5 | PASS - allowlist pages and post cards |
 | 6 | PASS - core, migration 0029, manual runner applied and converged; no automation by decision |
-| 7 | NOT STARTED - offline read cache |
+| 7 | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached |
 | 8 | PARTIAL - docs updated; e2e not run |
 
 Operating instructions, including how to run the sync by hand and rebuild its
