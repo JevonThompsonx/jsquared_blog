@@ -43,19 +43,11 @@ function getDashboardRoute(
 }
 
 function getAdminEditorRoute(
-  params: URLSearchParams,
   postId: string,
   flag?: "cloned",
-): "/admin" | `/admin?${string}` {
-  const nextParams = new URLSearchParams(params.toString());
-  nextParams.set("postId", postId);
-
-  if (flag) {
-    nextParams.set(flag, "1");
-  }
-
-  const query = nextParams.toString();
-  return query ? `/admin?${query}` : "/admin";
+): `/admin/posts/${string}/edit${string}` {
+  const suffix = flag ? `?${flag}=1` : "";
+  return `/admin/posts/${postId}/edit${suffix}`;
 }
 
 function formatBulkResultMessage(result: PostPublishResult): string {
@@ -72,24 +64,6 @@ function formatBulkResultMessage(result: PostPublishResult): string {
   }
 
   return parts.join(" ");
-}
-
-function clampPageNumber(value: number, totalPages: number): number {
-  return Math.min(Math.max(value, 1), totalPages);
-}
-
-function parsePageJumpValue(value: string, totalPages: number): number | null {
-  const trimmedValue = value.trim();
-  if (!trimmedValue) {
-    return null;
-  }
-
-  const parsedValue = Number.parseInt(trimmedValue, 10);
-  if (!Number.isFinite(parsedValue)) {
-    return null;
-  }
-
-  return clampPageNumber(parsedValue, totalPages);
 }
 
 function getVisiblePageNumbers(page: number, totalPages: number): number[] {
@@ -130,7 +104,6 @@ export function AdminDashboard({
   const [isPending, startTransition] = useTransition();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(postsResult.filters.query);
-  const [pageJumpInput, setPageJumpInput] = useState(String(postsResult.page));
   const [deleteConfirm, setDeleteConfirm] = useState<{
     ids: string[];
     titles: string[];
@@ -151,11 +124,6 @@ export function AdminDashboard({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync controlled input with URL param changes
     setSearchInput(activeQuery);
   }, [activeQuery]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync controlled input with page changes
-    setPageJumpInput(String(page));
-  }, [page]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset selection when filters change
@@ -246,16 +214,6 @@ export function AdminDashboard({
     router.push(getDashboardRoute(params));
   };
 
-  const handlePageJump = () => {
-    const nextPage = parsePageJumpValue(pageJumpInput, totalPages);
-    if (!nextPage || nextPage === page) {
-      setPageJumpInput(String(page));
-      return;
-    }
-
-    updateFilters({ page: nextPage });
-  };
-
   const handleBulkPublish = () => {
     if (selectedPostIds.size === 0) return;
     startTransition(async () => {
@@ -321,7 +279,7 @@ export function AdminDashboard({
         setTimeout(() => {
           setToastMessage(null);
         }, 4000);
-        router.push(getAdminEditorRoute(searchParams, result.postId, "cloned"));
+        router.push(getAdminEditorRoute(result.postId, "cloned"));
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Unknown error";
         setToastMessage(`Failed to clone post: ${message}`);
@@ -727,7 +685,7 @@ export function AdminDashboard({
                           </button>
                           <Link
                             className="rounded-full border border-[var(--border)] px-3 py-2 text-center font-semibold text-[var(--accent)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                            href={getAdminEditorRoute(searchParams, post.id)}
+                            href={getAdminEditorRoute(post.id)}
                           >
                             Edit
                           </Link>
@@ -817,64 +775,6 @@ export function AdminDashboard({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 2xl:justify-end">
-                    <div className="flex items-center gap-2 rounded-full border border-[var(--border)] px-2 py-1">
-                      <label
-                        className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]"
-                        htmlFor="admin-page-jump"
-                      >
-                        Jump
-                      </label>
-                      <input
-                        id="admin-page-jump"
-                        type="number"
-                        min={1}
-                        max={totalPages}
-                        inputMode="numeric"
-                        value={pageJumpInput}
-                        onChange={(event) =>
-                          setPageJumpInput(event.target.value)
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            event.preventDefault();
-                            handlePageJump();
-                          }
-                        }}
-                        className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-center text-sm text-[var(--foreground)]"
-                        aria-label="Jump to page"
-                      />
-                      <button
-                        type="button"
-                        onClick={handlePageJump}
-                        className="rounded-full border border-[var(--border)] px-3 py-1.5 font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--accent-soft)]"
-                      >
-                        Go
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-1 rounded-full border border-[var(--border)] p-1">
-                      {[12, 24, 48].map((size) => {
-                        const isActiveSize = postsResult.pageSize === size;
-
-                        return (
-                          <button
-                            key={size}
-                            type="button"
-                            onClick={() =>
-                              updateFilters({ pageSize: size, page: 1 })
-                            }
-                            className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
-                              isActiveSize
-                                ? "bg-[var(--primary)] text-[var(--on-primary)]"
-                                : "text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-                            }`}
-                            aria-pressed={isActiveSize}
-                            aria-label={`Show ${size} posts per page`}
-                          >
-                            {size}/page
-                          </button>
-                        );
-                      })}
-                    </div>
                     <button
                       type="button"
                       onClick={() => updateFilters({ page: page - 1 })}
@@ -904,8 +804,6 @@ export function AdminDashboard({
               Operational notes
             </p>
             <ul className="mt-4 space-y-3 text-sm leading-7 text-[var(--muted)]">
-              <li>GitHub admin access is locked to your numeric allowlist.</li>
-              <li>Cloudinary uploads now feed the native editor directly.</li>
               <li>
                 Turso remains the working source for the new Next.js surface.
               </li>
