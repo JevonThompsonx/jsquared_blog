@@ -268,6 +268,16 @@ Estimates are rough and exclude waiting on upstream or deployment surprises.
 | 7 | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached. Deployed in release `20261214T204313` (commit `1d8715a`). |
 | 8 | PARTIAL - docs updated; e2e not run |
 
+### In-blog planner (2026-12-14)
+
+The blog is now the primary planning UI. `/admin/travel/[collectionId]` edits
+AdventureLog trips through the write client (days and itinerary items, notes,
+checklists, lodging, transport, place search and recommendations), while
+`/admin/travel` is a single trip table with publishing controls. AdventureLog's
+own UI remains the escape hatch. The public `/travel` index was removed by owner
+decision; `/trips/[slug]` is canonical. Deployed in release `20261214T233837`
+(merge commit `cf33c6e`).
+
 Operating instructions, including how to run the sync by hand and rebuild its
 bundle, are in [`docs/runbooks/adventurelog.md`](./runbooks/adventurelog.md).
 Integration worth is assessed in

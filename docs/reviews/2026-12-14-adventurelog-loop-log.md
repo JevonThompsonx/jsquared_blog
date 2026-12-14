@@ -355,3 +355,35 @@ deploy, destructive schema or service changes, and any ADR/code contradiction.
   `pnpm exec tsc --noEmit` clean; `pnpm run lint` -> 0 errors, 2 pre-existing
   warnings.
 - NOT VERIFIED: browser check of /travel returning 404 after deploy.
+
+## Iteration 3 wrap-up - 2026-12-14
+
+Owner instruction: delete `/travel` if unused, then merge, push and deploy.
+That was done from `t3/travel-planner-admin-site-trim`:
+
+- Merge commit `cf33c6e` on `main`, pushed to `origin/main`, host verified, and
+  deployed as release `20261214T233837` (previous `20261214T204313`).
+  Pre-migration backup `blog-20261214-2338.db`; ledger 30/30; 24 tables / 55
+  indexes; schema verification passed.
+- `ADVENTURELOG_ORIGIN=https://travel.jsquaredadventures.com` added to
+  `/srv/blog/shared/.env` (backup `.env.bak-20261214-153734-adventurelog-origin`,
+  mode 600 blog:blog) so planner deletes no longer hit Django's Origin check.
+- Post-deploy checks: internal and public `/api/health` report `ok`,
+  `jsquared-blog.service` active, `/travel` -> 404, `/admin` -> 200.
+- NOT VERIFIED: no published trip exists yet, so `/trips/[slug]` has no live
+  page to check; real-browser planner/admin layout; recommendations against a
+  working upstream source (the instance answers 503 `upstream_error`); e2e.
+
+### Remaining queue for a continuation session
+
+- P5 remainder: one shared wishlist add/edit form (drawer or detail page);
+  post-editor "Advanced" collapse for Song/External links/Series/Location plus
+  the static prose boxes and unused import; comments queue global or folded
+  into post detail.
+- P6 remainder: shared `(blog)/layout.tsx` + PageHero/TaxonomyCard/SeasonIcon;
+  merge /categories + /tags + /series indexes into /explore with 308s; one map
+  surface with a Stories/Wishlist toggle; fold /bookmarks into /account as a
+  Saved tab; collapse password/email auth pages into redirect stubs; merge
+  /cookies into /privacy; slim /about interest cards; trim /author/[id]; remove
+  the adjacent CopyLinkButton; SEO consistency pass. (`/travel` is done.)
+- P7: e2e, final gates, and any further doc updates.

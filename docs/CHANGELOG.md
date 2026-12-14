@@ -8,6 +8,16 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Travel planner, admin shell and site trim (2026-12-14)
+
+- **Added** the in-blog trip planner: the server-side AdventureLog write client (trip/day/itinerary/note/checklist/lodging/transport, zod-validated, one `If-Match`/412 retry, no prices or reservation numbers in mapped results) and `/admin/travel/[collectionId]` with a day-by-day editor, place search, recommended stops, inline times, two-step removal, notes, checklist toggles, lodging and transport forms, and loading/error/down states.
+- **Added** `ADVENTURELOG_ORIGIN` (sent on writes; AdventureLog rejects `DELETE` without a matching Origin) and ETag normalization for weakened proxy ETags.
+- **Changed** the admin surface into a persistent shell with four nav items (Posts, Travel, Wishlist, Organize); Categories/Tags/Seasons now live as tabs on `/admin/organize`; `/admin/travel` is one trip table with per-row publish/unpublish (past trips included), linked post and unlink; the post editor moved to `/admin/posts/[postId]/edit`; the wishlist iOverlander prefill and post picker were fixed.
+- **Removed** the admin-only `/travel` index (owner decision; `/trips/[slug]` stays canonical), five unused `/api/admin/posts*` routes, `LinkEditorPanel` and `PostLinkPicker`.
+- **Verified** 225 test files / 1,875 tests, typecheck and lint (0 errors, 2 pre-existing warnings); live AdventureLog round-trips for every write type with throwaway records deleted afterwards.
+- **Deployed** release `20261214T233837` from merge commit `cf33c6e` on `main`: ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` ok, `/travel` 404, `jsquared-blog.service` active.
+- **Not verified yet**: real-browser planner/admin layout; recommendations against a working upstream source (the instance currently answers 503); the remaining cleanup (wishlist shared form, editor Advanced collapse, comments queue) and most of the public-site trim.
+
 ### AdventureLog travel integration
 
 - **Added** the self-hosted AdventureLog stack on templetonbak: pinned `adventurelog:v0.14.0` + `postgis:16-3.5` + the MCP server, loopback-bound `8015`/`8017`, `travel.jsquaredadventures.com` through the existing tunnel, daily PostgreSQL/media backup with a rehearsed restore, and `/srv/adventurelog` in the restic coverage.

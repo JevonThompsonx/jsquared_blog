@@ -68,7 +68,7 @@ Never print or commit these values.
 | `/srv/adventurelog/keys/t3-mcp.key` | 600 hermes | T3 MCP key (not registered) |
 | `/srv/adventurelog/workos-connect.json` | 600 hermes | WorkOS Connect application metadata |
 | `/srv/adventurelog/workos-connect-secret.json` | 600 hermes | WorkOS client secret |
-| `/srv/blog/shared/.env` | 600 blog | blog runtime: `ADVENTURELOG_BASE_URL`, `ADVENTURELOG_API_KEY` |
+| `/srv/blog/shared/.env` | 600 blog | blog runtime: `ADVENTURELOG_BASE_URL`, `ADVENTURELOG_API_KEY`, and the non-secret public `ADVENTURELOG_ORIGIN` (Django rejects `DELETE` without a matching Origin) |
 
 AdventureLog has no read-only API keys (v0.14). One key per client; revoke and
 recreate if one leaks. Keys are listed in AdventureLog under
