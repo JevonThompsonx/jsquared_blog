@@ -52,9 +52,10 @@ if (
 const standalone = path.join(webRoot, ".next", "standalone");
 const appDir = path.join(standalone, "web");
 const releaseAppDir = path.join(outputDir, "web");
+const standaloneStore = path.join(standalone, "node_modules", ".pnpm");
+const workspaceStore = path.join(webRoot, "..", "node_modules", ".pnpm");
 
-async function findPnpmPackage(prefix) {
-  const store = path.join(standalone, "node_modules", ".pnpm");
+async function findPackageInStore(store, prefix) {
   const entries = (await readdir(store))
     .filter((entry) => entry.startsWith(prefix))
     // Prefer the shortest match: peer-variant dirs append `_<peer>@<version>`,
@@ -64,17 +65,19 @@ async function findPnpmPackage(prefix) {
 
   for (const entry of entries) {
     const candidate = path.join(store, entry, "node_modules", packageName);
-    try {
-      const stat = await import("node:fs/promises").then((fs) =>
-        fs.stat(candidate),
-      );
-      if (stat.isDirectory()) return candidate;
-    } catch {
-      // keep looking
-    }
+    const entryStat = await stat(candidate).catch(() => null);
+    if (entryStat?.isDirectory()) return candidate;
   }
 
-  throw new Error(`Cannot find ${prefix} in ${store}`);
+  return null;
+}
+
+async function findPnpmPackage(prefix) {
+  const found = await findPackageInStore(standaloneStore, prefix);
+  if (!found) {
+    throw new Error(`Cannot find ${prefix} in ${standaloneStore}`);
+  }
+  return found;
 }
 
 async function linkRuntimePackage(packageName, relativeTarget) {
@@ -87,6 +90,69 @@ async function linkRuntimePackage(packageName, relativeTarget) {
     path.join(outputDir, relativeTarget),
   );
   await symlink(linkTarget, targetDir, "dir");
+}
+
+/**
+ * Node resolves a package's own imports from its real location inside the
+ * pnpm store, so a store package that imports a peer needs pnpm's hoisted
+ * `node_modules/.pnpm/node_modules` link. Next's tracing does not always copy
+ * it (drizzle-orm/libsql imports @libsql/client and failed without it), so
+ * recreate the link when the hoisted directory is present.
+ */
+async function linkHoistedPackage(packageName, relativeTarget) {
+  const hoistedDir = path.join(
+    outputDir,
+    "node_modules",
+    ".pnpm",
+    "node_modules",
+  );
+  const existing = await stat(path.join(hoistedDir, packageName)).catch(
+    () => null,
+  );
+  if (existing) return;
+
+  const targetDir = path.join(hoistedDir, packageName);
+  await mkdir(path.dirname(targetDir), { recursive: true });
+  await rm(targetDir, { recursive: true, force: true });
+  const linkTarget = path.relative(
+    path.dirname(targetDir),
+    path.join(outputDir, relativeTarget),
+  );
+  await symlink(linkTarget, targetDir, "dir");
+}
+
+/**
+ * Next's tracing can drop optional native dependencies, so libsql's platform
+ * binary may be missing from the release store. Copy it from the workspace
+ * store (where the builder installed it) and expose it through pnpm's hoisted
+ * directory so `libsql` can resolve it.
+ */
+function libsqlNativePackageName() {
+  if (process.platform !== "linux") return null;
+  const libc = process.report?.getReport?.().header?.glibcVersionRuntime
+    ? "gnu"
+    : "musl";
+  return `@libsql/linux-${process.arch}-${libc}`;
+}
+
+async function linkStorePackage(packageName) {
+  const prefix = `${packageName.replace("/", "+")}@`;
+  const source = await findPackageInStore(workspaceStore, prefix);
+  if (!source) return false;
+
+  const relative = path.relative(workspaceStore, source);
+  const destination = path.join(outputDir, "node_modules", ".pnpm", relative);
+  const existing = await stat(destination).catch(() => null);
+  if (!existing) {
+    await mkdir(path.dirname(destination), { recursive: true });
+    await cp(source, destination, { recursive: true, verbatimSymlinks: true });
+  }
+
+  await linkHoistedPackage(
+    packageName,
+    path.join("node_modules", ".pnpm", relative),
+  );
+  return true;
 }
 
 await rm(outputDir, { recursive: true, force: true });
@@ -147,6 +213,14 @@ await linkRuntimePackage(
   "@libsql/client",
   path.relative(standalone, libsqlClientDir),
 );
+await linkHoistedPackage(
+  "@libsql/client",
+  path.relative(standalone, libsqlClientDir),
+);
+const libsqlNative = libsqlNativePackageName();
+if (libsqlNative) {
+  await linkStorePackage(libsqlNative);
+}
 await linkRuntimePackage(
   "@libsql/core",
   path.relative(standalone, libsqlCoreDir),
