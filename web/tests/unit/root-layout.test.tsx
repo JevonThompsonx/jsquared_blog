@@ -6,6 +6,9 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => ({
     get: vi.fn(() => null),
   })),
+  cookies: vi.fn(async () => ({
+    get: vi.fn(() => undefined),
+  })),
 }));
 
 vi.mock("next/font/google", () => ({

@@ -3,7 +3,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
   useSyncExternalStore,
   useState,
@@ -11,8 +10,18 @@ import {
   type ReactNode,
 } from "react";
 
-type ThemeMode = "light" | "dark";
-type ThemeLook = "sage" | "lichen";
+import {
+  DARK_LOOK_STORAGE_KEY,
+  isThemeLook,
+  isThemeMode,
+  LIGHT_LOOK_STORAGE_KEY,
+  MODE_STORAGE_KEY,
+  parseThemeCookie,
+  THEME_COOKIE,
+  type ThemeCookie,
+  type ThemeLook,
+  type ThemeMode,
+} from "@/lib/theme";
 
 type ThemeContextValue = {
   currentTheme: `${ThemeMode}-${ThemeLook}`;
@@ -44,49 +53,35 @@ type ThemeContextValue = {
 
 type ThemeVariables = CSSProperties & Record<`--${string}`, string>;
 
-const MODE_STORAGE_KEY = "j2adventures_theme_mode";
-const LIGHT_LOOK_STORAGE_KEY = "j2adventures_theme_look_light";
-const DARK_LOOK_STORAGE_KEY = "j2adventures_theme_look_dark";
-const THEME_COOKIE = "j2_theme";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
+const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object";
-}
-
-function isThemeMode(value: unknown): value is ThemeMode {
-  return value === "light" || value === "dark";
-}
-
-function isThemeLook(value: unknown): value is ThemeLook {
-  return value === "sage" || value === "lichen";
-}
-
-function readThemeCookie(): {
-  mode: ThemeMode | null;
-  lightLook: ThemeLook | null;
-  darkLook: ThemeLook | null;
-} {
+/**
+ * Storage can be unavailable (privacy mode, blocked third-party context, quota).
+ * Every read and write degrades to a no-op instead of throwing.
+ */
+function readStorage(key: string): string | null {
   try {
-    const match = document.cookie.match(/(?:^|; )j2_theme=([^;]*)/);
-    if (!match?.[1]) return { mode: null, lightLook: null, darkLook: null };
-    const parsed: unknown = JSON.parse(decodeURIComponent(match[1]));
-    if (!isRecord(parsed)) {
-      return { mode: null, lightLook: null, darkLook: null };
-    }
-
-    const m = parsed["mode"];
-    const ll = parsed["lightLook"];
-    const dl = parsed["darkLook"];
-
-    return {
-      mode: isThemeMode(m) ? m : null,
-      lightLook: isThemeLook(ll) ? ll : null,
-      darkLook: isThemeLook(dl) ? dl : null,
-    };
+    return window.localStorage.getItem(key);
   } catch {
-    return { mode: null, lightLook: null, darkLook: null };
+    return null;
   }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    writeStorage(key, value);
+  } catch {
+    // Blocked or full storage must never break rendering or the toggle.
+  }
+}
+
+function readThemeCookie(): ThemeCookie {
+  if (typeof document === "undefined") return parseThemeCookie(null);
+  const match = document.cookie.match(
+    new RegExp(`(?:^|; )${THEME_COOKIE}=([^;]*)`),
+  );
+  return parseThemeCookie(match?.[1]);
 }
 
 function writeThemeCookie(
@@ -95,49 +90,39 @@ function writeThemeCookie(
   darkLook: ThemeLook,
 ) {
   const value = JSON.stringify({ mode, lightLook, darkLook });
-  document.cookie = `${THEME_COOKIE}=${encodeURIComponent(value)}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+  try {
+    document.cookie = `${THEME_COOKIE}=${encodeURIComponent(value)}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+  } catch {
+    // Cookies can be blocked too; the in-memory state still applies.
+  }
 }
 
-function readStoredThemePreference(): {
-  mode: ThemeMode;
-  lightLook: ThemeLook;
-  darkLook: ThemeLook;
-} {
-  if (typeof window === "undefined") {
-    return { mode: "light", lightLook: "sage", darkLook: "lichen" };
+function getSystemMode(): ThemeMode {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return "light";
   }
+  return window.matchMedia(SYSTEM_DARK_QUERY).matches ? "dark" : "light";
+}
 
-  let storedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
-  let storedLightLook = window.localStorage.getItem(LIGHT_LOOK_STORAGE_KEY);
-  let storedDarkLook = window.localStorage.getItem(DARK_LOOK_STORAGE_KEY);
-
-  if (!storedMode || !storedLightLook || !storedDarkLook) {
-    const cookie = readThemeCookie();
-    if (!storedMode && cookie.mode) {
-      storedMode = cookie.mode;
-      window.localStorage.setItem(MODE_STORAGE_KEY, cookie.mode);
-    }
-    if (!storedLightLook && cookie.lightLook) {
-      storedLightLook = cookie.lightLook;
-      window.localStorage.setItem(LIGHT_LOOK_STORAGE_KEY, cookie.lightLook);
-    }
-    if (!storedDarkLook && cookie.darkLook) {
-      storedDarkLook = cookie.darkLook;
-      window.localStorage.setItem(DARK_LOOK_STORAGE_KEY, cookie.darkLook);
-    }
+function subscribeToSystemMode(onChange: () => void): () => void {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return () => undefined;
   }
-
-  return {
-    mode: storedMode === "dark" ? "dark" : "light",
-    lightLook: isThemeLook(storedLightLook) ? storedLightLook : "sage",
-    darkLook: isThemeLook(storedDarkLook) ? storedDarkLook : "lichen",
-  };
+  const query = window.matchMedia(SYSTEM_DARK_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
 }
 
 /** Returns true if localStorage already has a saved theme mode — used by UserThemeSync. */
 export function hasStoredThemePreference(): boolean {
   if (typeof window === "undefined") return false;
-  return Boolean(window.localStorage.getItem(MODE_STORAGE_KEY));
+  return Boolean(readStorage(MODE_STORAGE_KEY));
 }
 
 const LOOK_ORDER: ThemeLook[] = ["sage", "lichen"];
@@ -447,53 +432,105 @@ const themePresets: Record<ThemeMode, Record<ThemeLook, ThemeVariables>> = {
   },
 };
 
+const MODE_ORDER: ThemeMode[] = ["light", "dark"];
+
+function cssDeclarations(variables: ThemeVariables): string {
+  return Object.entries(variables)
+    .map(([property, value]) => `${property}:${value};`)
+    .join("");
+}
+
+/**
+ * Pre-hydration theming is CSS-only: the server cannot know the reader's
+ * `prefers-color-scheme`, and an inline script would have to carry the whole
+ * preset table. Rendering the same presets as attribute-scoped CSS lets the
+ * system preference decide the first paint; the inline style takes over once
+ * React hydrates. `data-theme-preference` marks an explicit reader choice
+ * (restored from the cookie server-side) so it wins over the media query.
+ */
+const THEME_PRESET_CSS = [
+  ...MODE_ORDER.flatMap((mode) =>
+    LOOK_ORDER.map(
+      (look) =>
+        `.theme-root[data-theme-mode="${mode}"][data-theme-look="${look}"]{color-scheme:${mode};${cssDeclarations(
+          themePresets[mode][look],
+        )}}`,
+    ),
+  ),
+  "@media (prefers-color-scheme: dark){",
+  ...LOOK_ORDER.map(
+    (look) =>
+      `.theme-root:not([data-theme-preference])[data-theme-mode][data-theme-look="${look}"]{color-scheme:dark;${cssDeclarations(
+        themePresets.dark[look],
+      )}}`,
+  ),
+  "}",
+].join("\n");
+
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function NextThemeProvider({ children }: { children: ReactNode }) {
+export function NextThemeProvider({
+  children,
+  initialPreference,
+  nonce,
+}: {
+  children: ReactNode;
+  /** Theme cookie parsed by the root layout, so SSR can paint the saved choice. */
+  initialPreference?: ThemeCookie;
+  /** CSP nonce for the server-rendered preset stylesheet. */
+  nonce?: string;
+}) {
   const hydrated = useSyncExternalStore(
     () => () => undefined,
     () => true,
     () => false,
   );
 
-  const [modeState, setModeState] = useState<ThemeMode>(
-    () => readStoredThemePreference().mode,
-  );
-  const [lightLookState, setLightLookState] = useState<ThemeLook>(
-    () => readStoredThemePreference().lightLook,
-  );
-  const [darkLookState, setDarkLookState] = useState<ThemeLook>(
-    () => readStoredThemePreference().darkLook,
+  const systemMode = useSyncExternalStore(
+    subscribeToSystemMode,
+    getSystemMode,
+    () => "light" as ThemeMode,
   );
 
-  const mode = useMemo<ThemeMode>(() => {
-    if (!hydrated) {
-      return "light";
-    }
+  const [modeState, setModeState] = useState<ThemeMode | null>(null);
+  const [lightLookState, setLightLookState] = useState<ThemeLook | null>(null);
+  const [darkLookState, setDarkLookState] = useState<ThemeLook | null>(null);
 
-    const storedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
-    return isThemeMode(storedMode) ? storedMode : modeState;
-  }, [hydrated, modeState]);
+  const initialMode = initialPreference?.mode ?? "light";
+  const initialLightLook = initialPreference?.lightLook ?? "sage";
+  const initialDarkLook = initialPreference?.darkLook ?? "lichen";
 
-  const lightLook = useMemo<ThemeLook>(() => {
-    if (!hydrated) {
-      return "sage";
-    }
+  // localStorage wins over the cookie, which wins over the system preference.
+  // Read only after hydration so the server and the hydration render agree.
+  const savedPreference = useMemo(() => {
+    const cookie = readThemeCookie();
+    const storedMode = readStorage(MODE_STORAGE_KEY);
+    const storedLightLook = readStorage(LIGHT_LOOK_STORAGE_KEY);
+    const storedDarkLook = readStorage(DARK_LOOK_STORAGE_KEY);
 
-    const storedLook = window.localStorage.getItem(LIGHT_LOOK_STORAGE_KEY);
-    return isThemeLook(storedLook) ? storedLook : lightLookState;
-  }, [hydrated, lightLookState]);
+    return {
+      mode: isThemeMode(storedMode) ? storedMode : cookie.mode,
+      lightLook: isThemeLook(storedLightLook)
+        ? storedLightLook
+        : cookie.lightLook,
+      darkLook: isThemeLook(storedDarkLook) ? storedDarkLook : cookie.darkLook,
+    };
+  }, []);
 
-  const darkLook = useMemo<ThemeLook>(() => {
-    if (!hydrated) {
-      return "lichen";
-    }
-
-    const storedLook = window.localStorage.getItem(DARK_LOOK_STORAGE_KEY);
-    return isThemeLook(storedLook) ? storedLook : darkLookState;
-  }, [darkLookState, hydrated]);
+  const mode = !hydrated
+    ? initialMode
+    : (modeState ?? savedPreference.mode ?? systemMode);
+  const lightLook = !hydrated
+    ? initialLightLook
+    : (lightLookState ?? savedPreference.lightLook ?? "sage");
+  const darkLook = !hydrated
+    ? initialDarkLook
+    : (darkLookState ?? savedPreference.darkLook ?? "lichen");
 
   const look = mode === "light" ? lightLook : darkLook;
+  const hasExplicitPreference = !hydrated
+    ? Boolean(initialPreference?.mode)
+    : Boolean(modeState ?? savedPreference.mode);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -514,25 +551,25 @@ export function NextThemeProvider({ children }: { children: ReactNode }) {
       })),
       setMode: (nextMode) => {
         setModeState(nextMode);
-        window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+        writeStorage(MODE_STORAGE_KEY, nextMode);
         writeThemeCookie(nextMode, lightLook, darkLook);
       },
       setLook: (nextLook) => {
         if (mode === "light") {
           setLightLookState(nextLook);
-          window.localStorage.setItem(LIGHT_LOOK_STORAGE_KEY, nextLook);
+          writeStorage(LIGHT_LOOK_STORAGE_KEY, nextLook);
           writeThemeCookie(mode, nextLook, darkLook);
           return;
         }
 
         setDarkLookState(nextLook);
-        window.localStorage.setItem(DARK_LOOK_STORAGE_KEY, nextLook);
+        writeStorage(DARK_LOOK_STORAGE_KEY, nextLook);
         writeThemeCookie(mode, lightLook, nextLook);
       },
       toggleMode: () => {
         const nextMode = mode === "light" ? "dark" : "light";
         setModeState(nextMode);
-        window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+        writeStorage(MODE_STORAGE_KEY, nextMode);
         writeThemeCookie(nextMode, lightLook, darkLook);
       },
       cycleLook: () => {
@@ -540,22 +577,22 @@ export function NextThemeProvider({ children }: { children: ReactNode }) {
           LOOK_ORDER[(LOOK_ORDER.indexOf(look) + 1) % LOOK_ORDER.length];
         if (mode === "light") {
           setLightLookState(nextLook);
-          window.localStorage.setItem(LIGHT_LOOK_STORAGE_KEY, nextLook);
+          writeStorage(LIGHT_LOOK_STORAGE_KEY, nextLook);
           writeThemeCookie(mode, nextLook, darkLook);
           return;
         }
 
         setDarkLookState(nextLook);
-        window.localStorage.setItem(DARK_LOOK_STORAGE_KEY, nextLook);
+        writeStorage(DARK_LOOK_STORAGE_KEY, nextLook);
         writeThemeCookie(mode, lightLook, nextLook);
       },
       restorePreference: (nextMode, nextLightLook, nextDarkLook) => {
         setModeState(nextMode);
         setLightLookState(nextLightLook);
         setDarkLookState(nextDarkLook);
-        window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
-        window.localStorage.setItem(LIGHT_LOOK_STORAGE_KEY, nextLightLook);
-        window.localStorage.setItem(DARK_LOOK_STORAGE_KEY, nextDarkLook);
+        writeStorage(MODE_STORAGE_KEY, nextMode);
+        writeStorage(LIGHT_LOOK_STORAGE_KEY, nextLightLook);
+        writeStorage(DARK_LOOK_STORAGE_KEY, nextDarkLook);
         writeThemeCookie(nextMode, nextLightLook, nextDarkLook);
       },
     }),
@@ -566,12 +603,17 @@ export function NextThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
+      {/* Pre-hydration paint comes from this stylesheet; see THEME_PRESET_CSS. */}
+      <style data-theme-presets nonce={nonce}>
+        {THEME_PRESET_CSS}
+      </style>
       <div
         suppressHydrationWarning
         className="theme-root min-h-screen transition-[background,color,border-color,box-shadow] duration-300"
         data-theme-look={look}
         data-theme-mode={mode}
-        style={themeStyle}
+        data-theme-preference={hasExplicitPreference ? "" : undefined}
+        style={hydrated ? themeStyle : undefined}
       >
         {children}
       </div>

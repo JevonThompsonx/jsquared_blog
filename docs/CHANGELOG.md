@@ -8,6 +8,12 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-05 — theme first paint (2026-12-15)
+
+- **Fixed** the light flash for dark-mode readers: the theme presets are now also emitted as a nonced stylesheet scoped by `data-theme-mode`/`data-theme-look`, with a `prefers-color-scheme: dark` rule that paints the correct dark preset before React hydrates. The root layout restores the saved `j2_theme` cookie server-side and passes the request CSP nonce, so an explicit choice wins on the first frame too.
+- **Fixed** unguarded `localStorage` in the theme provider and `PostDate`; blocked or full storage now degrades instead of throwing.
+- **Verified** unit RED captured first (4 of 5 new tests failed on the old source), then 239 files / 1,927 tests, typecheck clean, lint 0 errors (2 pre-existing warnings), and Playwright `theme-first-paint.spec.ts` 3 passed (dark system, stored cookie wins, blocked storage) with the style nonce matching the CSP header; full e2e 9 passed / 63 skipped / 0 failed.
+
 ### Queue Q-04 — Forgejo CI actions pinned (2026-12-15)
 
 - **Security** pinned every `uses:` in `.forgejo/workflows/` to a commit SHA with a version comment (`actions/checkout` v4.4.0, `pnpm/action-setup` v4.3.0, `actions/setup-node` v4.4.0), matching what the moving `v4` tags resolved to. All three YAML files still parse. `ci.yml`/`security.yml` are template-generated, so the upstream `zLeafNinja/ci-workflows` template needs the same pins.
