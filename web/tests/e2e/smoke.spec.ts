@@ -317,11 +317,13 @@ test.describe("public pages smoke tests", () => {
     await page.goto(postPath!);
     await expect(page.locator("article")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByText(/min read/)).toBeVisible();
+    await expect(
+      page.locator("#article-top").getByText(/min read/),
+    ).toBeVisible();
   });
 
   test("search page is accessible", async ({ page }) => {
-    await page.goto("/?search=adventure");
+    await page.goto("/search?q=adventure");
     await expect(page.getByRole("main").first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Results for/i }),

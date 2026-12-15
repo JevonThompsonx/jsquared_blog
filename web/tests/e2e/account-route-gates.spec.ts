@@ -14,7 +14,7 @@ test.describe("account route gates", () => {
 
       await page.goto("/account");
 
-      await expect(page).toHaveURL(/\/login\?redirectTo=\/account$/, {
+      await expect(page).toHaveURL(/\/login\?redirectTo=%2Faccount$/, {
         timeout: 15_000,
       });
       await expect(

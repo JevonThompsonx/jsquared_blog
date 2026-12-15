@@ -22,7 +22,9 @@ test.describe("additional unauthenticated admin route gates", () => {
           page.getByRole("heading", { name: "Editorial control center" }),
         ).toBeVisible();
         await expect(
-          page.getByRole("link", { name: "Sign in with WorkOS" }),
+          page
+            .getByRole("main")
+            .getByRole("link", { name: "Sign in with WorkOS" }),
         ).toBeVisible();
       } finally {
         await context.close();

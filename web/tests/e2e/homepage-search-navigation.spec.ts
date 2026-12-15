@@ -18,7 +18,7 @@ test.describe("homepage search navigation", () => {
 
     await page.waitForURL(
       (url) =>
-        url.pathname === "/" && url.searchParams.get("search") === "Oregon",
+        url.pathname === "/search" && url.searchParams.get("q") === "Oregon",
     );
     await expect(
       page.getByRole("heading", { name: /Results for|No results for/u }),
@@ -42,7 +42,7 @@ test.describe("homepage search navigation", () => {
 
     await page.waitForURL(
       (url) =>
-        url.pathname === "/" && url.searchParams.get("search") === "road trip",
+        url.pathname === "/search" && url.searchParams.get("q") === "road trip",
     );
 
     const searchField = page
@@ -54,7 +54,7 @@ test.describe("homepage search navigation", () => {
 
     await page.waitForURL(
       (url) =>
-        url.pathname === "/" && url.searchParams.get("search") === "road trip",
+        url.pathname === "/search" && url.searchParams.get("q") === "road trip",
     );
     await expect(
       page.getByRole("heading", { name: /Results for|No results for/u }),

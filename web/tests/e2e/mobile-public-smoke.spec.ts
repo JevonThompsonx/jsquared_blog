@@ -38,7 +38,7 @@ test.describe("mobile public shells", () => {
 
     try {
       await expect(
-        page.getByRole("heading", { name: "J²Adventures" }),
+        page.getByRole("heading", { name: "J²Adventures", level: 1 }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Stories from the trail" }),
@@ -79,7 +79,9 @@ test.describe("mobile public shells", () => {
     try {
       await expect(page.locator("article")).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByText(/min read/)).toBeVisible();
+      await expect(
+        page.locator("#article-top").getByText(/min read/),
+      ).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,

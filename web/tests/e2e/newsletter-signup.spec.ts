@@ -36,7 +36,7 @@ test.describe("newsletter signup form", () => {
     ).toBeVisible();
     expect(requestBody).toEqual({
       email: "traveler@example.com",
-      source: "homepage-bottom",
+      source: "footer",
     });
   });
 
