@@ -587,7 +587,7 @@ web/                          # Next.js application
     instrumentation.ts        # Sentry initialization
   drizzle/                    # Drizzle Kit migration files (27 SQL + meta/)
   scripts/                    # Build, migration, seed, E2E helper scripts
-  tests/                      # Unit (Vitest, 235 test files) + E2E (Playwright, 19 spec files)
+  tests/                      # Unit (Vitest, 238 test files) + E2E (Playwright, 19 spec files)
     unit/                     # Vitest unit tests
     e2e/                      # Playwright E2E tests
       helpers/                # E2E auth state helpers

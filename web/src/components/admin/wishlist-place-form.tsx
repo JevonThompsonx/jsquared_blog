@@ -1,4 +1,5 @@
 import type { AdminWishlistPlaceRecord } from "@/server/dal/admin-wishlist-places";
+import { ImmichImageField } from "@/components/admin/immich-image-field";
 import { WishlistLocationAutocomplete } from "@/components/admin/wishlist-location-autocomplete";
 
 type WishlistPlaceFormProps = {
@@ -170,21 +171,7 @@ export function WishlistPlaceForm({
         />
       </label>
 
-      <label className="block text-sm text-[var(--text-secondary)]">
-        <span className="mb-1 block font-medium text-[var(--text-primary)]">
-          Image URL{" "}
-          <span className="font-normal text-[var(--text-secondary)]">
-            (optional HTTPS image)
-          </span>
-        </span>
-        <input
-          className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-          defaultValue={place?.imageUrl ?? ""}
-          name="imageUrl"
-          placeholder="https://images.example.com/place.jpg"
-          type="url"
-        />
-      </label>
+      <ImmichImageField defaultValue={place?.imageUrl ?? ""} />
 
       <label className="block text-sm text-[var(--text-secondary)]">
         <span className="mb-1 block font-medium text-[var(--text-primary)]">

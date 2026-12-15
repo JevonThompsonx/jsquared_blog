@@ -8,6 +8,15 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Immich photo picker (2026-12-15)
+
+- **Added** a server-only Immich client (`web/src/lib/immich/client.ts`): album listing, cursor-based image search, and 1920px preview fetching. Responses are Zod-validated, requests time out after 8 s, redirects are never followed, and the API key is sent only in the `x-api-key` header (never logged, never in a URL).
+- **Added** optional `IMMICH_URL` / `IMMICH_API_KEY` to the Zod env schema and `.env.example`; the feature degrades to unconfigured when either is missing.
+- **Added** admin-only routes `/api/admin/immich/albums`, `/assets`, `/assets/[assetId]/thumbnail` (private, nosniff) and `/import`; all are auth-gated, rate-limited and UUID-validated.
+- **Added** a shared `ImmichPicker` (portaled dialog with album select, thumbnail grid, paging) wired into the post media manager (featured + gallery), the rich-text editor image panel, and the wishlist create/detail image field.
+- **Changed** picked photos to be copied into local media as WebP before use, so public pages, the PWA and offline reading never depend on Immich and private photos are never hotlinked.
+- **Verified** 238 test files / 1,919 tests, typecheck clean, lint 0 errors (2 pre-existing warnings); real-browser picker flows for the wishlist field, post featured image and inline editor; full e2e 68 passed / 1 skipped. The key was copied into the local and production env files without ever being printed.
+
 ### Travel planner, admin shell and site trim (2026-12-14)
 
 - **Added** the in-blog trip planner: the server-side AdventureLog write client (trip/day/itinerary/note/checklist/lodging/transport, zod-validated, one `If-Match`/412 retry, no prices or reservation numbers in mapped results) and `/admin/travel/[collectionId]` with a day-by-day editor, place search, recommended stops, inline times, two-step removal, notes, checklist toggles, lodging and transport forms, and loading/error/down states.

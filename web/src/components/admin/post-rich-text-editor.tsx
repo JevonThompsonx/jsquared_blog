@@ -15,6 +15,7 @@ import EmojiPicker, {
 import imageCompression from "browser-image-compression";
 
 import { validatePostContentWarningsAction } from "@/app/admin/actions";
+import { ImmichPicker } from "@/components/admin/immich-picker";
 import {
   getReadingTimeMinutes,
   getWordCount,
@@ -604,6 +605,15 @@ function EditorMenuBar({
           >
             {isUploadingImage ? "Uploading\u2026" : "Image"}
           </MenuButton>
+          <ImmichPicker
+            buttonLabel="Immich"
+            onSelect={(image) => {
+              setUploadError(null);
+              setPendingImageUrl(image.imageUrl);
+              setImageDraftAlt("");
+              setShowImagePanel(true);
+            }}
+          />
           <MenuButton
             active={editor.isActive("codeBlock")}
             onClick={() =>

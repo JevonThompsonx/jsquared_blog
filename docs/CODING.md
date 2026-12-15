@@ -18,7 +18,7 @@ web/
 │   ├── proxy.ts      # CSP + CSRF middleware
 │   └── instrumentation.ts  # Sentry init
 ├── tests/
-│   ├── unit/         # Vitest (235 test files)
+│   ├── unit/         # Vitest (238 test files)
 │   └── e2e/          # Playwright (19 spec files)
 │       └── helpers/  # E2E auth helpers
 ├── drizzle/          # Migration files (27 SQL + meta/)

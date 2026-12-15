@@ -12,7 +12,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | --- | --- |
 | AdventureLog stack + tunnel + backups | Live, healthy |
 | WorkOS OIDC sign-in | Configured; owner signed in |
-| Immich | Integration saved and validated; photo linking not yet exercised |
+| Immich | Integration saved and validated; the blog admin can pick Immich photos into posts and wishlist entries (copied into local media as WebP). Linking a photo inside AdventureLog's own UI remains an owner action. |
 | MCP | Running; registered in OpenCode; T3 optional |
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
@@ -243,7 +243,11 @@ config is backed up at
 
 ## Known gaps
 
-- Photo linking in Immich is not exercised end to end.
+- Photo linking inside AdventureLog's Immich UI is not exercised end to end.
+  The blog's own Immich picker (admin media manager, editor, wishlist) is
+  implemented and verified; it needs `IMMICH_URL` and `IMMICH_API_KEY` in the
+  blog env. Prefer a dedicated Immich key with only `album.read`, `asset.read`
+  and `asset.view`.
 - Offline reading is deployed and covered by unit/jsdom/service-worker tests,
   but not yet verified in a real browser with the network disabled.
 - No automated wishlist sync by decision; run it manually.

@@ -178,6 +178,13 @@ const serverEnvSchema = z.object({
     blankStringToUndefined,
     z.string().trim().url().optional(),
   ),
+  // Self-hosted Immich photo library for the admin media picker. Server-only:
+  // the key never reaches the browser. Optional so other deployments boot.
+  IMMICH_URL: z.preprocess(
+    blankStringToUndefined,
+    z.string().trim().url().optional(),
+  ),
+  IMMICH_API_KEY: optionalTrimmedString(),
 });
 
 // NEXT_PUBLIC_ vars are embedded at build time, so they can't be validated
@@ -535,5 +542,30 @@ export function getAdventureLogEnv(): AdventureLogEnv | null {
     baseUrl: baseUrl.replace(/\/+$/, ""),
     apiKey,
     origin: env.ADVENTURELOG_ORIGIN?.trim().replace(/\/+$/, "") ?? null,
+  };
+}
+
+export type ImmichEnv = {
+  baseUrl: string;
+  apiKey: string;
+};
+
+/**
+ * The Immich picker is optional: return null unless both the server URL and
+ * the API key are configured, so the admin UI can hide or disable it instead
+ * of failing the page.
+ */
+export function getImmichEnv(): ImmichEnv | null {
+  const env = getEnvSource();
+  const baseUrl = env.IMMICH_URL?.trim();
+  const apiKey = env.IMMICH_API_KEY?.trim();
+
+  if (!baseUrl || !apiKey) {
+    return null;
+  }
+
+  return {
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    apiKey,
   };
 }

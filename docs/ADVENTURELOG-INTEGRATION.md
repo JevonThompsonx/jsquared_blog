@@ -43,7 +43,7 @@ SQLite/libSQL database.
 | PWA | Two installs accepted: the blog PWA plus AdventureLog's own PWA |
 | Offline | Read-only trip data in the blog PWA (IndexedDB cache, not the HTTP cache) |
 | AI | AdventureLog MCP server wired into OpenCode and T3 |
-| Media | Immich for photos (link integration); AdventureLog local volume for uploads/attachments |
+| Media | Immich for photos (link integration in AdventureLog, plus a blog admin picker that copies chosen previews into local media); AdventureLog local volume for uploads/attachments |
 | Backups | Existing blog backup target: Postgres dump + media archive, restic-snapshotted |
 
 ## Architecture
@@ -112,6 +112,13 @@ Uploads and attachments continue to use AdventureLog's own media storage
 (local Docker volume). The Immich base URL and API key are operational
 secrets, not repo content. If Immich is unreachable, AdventureLog must keep
 working; linking is optional.
+
+The blog also has its own admin-only Immich picker (2026-12-15) for post
+featured/gallery/inline images and wishlist image fields. It uses
+`IMMICH_URL` + `IMMICH_API_KEY` (server-only, optional) and copies the chosen
+1920px preview into local media as WebP, so published pages never call Immich
+and never receive the key. The key needs only `album.read`, `asset.read` and
+`asset.view`; a dedicated blog key is preferred over reusing AdventureLog's.
 
 ### D5. Data ownership and the wishlist sync contract
 
