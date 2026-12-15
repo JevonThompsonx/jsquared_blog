@@ -17,7 +17,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
 | Offline reading in the blog PWA | Live in release `20261214T204313` (commit `1d8715a`): IndexedDB cache + offline shell, service worker v5 |
-| Admin cleanup + public site trim | Deployed in release `20261215T033939` (merge commit `59dd59d`); unit/type/lint green (235 files / 1,889 tests); local e2e 55 passed / 13 skipped (merged as `3ff91ae`; authenticated admin e2e blocked on admin storage state) |
+| Admin cleanup + public site trim | Deployed in release `20261215T033939` (merge commit `59dd59d`); unit/type/lint green (235 files / 1,891 tests); local e2e 68 passed / 1 skipped (merged as `3ff91ae`, authenticated follow-up `7affcd5`; T4.10 complete; only hosted AuthKit remote smoke skipped) |
 
 ## Topology
 
@@ -248,15 +248,15 @@ config is backed up at
   but not yet verified in a real browser with the network disabled.
 - No automated wishlist sync by decision; run it manually.
 - E2E for the admin cleanup / site trim continuation is verified locally on
-  branch `t3/e2e-verification-site-trim` (merged as `3ff91ae`, pushed to
-  `origin/main`, not deployed): 55 passed / 13 skipped. The 13 skips need
-  operator prerequisites: admin storage state from
-  `pnpm run e2e:capture-workos-state` (2 bookmark error-state tests + 10 admin
-  smoke tests; T4.10 stays blocked) and a remote HTTPS run with
-  `E2E_AUTHKIT_HOSTED_SMOKE=1` (1 hosted signup smoke). Authenticated admin
-  views and real-browser planner/admin layout remain unverified; public trim
-  routes and the signed-out admin shell passed real-browser spot checks. See
+  branch `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated
+  follow-up merged as `7affcd5`, pushed to `origin/main`, not deployed):
+  68 passed / 1 skipped. The only skip is the hosted AuthKit signup smoke,
+  which needs a remote HTTPS run with `E2E_AUTHKIT_HOSTED_SMOKE=1`. T4.10
+  (`web/tests/e2e/admin-editor.spec.ts`) passes; public trim routes, the
+  signed-out and signed-in admin shell, wishlist detail page, editor
+  `Advanced` disclosure and `Saved` tab passed real-browser spot checks.
+  Real-browser planner layout remains unverified. See
   `docs/reviews/2026-12-15-e2e-loop-log.md`.
 - The admin cleanup and site trim changes are deployed in release
-  `20261215T033939`; the e2e verification follow-up is merged to `main` but has
-  not been deployed.
+  `20261215T033939`; the e2e verification and authenticated follow-up are
+  merged to `main` but have not been deployed.

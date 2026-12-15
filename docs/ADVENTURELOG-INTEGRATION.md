@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (unit/type/lint green; local e2e 55 passed / 13 skipped, authenticated admin T4.10 blocked on operator admin storage state). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and pushed to `origin/main` (not deployed). |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green locally (unit/type/lint green; e2e 68 passed / 1 skipped, only remote hosted AuthKit smoke skipped; T4.10 complete). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` (not deployed). |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -266,7 +266,7 @@ Estimates are rough and exclude waiting on upstream or deployment surprises.
 | 5 | PASS - allowlist pages and post cards |
 | 6 | PASS - core, migration 0029, manual runner applied and converged; no automation by decision |
 | 7 | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached. Deployed in release `20261214T204313` (commit `1d8715a`). |
-| 8 | PARTIAL - docs updated; unit/type/lint gates green (235 files / 1,889 tests); local e2e 55 passed / 13 skipped (T4.10 blocked on admin storage state) |
+| 8 | PASS (local) - docs updated; unit/type/lint gates green (235 files / 1,891 tests); e2e 68 passed / 1 skipped (only hosted AuthKit remote smoke skipped); T4.10 admin editor spec added and passing; hosted AuthKit smoke needs remote HTTPS |
 
 ### In-blog planner (2026-12-14)
 
@@ -292,13 +292,14 @@ map surface with a Stories ⇄ Wishlist toggle; `/bookmarks` folded into
 `/account?tab=saved` (308 redirect); auth recovery pages collapsed to
 `/login`; `/cookies` merged into `/privacy#cookies`; `/about` and
 `/author/[id]` trims; adjacent
-`CopyLinkButton` removed; sitemap and robots aligned. Gates: 235 files / 1,889
+`CopyLinkButton` removed; sitemap and robots aligned. Gates: 235 files / 1,891
 tests, typecheck clean, lint 0 errors. E2E verified locally on
-`t3/e2e-verification-site-trim` (merged as `3ff91ae`, pushed to `origin/main`):
-55 passed / 13 skipped; public trim routes and the signed-out admin shell
-passed real-browser spot checks. Authenticated admin e2e and views remain
-blocked on operator admin storage state (T4.10), and hosted AuthKit smoke needs
-a remote HTTPS run. See the iteration 4 entry in
+`t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated follow-up
+merged as `7affcd5`, pushed to `origin/main`): 68 passed / 1 skipped (only the
+hosted AuthKit signup smoke needs a remote HTTPS run). T4.10
+`web/tests/e2e/admin-editor.spec.ts` passes; real-browser spot checks passed for
+public trim routes, the signed-out and signed-in admin shell, wishlist detail
+page, editor `Advanced` disclosure and `Saved` tab. See the iteration 4 entry in
 [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](./reviews/2026-12-14-adventurelog-loop-log.md)
 and [`docs/reviews/2026-12-15-e2e-loop-log.md`](./reviews/2026-12-15-e2e-loop-log.md).
 

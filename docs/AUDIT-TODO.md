@@ -528,7 +528,7 @@ command passes.
     Note: the restore banner wiring is not covered by an editor component test (the storage
     logic is), and the preview matches the public renderer by construction.
 
-- [ ] **T4.10 Admin editor e2e spec** (M) [blocked]
+- [x] **T4.10 Admin editor e2e spec** (M)
   - Work: Playwright - type, format, insert image, save, assert public page.
   - Verify: `pnpm run test:e2e` (with real creds).
   - Blocked (2026-12-12): needs a Playwright admin storage state (real admin
@@ -549,6 +549,15 @@ command passes.
     `WORKOS_API_KEY` / `E2E_WORKOS_EMAIL` unset for
     `pnpm run e2e:capture-workos-state`). No editor spec was written or committed
     without the state required to verify it.
+  - Completed (2026-12-15, e2e verification loop): the operator captured the admin
+    storage state (`web/playwright/.auth/admin.json`, origin `http://127.0.0.1:3100`)
+    and the local media upload target exists via `LOCAL_MEDIA_ROOT`. Added
+    `web/tests/e2e/admin-editor.spec.ts`: clears and types body text, applies bold,
+    uploads and inserts an inline image with alt text, saves, and asserts the
+    published `/posts/e2e-shared-fixture-post` renders the bold text and the
+    `/media/editorial/...` image (200). `pnpm run test:e2e` -> 68 passed /
+    1 skipped (hosted AuthKit smoke needs remote HTTPS); `pnpm run test` -> 235
+    files / 1,891 tests; typecheck clean; lint 0 errors / 2 pre-existing warnings.
 
 ---
 
