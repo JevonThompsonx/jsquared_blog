@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const notFoundError = new Error("NEXT_NOT_FOUND");
@@ -59,6 +60,20 @@ vi.mock("@/components/blog/post-gallery", () => ({
 
 vi.mock("@/components/blog/post-map", () => ({
   PostMap: () => createElement("div", { "data-testid": "post-map" }, "Map"),
+}));
+
+vi.mock("@/components/blog/post-map-client", () => ({
+  PostMapClient: () =>
+    createElement("div", { "data-testid": "post-map-client" }, "Map"),
+}));
+
+vi.mock("@/components/blog/post-links", () => ({
+  PostLinks: () => createElement("div", { "data-testid": "post-links" }),
+}));
+
+vi.mock("@/components/blog/post-travel-links", () => ({
+  PostTravelLinks: () =>
+    createElement("div", { "data-testid": "post-travel-links" }),
 }));
 
 vi.mock("@/components/blog/post-song-metadata", () => ({
@@ -227,5 +242,35 @@ describe("PostPage slug validation", () => {
     ).rejects.toThrow(notFoundError);
 
     expect(getPublishedPostBySlug).toHaveBeenCalledWith("desert-sunrise");
+  });
+
+  it("renders the publication date, not the creation date", async () => {
+    vi.mocked(getPublishedPostBySlug).mockResolvedValue(publishedPost);
+    vi.mocked(getAdminServerSession).mockResolvedValue(null);
+    vi.mocked(getRelatedPosts).mockResolvedValue([]);
+
+    const markup = renderToStaticMarkup(
+      await PostPage({ params: Promise.resolve({ slug: "desert-sunrise" }) }),
+    );
+
+    expect(markup).toContain('dateTime="2026-03-01T12:00:00.000Z"');
+    expect(markup).not.toContain('dateTime="2026-03-01T10:00:00.000Z"');
+  });
+
+  it("builds the meta description with the shared helper", async () => {
+    vi.mocked(getPublishedPostBySlug).mockResolvedValue({
+      ...publishedPost,
+      description: `<p>${Array.from({ length: 40 }, (_, index) => `word${index}`).join(" ")}</p>`,
+    });
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "desert-sunrise" }),
+    });
+
+    const description = metadata.description ?? "";
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description.endsWith("…")).toBe(true);
+    // The cut lands after a complete token, never inside one.
+    expect(description.slice(0, -1).trimEnd()).toMatch(/word\d+$/);
   });
 });

@@ -11,6 +11,7 @@ import {
 } from "@/lib/utils";
 import { PostDate } from "@/components/blog/post-date";
 import { cdnBlurDataUrl, cdnImageUrl } from "@/lib/cloudinary/transform";
+import { getPostDates } from "@/lib/post-dates";
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -93,7 +94,8 @@ export function HomePostCard({
     description.length > 132
       ? `${description.slice(0, 129).trimEnd()}...`
       : description;
-  const isNew = post.status === "published" && isNewPost(post.createdAt);
+  const postDates = getPostDates(post);
+  const isNew = post.status === "published" && isNewPost(postDates.published);
   const layoutType = post.layoutType ?? "split-vertical";
   const gridClass =
     layoutType === "split-horizontal"
@@ -179,7 +181,7 @@ export function HomePostCard({
               <div className="flex flex-wrap items-center gap-2">
                 <PostDate
                   className="card-overlay-meta text-xs"
-                  dateString={post.createdAt}
+                  dateString={postDates.published}
                 />
                 {post.readingTimeMinutes ? (
                   <>
@@ -293,7 +295,7 @@ export function HomePostCard({
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <PostDate
                 className="post-card-date text-xs"
-                dateString={post.createdAt}
+                dateString={postDates.published}
               />
               {post.readingTimeMinutes ? (
                 <>
@@ -400,7 +402,7 @@ export function HomePostCard({
           <div className="mt-4 flex flex-wrap items-center gap-2 self-start">
             <PostDate
               className="post-card-date text-xs"
-              dateString={post.createdAt}
+              dateString={postDates.published}
             />
             {post.readingTimeMinutes ? (
               <>

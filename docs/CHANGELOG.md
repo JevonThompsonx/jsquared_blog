@@ -8,6 +8,12 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-06 — one source for dates and meta descriptions (2026-12-15)
+
+- **Fixed** visible post dates to use `getPostDates()` (publication date, never earlier than creation) on the post page and related links, home cards in all three layouts plus the "new" badge, world-map pins and list, preview page, series page, and sitemap; JSON-LD, RSS and post metadata now share the same helper.
+- **Fixed** post metadata and JSON-LD descriptions to use `buildMetaDescription()` (word-boundary truncation with an ellipsis) instead of `slice(0, 160)`.
+- **Verified** RED captured first for the post-page date/description and for the home-card and map dates, then 240 files / 1,930 tests, typecheck clean, lint 0 errors (2 pre-existing warnings).
+
 ### Queue Q-05 — theme first paint (2026-12-15)
 
 - **Fixed** the light flash for dark-mode readers: the theme presets are now also emitted as a nonced stylesheet scoped by `data-theme-mode`/`data-theme-look`, with a `prefers-color-scheme: dark` rule that paints the correct dark preset before React hydrates. The root layout restores the saved `j2_theme` cookie server-side and passes the request CSP nonce, so an explicit choice wins on the first frame too.

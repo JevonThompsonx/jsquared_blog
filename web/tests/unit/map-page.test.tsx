@@ -23,7 +23,13 @@ vi.mock("@/components/blog/world-map-client", () => ({
   }) =>
     createElement(
       "div",
-      { "data-testid": "world-map", "data-api-key": props.apiKey },
+      {
+        "data-testid": "world-map",
+        "data-api-key": props.apiKey,
+        "data-dates": props.posts
+          .map((post) => String(post.date ?? ""))
+          .join(","),
+      },
       `Map markers: ${props.posts.length}`,
     ),
 }));
@@ -54,6 +60,7 @@ const mappedPost = {
   imageUrl: null,
   category: null,
   createdAt: "2024-01-01T00:00:00.000Z",
+  publishedAt: "2024-02-01T00:00:00.000Z",
   status: "published" as const,
   tags: [],
   images: [],
@@ -143,6 +150,10 @@ describe("MapPage", () => {
     expect(markup).toContain('data-testid="world-map"');
     expect(markup).toContain('data-api-key="test-map-key"');
     expect(markup).toContain("Map markers: 2");
+    // Publication date, not creation date, reaches the pins.
+    expect(markup).toContain(
+      'data-dates="2024-02-01T00:00:00.000Z,2024-02-01T00:00:00.000Z"',
+    );
     expect(markup).toContain('aria-current="page"');
     expect(listPublicWishlistPlaces).not.toHaveBeenCalled();
   });

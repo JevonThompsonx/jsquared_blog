@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { getPostDates } from "@/lib/post-dates";
 import {
   getCanonicalPostUrl,
   getCategoryHref,
@@ -32,7 +33,7 @@ function toDate(value: string | Date | null | undefined): Date | null {
 }
 
 function getPostLastModified(post: BlogPost): Date | null {
-  return toDate(post.updatedAt ?? post.publishedAt ?? post.createdAt);
+  return toDate(getPostDates(post).modified);
 }
 
 function keepNewest(
@@ -87,7 +88,12 @@ async function getSeriesLastModified(seriesId: string): Promise<Date | null> {
       newest =
         keepNewest(
           newest ?? undefined,
-          toDate(post.publishedAt ?? post.createdAt),
+          toDate(
+            getPostDates({
+              createdAt: post.createdAt.toISOString(),
+              publishedAt: post.publishedAt?.toISOString() ?? null,
+            }).published,
+          ),
         ) ?? null;
     }
 

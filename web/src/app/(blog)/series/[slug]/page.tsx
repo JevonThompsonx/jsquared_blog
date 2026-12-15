@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { PostDate } from "@/components/blog/post-date";
+import { getPostDates } from "@/lib/post-dates";
 import { buildAlternates } from "@/lib/seo";
 import {
   getSeriesBySlug,
@@ -103,9 +104,10 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
           <ol className="mt-8 space-y-4">
             {seriesPosts.map((post, i) => {
               const partNumber = post.seriesOrder ?? i + 1;
-              const dateStr = (
-                post.publishedAt ?? post.createdAt
-              ).toISOString();
+              const dateStr = getPostDates({
+                createdAt: post.createdAt.toISOString(),
+                publishedAt: post.publishedAt?.toISOString() ?? null,
+              }).published;
               return (
                 <li key={post.id}>
                   <Link

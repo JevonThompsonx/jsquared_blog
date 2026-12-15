@@ -1,5 +1,7 @@
 import { htmlToPlainText } from "@/lib/content";
 import { cdnImageUrl } from "@/lib/cloudinary/transform";
+import { getPostDates } from "@/lib/post-dates";
+import { buildMetaDescription } from "@/lib/seo";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/structured-data";
 import {
   getCanonicalPostUrl,
@@ -34,8 +36,9 @@ export default async function Head({ params }: PostHeadProps) {
     ? await getPublicAuthorProfileById(post.authorId)
     : null;
   const canonicalUrl = getCanonicalPostUrl(post);
-  const articlePublishedAt = post.publishedAt ?? post.createdAt;
-  const articleModifiedAt = post.updatedAt ?? articlePublishedAt;
+  const postDates = getPostDates(post);
+  const articlePublishedAt = postDates.published;
+  const articleModifiedAt = postDates.modified;
   const imageUrls = [
     post.imageUrl,
     ...post.images.map((image) => image.imageUrl),
@@ -76,10 +79,11 @@ export default async function Head({ params }: PostHeadProps) {
     "@type": "BlogPosting",
     "@id": `${canonicalUrl}#article`,
     headline: post.title,
-    description: htmlToPlainText(post.excerpt ?? post.description).slice(
-      0,
-      160,
-    ),
+    description: buildMetaDescription({
+      excerpt: post.excerpt ? htmlToPlainText(post.excerpt) : null,
+      description: htmlToPlainText(post.description),
+      fallback: post.title,
+    }),
     inLanguage: "en",
     datePublished: articlePublishedAt,
     dateModified: articleModifiedAt,

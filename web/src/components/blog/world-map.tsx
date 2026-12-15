@@ -38,7 +38,7 @@ type MapPost = {
   iovanderUrl: string | null;
   imageUrl: string | null;
   category: string | null;
-  createdAt?: string | null;
+  date?: string | null;
   linkLabel?: string | null;
 };
 
@@ -59,7 +59,7 @@ type ActivePin = {
   imageUrl: string | null;
   locationName: string | null;
   iovanderUrl: string | null;
-  createdAt: string | null;
+  date: string | null;
   linkLabel: string | null;
   lat: number;
   lng: number;
@@ -157,7 +157,7 @@ export function WorldMap({
           imageUrl: p.imageUrl,
           locationName: p.locationName,
           iovanderUrl: p.iovanderUrl,
-          createdAt: p.createdAt,
+          date: p.date,
           linkLabel: p.linkLabel,
         },
       })),
@@ -224,8 +224,7 @@ export function WorldMap({
           typeof props["iovanderUrl"] === "string"
             ? props["iovanderUrl"]
             : null,
-        createdAt:
-          typeof props["createdAt"] === "string" ? props["createdAt"] : null,
+        date: typeof props["date"] === "string" ? props["date"] : null,
         linkLabel:
           typeof props["linkLabel"] === "string" ? props["linkLabel"] : null,
         lat,
@@ -413,9 +412,9 @@ export function WorldMap({
                             {activePin.locationName}
                           </p>
                         ) : null}
-                        {activePin.createdAt ? (
+                        {activePin.date ? (
                           <div className="text-xs text-[var(--text-secondary)]">
-                            <PostDate dateString={activePin.createdAt} />
+                            <PostDate dateString={activePin.date} />
                           </div>
                         ) : null}
                         {activePin.iovanderUrl ? (
@@ -495,11 +494,11 @@ export function WorldMap({
                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z" />
                       </svg>
                       <span>{post.locationName}</span>
-                      {post.createdAt ? (
+                      {post.date ? (
                         <>
                           <span className="text-[var(--border)]">·</span>
                           <PostDate
-                            dateString={post.createdAt}
+                            dateString={post.date}
                             interactive={false}
                           />
                         </>
