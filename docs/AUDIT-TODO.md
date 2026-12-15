@@ -539,6 +539,16 @@ command passes.
     `pnpm run e2e:capture-workos-state` (operator-only). Once the captured state exists in the
     e2e auth directory, this item becomes actionable; the spec still needs a running app with
     a reachable test database and a media upload target to verify.
+  - Rechecked (2026-12-15, e2e verification loop): the runnable local environment now exists
+    (migrated/seeded SQLite at `file:/tmp/opencode/jsquared-blog-e2e.db`, dev server on
+    `127.0.0.1:3100`, local media upload target via `LOCAL_MEDIA_ROOT` and the
+    `saveLocalImage` upload route), and the unauthenticated e2e suite is green
+    (55 passed / 13 skipped). T4.10 remains **[blocked]** on the exact missing
+    prerequisite: no admin storage state exists (`web/playwright/.auth/admin.json`
+    absent; `E2E_ADMIN_STORAGE_STATE` / `E2E_WORKOS_STORAGE_STATE` unset;
+    `WORKOS_API_KEY` / `E2E_WORKOS_EMAIL` unset for
+    `pnpm run e2e:capture-workos-state`). No editor spec was written or committed
+    without the state required to verify it.
 
 ---
 
