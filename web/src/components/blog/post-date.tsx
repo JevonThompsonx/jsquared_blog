@@ -5,6 +5,25 @@ import { formatRelativeDate, formatSeasonYear } from "@/lib/utils";
 
 const STORAGE_KEY = "j2_date_format";
 
+function readStoredFormat(): "absolute" | "relative" {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === "relative"
+      ? "relative"
+      : "absolute";
+  } catch {
+    // Blocked storage falls back to the default format.
+    return "absolute";
+  }
+}
+
+function storeFormat(value: "absolute" | "relative"): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, value);
+  } catch {
+    // The toggle still works for this render when storage is blocked.
+  }
+}
+
 export function PostDate({
   dateString,
   className,
@@ -20,9 +39,7 @@ export function PostDate({
       return "absolute";
     }
 
-    return window.localStorage.getItem(STORAGE_KEY) === "relative"
-      ? "relative"
-      : "absolute";
+    return readStoredFormat();
   });
 
   function toggle(event: React.MouseEvent<HTMLButtonElement>) {
@@ -30,7 +47,7 @@ export function PostDate({
     event.stopPropagation();
     const next = format === "absolute" ? "relative" : "absolute";
     setFormat(next);
-    localStorage.setItem(STORAGE_KEY, next);
+    storeFormat(next);
   }
 
   if (!interactive) {

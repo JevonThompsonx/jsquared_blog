@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Lora } from "next/font/google";
+import { cookies, headers } from "next/headers";
 import Script from "next/script";
 import { preconnect } from "react-dom";
+
+import { parseThemeCookie, THEME_COOKIE } from "@/lib/theme";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -70,12 +73,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // Next.js applies the CSP nonce to its own scripts automatically. The
-  // Plausible script is external and allowed by its origin in script-src, so
-  // there is no need to read the per-request nonce here.
+  // Next.js applies the CSP nonce to its own scripts automatically, but the
+  // theme preset stylesheet is ours, so it needs the request nonce explicitly.
+  // The theme cookie lets the server paint a saved choice on the first frame.
+  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const nonce = headerStore.get("x-nonce") ?? undefined;
+  const initialThemePreference = parseThemeCookie(
+    cookieStore.get(THEME_COOKIE)?.value,
+  );
+
   // Warm the image CDN connection before the hero/card images are discovered.
   // Self-hosted media is served from this origin, so no third-party preconnect
   // is needed once legacy Cloudinary URLs are migrated.
@@ -87,7 +96,12 @@ export default function RootLayout({
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders
+          initialThemePreference={initialThemePreference}
+          nonce={nonce}
+        >
+          {children}
+        </AppProviders>
         <SiteFooter />
         <SiteJsonLd />
         <ResourceHints />

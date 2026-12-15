@@ -1,8 +1,16 @@
 # Plan: bookmark collections - data model and UI (T8.7)
 
-Status: awaiting owner approval
+Status: approved 2026-12-15 (owner answered all five questions)
 Date: 2026-12-13
 Author: remediation loop (drafted for the owner; not accepted)
+
+## Owner decisions (2026-12-15)
+
+1. Option B for v1.
+2. One label per bookmark.
+3. Label policy as proposed: 40-character cap, case-insensitive grouping, most-recent casing shown.
+4. Labeling only on `/bookmarks`; the post-page toggle stays one-click and unlabeled.
+5. Server-side filtering in the bookmarks API is fine.
 
 The owner decided on 2026-12-13 to proceed and asked for a data-model and UI plan
 before implementation. The 2026-12-12 memo (`2026-12-12-bookmark-collections.md`)

@@ -105,6 +105,18 @@ admin requests: requireAdminSession()
   prefetch requests remain in the proxy matcher.
 - Login, signup, and callback routes are rate-limited; stale live admin sessions
   are offered forced reauthentication rather than being treated as anonymous.
+- **Admin session lifetime:** the sealed `wos-session` cookie can persist for
+  `WORKOS_COOKIE_MAX_AGE` (14 days in `.env.example`), but that is a reader
+  session only. Every admin page, panel, server action and `/api/admin/*` route
+  re-runs `requireAdminSession()`/`getAdminAccessState()` per request, and
+  `getWorkosAdminAccessState()` (`web/src/server/auth/workos-admin.ts`) checks
+  the current `ADMIN_ALLOWED_EMAILS` membership and the live
+  `users.role === admin` before `checkRecentAuth({ maxAge: 86400 })`. Removing
+  an admin from the allowlist or demoting the local role therefore denies the
+  next request, and no admin action is possible with authentication older than
+  24 hours (the UI offers forced reauthentication instead).
+  `web/tests/unit/workos-admin.test.ts` covers the per-request allowlist
+  recheck, the per-request role recheck, and stale or missing `auth_time`.
 - `/admin` and `/api/admin/*` are app-gated only by WorkOS; the Cloudflare Blog
   Admin Access app was deleted. `next.` remains behind Blog Staging Access. No
   Cloudflare Access JWT is accepted as an application credential.

@@ -8,6 +8,48 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Owner decisions recorded (2026-12-15)
+
+- **Decided** the consent banner scope (T3.2): theme essential, view counting dropped, all client Sentry gated, click-to-load facade always works, localStorage-only consent record, 6-month expiry, three categories.
+- **Approved** bookmark collections (T8.7): option B, one label per bookmark, 40-char cap with case-insensitive grouping, labeling only on `/bookmarks`, server-side filtering.
+
+### Queue Q-07 — self-canonical paginated feeds (2026-12-15)
+
+- **Fixed** category and tag page metadata to canonicalize to the current page (`?page=N`) using the same `getFeedPageHref()` helper as the prev/next links, instead of always canonicalizing to page 1.
+- **Verified** RED first, then 12 passed in the two page test files, full unit suite 240 files / 1,932 tests, typecheck clean.
+
+### Queue Q-06 — one source for dates and meta descriptions (2026-12-15)
+
+- **Fixed** visible post dates to use `getPostDates()` (publication date, never earlier than creation) on the post page and related links, home cards in all three layouts plus the "new" badge, world-map pins and list, preview page, series page, and sitemap; JSON-LD, RSS and post metadata now share the same helper.
+- **Fixed** post metadata and JSON-LD descriptions to use `buildMetaDescription()` (word-boundary truncation with an ellipsis) instead of `slice(0, 160)`.
+- **Verified** RED captured first for the post-page date/description and for the home-card and map dates, then 240 files / 1,930 tests, typecheck clean, lint 0 errors (2 pre-existing warnings).
+
+### Queue Q-05 — theme first paint (2026-12-15)
+
+- **Fixed** the light flash for dark-mode readers: the theme presets are now also emitted as a nonced stylesheet scoped by `data-theme-mode`/`data-theme-look`, with a `prefers-color-scheme: dark` rule that paints the correct dark preset before React hydrates. The root layout restores the saved `j2_theme` cookie server-side and passes the request CSP nonce, so an explicit choice wins on the first frame too.
+- **Fixed** unguarded `localStorage` in the theme provider and `PostDate`; blocked or full storage now degrades instead of throwing.
+- **Verified** unit RED captured first (4 of 5 new tests failed on the old source), then 239 files / 1,927 tests, typecheck clean, lint 0 errors (2 pre-existing warnings), and Playwright `theme-first-paint.spec.ts` 3 passed (dark system, stored cookie wins, blocked storage) with the style nonce matching the CSP header; full e2e 9 passed / 63 skipped / 0 failed.
+
+### Queue Q-04 — Forgejo CI actions pinned (2026-12-15)
+
+- **Security** pinned every `uses:` in `.forgejo/workflows/` to a commit SHA with a version comment (`actions/checkout` v4.4.0, `pnpm/action-setup` v4.3.0, `actions/setup-node` v4.4.0), matching what the moving `v4` tags resolved to. All three YAML files still parse. `ci.yml`/`security.yml` are template-generated, so the upstream `zLeafNinja/ci-workflows` template needs the same pins.
+
+### Queue Q-03 — dependency audit (2026-12-15)
+
+- **Changed** `pnpm-workspace.yaml` to override `fflate` to `>=0.7.5 <0.8.0` (satori 0.33.5 pins the vulnerable 0.7.3); `pnpm audit --prod` dropped from 5 to 4 moderate, 0 high.
+- **Documented** the remaining `glob`/`minimatch` moderates (Sentry build plugins only) as accepted exceptions with reasons in `docs/MODERNIZATION-AUDIT.md`.
+- **Verified** full unit suite 238 files / 1,922 tests, `pnpm exec tsc --noEmit` clean, and an fflate 0.7.5 gzip/gunzip roundtrip.
+
+### Queue Q-02 — admin session lifetime (2026-12-15)
+
+- **Documented** the admin session answer in `docs/ARCHITECTURE.md`: the sealed `wos-session` cookie may live `WORKOS_COOKIE_MAX_AGE` (14 days), but admin access is re-evaluated per request against the current allowlist, the live local `users.role`, and a 24-hour `checkRecentAuth` window, so a removed or demoted admin is denied on the next request.
+- **Verified** `pnpm exec vitest run tests/unit/workos-admin.test.ts tests/unit/auth-csrf.test.ts` (2 files / 27 tests).
+
+### Queue Q-01 — slug canonicalization (2026-12-15)
+
+- **Fixed** legacy post slugs containing accents, punctuation or repeated separators now resolve: `getPublishedPostRecordBySlug` falls back to the same `toPostSlug()`/`slugify()` canonicalization used to build links, replacing the SQL `LOWER(REPLACE(...))` fallback that could not match a link like `cafe-mountains` to a stored `Café & Mountains!`. Unknown slugs still return null.
+- **Verified** `pnpm exec vitest run tests/unit/posts-dal.test.ts` (9 passed, RED captured first), full unit suite 238 files / 1,922 tests, `pnpm exec tsc --noEmit` clean.
+
 ### Immich photo picker (2026-12-15)
 
 - **Added** a server-only Immich client (`web/src/lib/immich/client.ts`): album listing, cursor-based image search, and 1920px preview fetching. Responses are Zod-validated, requests time out after 8 s, redirects are never followed, and the API key is sent only in the `x-api-key` header (never logged, never in a URL).

@@ -7,7 +7,10 @@ import type { SVGProps } from "react";
 import { z } from "zod";
 
 import { FilteredFeed } from "@/components/blog/filtered-feed";
-import { FeedPagination } from "@/components/blog/feed-pagination";
+import {
+  FeedPagination,
+  getFeedPageHref,
+} from "@/components/blog/feed-pagination";
 import { PageHero } from "@/components/blog/page-hero";
 import {
   getPageOffset,
@@ -51,8 +54,10 @@ function normalizeCategoryParam(rawParams: {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: CategoryPageProps): Promise<Metadata> {
   const label = normalizeCategoryParam(await params);
+  const page = parsePageParam((await searchParams)?.page);
 
   if (!label) {
     return {};
@@ -70,7 +75,7 @@ export async function generateMetadata({
     title: displayName,
     description: `Explore all ${displayName} adventures on J²Adventures.`,
     alternates: buildAlternates(
-      getCategoryHref(label),
+      getFeedPageHref(getCategoryHref(label), page),
       getCategoryFeedHref(label),
     ),
   };

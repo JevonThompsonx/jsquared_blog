@@ -40,6 +40,6 @@ describe("AppProviders", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
 
     expect(layout).not.toContain("AuthKitProvider");
-    expect(layout).toContain("<AppProviders>");
+    expect(layout).toContain("<AppProviders");
   });
 });

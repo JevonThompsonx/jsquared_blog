@@ -6,7 +6,10 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { FilteredFeed } from "@/components/blog/filtered-feed";
-import { FeedPagination } from "@/components/blog/feed-pagination";
+import {
+  FeedPagination,
+  getFeedPageHref,
+} from "@/components/blog/feed-pagination";
 import { PageHero } from "@/components/blog/page-hero";
 import {
   getPageOffset,
@@ -39,8 +42,10 @@ function normalizeTagSlug(rawParams: { slug: string }): string | null {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: TagPageProps): Promise<Metadata> {
   const slug = normalizeTagSlug(await params);
+  const page = parsePageParam((await searchParams)?.page);
   if (!slug) {
     return {};
   }
@@ -60,7 +65,10 @@ export async function generateMetadata({
   return {
     title: tag.name,
     description,
-    alternates: buildAlternates(getTagHref(tag.slug), getTagFeedHref(tag.slug)),
+    alternates: buildAlternates(
+      getFeedPageHref(getTagHref(tag.slug), page),
+      getTagFeedHref(tag.slug),
+    ),
   };
 }
 

@@ -17,3 +17,5 @@ overrides:
   # SEC-02: GHSA-c8x8-7fp4-3x9w / CVE-2026-104847 — ProseMirror paste XSS.
   # Patched in 1.42.3; Tiptap 3.31 pins 1.41.9.
   prosemirror-view: ">=1.42.3"
+  # fflate DoS advisory: satori 0.33.5 pins 0.7.3; patched in 0.7.5.
+  fflate: ">=0.7.5 <0.8.0"

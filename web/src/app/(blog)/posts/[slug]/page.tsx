@@ -31,7 +31,12 @@ import {
   SOCIAL_IMAGE_HEIGHT,
   SOCIAL_IMAGE_WIDTH,
 } from "@/lib/cloudinary/transform";
-import { DEFAULT_OG_IMAGE_HEIGHT, DEFAULT_OG_IMAGE_WIDTH } from "@/lib/seo";
+import {
+  buildMetaDescription,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+} from "@/lib/seo";
+import { getPostDates } from "@/lib/post-dates";
 import { TableOfContents } from "@/components/blog/table-of-contents";
 import {
   getCanonicalPostUrl,
@@ -90,7 +95,11 @@ export async function generateMetadata({
     notFound();
   }
 
-  const description = htmlToPlainText(post.description).slice(0, 160);
+  const description = buildMetaDescription({
+    description: htmlToPlainText(post.description),
+    fallback: post.title,
+  });
+  const dates = getPostDates(post);
   const canonical = getCanonicalPostUrl(post);
   const socialImage = cdnSocialImageUrl(post.imageUrl);
   const ogImage = socialImage
@@ -114,8 +123,8 @@ export async function generateMetadata({
       description,
       type: "article",
       url: canonical,
-      publishedTime: post.publishedAt ?? post.createdAt,
-      modifiedTime: post.updatedAt ?? post.publishedAt ?? post.createdAt,
+      publishedTime: dates.published,
+      modifiedTime: dates.modified,
       images: [ogImage],
     },
     twitter: {
@@ -145,6 +154,7 @@ export default async function PostPage({ params }: PostPageProps) {
   }
 
   const isAdmin = adminSession?.user?.role === "admin";
+  const postDates = getPostDates(post);
   const sanitized = sanitizeRichTextHtml(post.description);
   const { html: safeDescription, headings } = processHeadings(sanitized);
   const readingTime = Math.max(1, post.readingTimeMinutes ?? 0);
@@ -281,7 +291,10 @@ export default async function PostPage({ params }: PostPageProps) {
               {post.category ? (
                 <span className="text-[var(--border)]">·</span>
               ) : null}
-              <PostDate className="tabular-nums" dateString={post.createdAt} />
+              <PostDate
+                className="tabular-nums"
+                dateString={postDates.published}
+              />
               <span className="text-[var(--border)]">·</span>
               <span>{readingTime} min read</span>
               <span className="text-[var(--border)]">·</span>
@@ -457,7 +470,7 @@ export async function RelatedPosts({ post }: { post: BlogPost }) {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <PostDate
                   className="text-xs text-[var(--text-secondary)]"
-                  dateString={relatedPost.publishedAt ?? relatedPost.createdAt}
+                  dateString={getPostDates(relatedPost).published}
                 />
                 {relatedPost.readingTimeMinutes ? (
                   <>

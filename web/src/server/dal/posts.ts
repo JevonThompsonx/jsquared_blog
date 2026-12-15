@@ -3,6 +3,7 @@ import "server-only";
 import { and, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 
 import { getDb } from "@/lib/db";
+import { slugify, toPostSlug } from "@/lib/utils";
 import {
   categories,
   comments,
@@ -331,21 +332,34 @@ export async function getPublishedPostRecordBySlug(
     return exactRows[0];
   }
 
-  // Normalized fallback: DB slugs with spaces/uppercase (e.g. "post post" → "post-post")
-  const normalizedRows = await db
+  // Canonical fallback: legacy slugs may contain accents, punctuation, or
+  // repeated separators that slugify() rewrites when links are built (e.g.
+  // "Café & Mountains!" → "cafe-mountains"). SQLite cannot reproduce slugify(),
+  // so compare published slug/title rows in JS with the same toPostSlug() used
+  // for links. Only reached when the exact match misses, so the scan is rare.
+  const candidates = await db
+    .select({ id: posts.id, slug: posts.slug, title: posts.title })
+    .from(posts)
+    .where(eq(posts.status, "published"));
+
+  const requestedSlug = slugify(slug);
+  const canonicalMatch = candidates.find(
+    (post) => toPostSlug(post) === requestedSlug,
+  );
+
+  if (!canonicalMatch) {
+    return null;
+  }
+
+  const canonicalRows = await db
     .select(postDetailSelect)
     .from(posts)
     .leftJoin(categories, eq(posts.categoryId, categories.id))
     .leftJoin(mediaAssets, eq(posts.featuredImageId, mediaAssets.id))
-    .where(
-      and(
-        sql`LOWER(REPLACE(REPLACE(${posts.slug}, ' ', '-'), '_', '-')) = ${slug}`,
-        eq(posts.status, "published"),
-      ),
-    )
+    .where(and(eq(posts.id, canonicalMatch.id), eq(posts.status, "published")))
     .limit(1);
 
-  return normalizedRows[0] ?? null;
+  return canonicalRows[0] ?? null;
 }
 
 export async function listTagsForPost(

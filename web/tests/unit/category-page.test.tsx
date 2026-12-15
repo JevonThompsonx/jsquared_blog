@@ -99,6 +99,26 @@ describe("CategoryPage", () => {
     );
   });
 
+  it("keeps the page number in the canonical URL for paginated feeds", async () => {
+    vi.mocked(getCategoryNameBySlug).mockResolvedValue("Van Life");
+
+    const pageTwo = await generateMetadata({
+      params: Promise.resolve({ category: "van-life" }),
+      searchParams: Promise.resolve({ page: "2" }),
+    });
+    const pageOne = await generateMetadata({
+      params: Promise.resolve({ category: "van-life" }),
+      searchParams: Promise.resolve({ page: "1" }),
+    });
+
+    expect(pageTwo.alternates?.canonical).toBe(
+      "https://jsquaredadventures.com/category/van-life?page=2",
+    );
+    expect(pageOne.alternates?.canonical).toBe(
+      "https://jsquaredadventures.com/category/van-life",
+    );
+  });
+
   it("renders the category shell with the filtered feed contract", async () => {
     vi.mocked(getCategoryNameBySlug).mockResolvedValue("Van Life");
     vi.mocked(listPublishedPostsByCategory).mockResolvedValue([categoryPost]);

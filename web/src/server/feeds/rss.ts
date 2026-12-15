@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { BlogPost } from "@/types/blog";
+import { getPostDates } from "@/lib/post-dates";
 import {
   escapeXml,
   getCanonicalPostUrl,
@@ -72,7 +73,7 @@ export function buildRssXml({
           <title>${escapeXml(post.title)}</title>
           <link>${postUrl}</link>
           <guid>${postUrl}</guid>
-          <pubDate>${new Date(post.publishedAt ?? post.createdAt).toUTCString()}</pubDate>
+          <pubDate>${new Date(getPostDates(post).published).toUTCString()}</pubDate>
           <author>${escapeXml(DEFAULT_FEED_AUTHOR)}</author>
           <description>${descriptionText}</description>${enclosure}${categories}
         </item>`;

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/blog/page-hero";
 import { WorldMapClient } from "@/components/blog/world-map-client";
 import { getPublicEnv } from "@/lib/env";
+import { getPostDates } from "@/lib/post-dates";
 import { absoluteUrl } from "@/lib/seo";
 import { listAllPublishedPosts } from "@/server/queries/posts";
 import { listPublicWishlistPlaces } from "@/server/queries/wishlist";
@@ -32,7 +33,7 @@ type MapPost = {
   iovanderUrl: string | null;
   imageUrl: string | null;
   category: string | null;
-  createdAt: string | null;
+  date: string | null;
   linkLabel?: string | null;
 };
 
@@ -73,7 +74,7 @@ export default async function MapPage({
         iovanderUrl: place.externalUrl,
         imageUrl: place.imageUrl,
         category: place.visited ? "Visited" : "Wishlist",
-        createdAt: null,
+        date: null,
         linkLabel: place.detailSlug ? "View destination" : null,
       }));
       mappedCount = mapPosts.filter(hasMapCoordinates).length;
@@ -98,7 +99,7 @@ export default async function MapPage({
         iovanderUrl: post.iovanderUrl,
         imageUrl: post.imageUrl,
         category: post.category,
-        createdAt: post.createdAt,
+        date: getPostDates(post).published,
       }));
       mappedCount = allPosts.filter(hasMapCoordinates).length;
     } catch {

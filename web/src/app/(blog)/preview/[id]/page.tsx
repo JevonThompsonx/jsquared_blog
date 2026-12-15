@@ -18,6 +18,7 @@ import { PostDate } from "@/components/blog/post-date";
 import { processHeadings, sanitizeRichTextHtml } from "@/lib/content";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getPublicEnv } from "@/lib/env";
+import { getPostDates } from "@/lib/post-dates";
 import { getCategoryHref, getTagHref } from "@/lib/utils";
 import { getSeriesNavForPost } from "@/server/dal/series";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
@@ -75,6 +76,7 @@ export default async function PreviewPage({
 
   const sanitized = sanitizeRichTextHtml(post.description);
   const { html: safeDescription, headings } = processHeadings(sanitized);
+  const postDates = getPostDates(post);
   const readingTime = Math.max(1, post.readingTimeMinutes ?? 0);
   const { NEXT_PUBLIC_STADIA_MAPS_API_KEY } = getPublicEnv();
   const [seriesNav, authorProfile] = await Promise.all([
@@ -238,7 +240,10 @@ export default async function PreviewPage({
               {post.category ? (
                 <span className="text-[var(--border)]">·</span>
               ) : null}
-              <PostDate className="tabular-nums" dateString={post.createdAt} />
+              <PostDate
+                className="tabular-nums"
+                dateString={postDates.published}
+              />
               <span className="text-[var(--border)]">·</span>
               <span>{readingTime} min read</span>
               <span className="text-[var(--border)]">·</span>
