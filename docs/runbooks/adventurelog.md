@@ -12,7 +12,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | --- | --- |
 | AdventureLog stack + tunnel + backups | Live, healthy |
 | WorkOS OIDC sign-in | Configured; owner signed in |
-| Immich | Integration saved and validated; photo linking not yet exercised |
+| Immich | Integration saved and validated; the blog admin can pick Immich photos into posts and wishlist entries (copied into local media as WebP). Linking a photo inside AdventureLog's own UI remains an owner action. |
 | MCP | Running; registered in OpenCode; T3 optional |
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
@@ -243,20 +243,24 @@ config is backed up at
 
 ## Known gaps
 
-- Photo linking in Immich is not exercised end to end.
+- Photo linking inside AdventureLog's Immich UI is not exercised end to end.
+  The blog's own Immich picker (admin media manager, editor, wishlist) is
+  implemented and verified; it needs `IMMICH_URL` and `IMMICH_API_KEY` in the
+  blog env. Prefer a dedicated Immich key with only `album.read`, `asset.read`
+  and `asset.view`.
 - Offline reading is deployed and covered by unit/jsdom/service-worker tests,
   but not yet verified in a real browser with the network disabled.
 - No automated wishlist sync by decision; run it manually.
-- E2E for the admin cleanup / site trim continuation is verified on branch
-  `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated follow-up
-  merged as `7affcd5`, pushed to `origin/main` and deployed in release
-  `20261215T055901` from commit `f74fdc6`): local suite 68 passed / 1 skipped,
-  and the skipped hosted AuthKit signup smoke passed against production HTTPS
+- E2E for the admin cleanup / site trim continuation is verified locally on
+  branch `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated
+  follow-up merged as `7affcd5`, pushed to `origin/main` and deployed in
+  release `20261215T055901` from commit `f74fdc6`): 68 passed / 1 skipped. The
+  only skip is the hosted AuthKit signup smoke, which needs a remote HTTPS run
   with `E2E_AUTHKIT_HOSTED_SMOKE=1`. T4.10
   (`web/tests/e2e/admin-editor.spec.ts`) passes; public trim routes, the
   signed-out and signed-in admin shell, wishlist detail page, editor
-  `Advanced` disclosure, `Saved` tab, and the planner table/editor at desktop
-  and mobile widths passed real-browser spot checks. See
+  `Advanced` disclosure and `Saved` tab passed real-browser spot checks.
+  Real-browser planner layout remains unverified. See
   `docs/reviews/2026-12-15-e2e-loop-log.md`.
 - The admin cleanup and site trim changes are deployed in release
   `20261215T033939`; the e2e verification and authenticated follow-up are

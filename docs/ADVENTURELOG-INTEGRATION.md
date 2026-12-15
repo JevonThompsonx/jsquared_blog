@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green (unit/type/lint green; local e2e 68 passed / 1 skipped and the skipped hosted AuthKit smoke passed against production HTTPS; T4.10 complete; planner layout verified in a real browser). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` and deployed in release `20261215T055901` (commit `f74fdc6`). Immich photo linking remains an owner UI action. |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green locally (unit/type/lint green; e2e 68 passed / 1 skipped, only remote hosted AuthKit smoke skipped; T4.10 complete). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` and deployed in release `20261215T055901` (commit `f74fdc6`). |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -43,7 +43,7 @@ SQLite/libSQL database.
 | PWA | Two installs accepted: the blog PWA plus AdventureLog's own PWA |
 | Offline | Read-only trip data in the blog PWA (IndexedDB cache, not the HTTP cache) |
 | AI | AdventureLog MCP server wired into OpenCode and T3 |
-| Media | Immich for photos (link integration); AdventureLog local volume for uploads/attachments |
+| Media | Immich for photos (link integration in AdventureLog, plus a blog admin picker that copies chosen previews into local media); AdventureLog local volume for uploads/attachments |
 | Backups | Existing blog backup target: Postgres dump + media archive, restic-snapshotted |
 
 ## Architecture
@@ -112,6 +112,13 @@ Uploads and attachments continue to use AdventureLog's own media storage
 (local Docker volume). The Immich base URL and API key are operational
 secrets, not repo content. If Immich is unreachable, AdventureLog must keep
 working; linking is optional.
+
+The blog also has its own admin-only Immich picker (2026-12-15) for post
+featured/gallery/inline images and wishlist image fields. It uses
+`IMMICH_URL` + `IMMICH_API_KEY` (server-only, optional) and copies the chosen
+1920px preview into local media as WebP, so published pages never call Immich
+and never receive the key. The key needs only `album.read`, `asset.read` and
+`asset.view`; a dedicated blog key is preferred over reusing AdventureLog's.
 
 ### D5. Data ownership and the wishlist sync contract
 

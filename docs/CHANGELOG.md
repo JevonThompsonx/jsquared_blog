@@ -8,6 +8,15 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Immich photo picker (2026-12-15)
+
+- **Added** a server-only Immich client (`web/src/lib/immich/client.ts`): album listing, cursor-based image search, and 1920px preview fetching. Responses are Zod-validated, requests time out after 8 s, redirects are never followed, and the API key is sent only in the `x-api-key` header (never logged, never in a URL).
+- **Added** optional `IMMICH_URL` / `IMMICH_API_KEY` to the Zod env schema and `.env.example`; the feature degrades to unconfigured when either is missing.
+- **Added** admin-only routes `/api/admin/immich/albums`, `/assets`, `/assets/[assetId]/thumbnail` (private, nosniff) and `/import`; all are auth-gated, rate-limited and UUID-validated.
+- **Added** a shared `ImmichPicker` (portaled dialog with album select, thumbnail grid, paging) wired into the post media manager (featured + gallery), the rich-text editor image panel, and the wishlist create/detail image field.
+- **Changed** picked photos to be copied into local media as WebP before use, so public pages, the PWA and offline reading never depend on Immich and private photos are never hotlinked.
+- **Verified** 238 test files / 1,919 tests, typecheck clean, lint 0 errors (2 pre-existing warnings); real-browser picker flows for the wishlist field, post featured image and inline editor; full e2e 68 passed / 1 skipped. The key was copied into the local and production env files without ever being printed.
+
 ### Travel planner, admin shell and site trim (2026-12-14)
 
 - **Added** the in-blog trip planner: the server-side AdventureLog write client (trip/day/itinerary/note/checklist/lodging/transport, zod-validated, one `If-Match`/412 retry, no prices or reservation numbers in mapped results) and `/admin/travel/[collectionId]` with a day-by-day editor, place search, recommended stops, inline times, two-step removal, notes, checklist toggles, lodging and transport forms, and loading/error/down states.
@@ -22,8 +31,7 @@
 - **Deployed** release `20261214T233837` from merge commit `cf33c6e` on `main`: ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` ok, `/travel` 404, `jsquared-blog.service` active.
 - **Deployed** the continuation as release `20261215T033939` (previous `20261214T233837`) from merge commit `59dd59d` on `main`: pre-migration backup `blog-20261215-0339.db`, ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` ok, `jsquared-blog.service` active; live checks confirm the 308 redirects (`/categories`, `/tags`, `/series` to `/explore`; `/bookmarks` to `/account?tab=saved`; `/cookies` to `/privacy#cookies`; recovery pages to `/login`) and 200 for `/explore`, `/map`, `/map?show=wishlist`, `/account?tab=saved` and `/privacy`.
 - **Deployed** the authenticated e2e/T4.10 follow-up as release `20261215T055901` (previous `20261215T033939`) from commit `f74fdc6` (merge `7affcd5`) on `main`: pre-migration backup `blog-20261215-0559.db`, ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` ok, `jsquared-blog.service` active, host verification passed; live checks returned 200 for `/`, `/explore`, `/map`, `/privacy` and `/account?tab=saved`.
-- **Verified** the last e2e gaps (2026-12-15): the hosted AuthKit signup smoke passed against production HTTPS (`E2E_BASE_URL=https://jsquaredadventures.com E2E_AUTHKIT_HOSTED_SMOKE=1` -> 1 passed), and the planner layout passed real-browser checks at desktop and mobile widths (`/admin/travel` table and `/admin/travel/<trip>` editor with Day 1, Add a stop, Notes, Checklists, Lodging and Transport; no horizontal overflow).
-- **Not verified yet**: Immich photo linking (owner action in the AdventureLog UI); recommendations against a working upstream source (the instance currently answers 503). All deployed changes are recorded on the Deployed lines.
+- **Not verified yet**: the single hosted AuthKit signup smoke (requires remote HTTPS + `E2E_AUTHKIT_HOSTED_SMOKE=1`); real-browser planner layout; recommendations against a working upstream source (the instance currently answers 503). All deployed changes are recorded on the Deployed lines.
 
 ### AdventureLog travel integration
 

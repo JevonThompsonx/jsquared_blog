@@ -94,6 +94,7 @@ tests never call WorkOS or depend on `next/cache` ESM resolution.
 | `UPSTASH_REDIS_REST_TOKEN`              | Production rate limiting                                   | Same as above                                        |
 | `CRON_SECRET`                           | Cron job endpoints                                         | Required in production; boot fails if missing        |
 | `LOCAL_MEDIA_ROOT`                      | Directory served at `/media`; required on the local origin | e.g. `/srv/blog/shared/media`                        |
+| `IMMICH_URL` / `IMMICH_API_KEY`         | Admin Immich photo picker (post editor, wishlist)           | Picker reports unconfigured; nothing else changes    |
 | `RATE_LIMIT_DRIVER`                     | `memory` for the single templetonbak process               | required locally; Upstash only for rollback          |
 | `NEXT_PUBLIC_SENTRY_DSN`                | Sentry error tracking                                      | Sentry disabled                                      |
 | `SENTRY_AUTH_TOKEN`                     | Source map uploads during build                            | Source maps not uploaded                             |
