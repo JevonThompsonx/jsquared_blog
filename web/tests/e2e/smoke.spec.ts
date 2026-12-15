@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import {
+  adminStorageStatePath,
   adminTest,
   canRunAdminMutationFlows,
   configuredAdminPostId,
@@ -431,6 +432,9 @@ test.describe("public pages smoke tests", () => {
 });
 
 adminTest.describe("authenticated admin smoke tests", () => {
+  if (adminStorageStatePath) {
+    adminTest.use({ storageState: adminStorageStatePath });
+  }
   adminTest.skip(!hasAdminStorageState, getAdminStorageStateHint());
 
   adminTest("admin can filter, clone, and preview a post", async ({ page }) => {
@@ -489,13 +493,12 @@ adminTest.describe("authenticated admin smoke tests", () => {
     await filteredFirstRow.getByTestId("admin-post-clone").click();
     await page.waitForURL(
       (url) =>
-        url.pathname === "/admin" &&
-        url.searchParams.get("cloned") === "1" &&
-        Boolean(url.searchParams.get("postId")),
+        /^\/admin\/posts\/[^/]+\/edit$/.test(url.pathname) &&
+        url.searchParams.get("cloned") === "1",
       { timeout: 15_000 },
     );
     await expect(
-      page.getByText("Draft clone created successfully."),
+      page.getByText("Draft clone created. You are editing the clone."),
     ).toBeVisible();
 
     const previewButton = page.getByRole("button", { name: "Preview" });
@@ -595,28 +598,17 @@ adminTest.describe("authenticated admin smoke tests", () => {
       ).toBeVisible();
 
       try {
-        await page
-          .getByTestId("admin-wishlist-create-form")
-          .getByLabel("Name")
+        const createForm = page.getByTestId("admin-wishlist-create-form");
+        await createForm
+          .getByLabel("Name", { exact: true })
           .fill(destinationName);
-        await page
-          .getByTestId("admin-wishlist-create-form")
+        await createForm
           .getByLabel("Location label")
           .fill("Arches National Park");
-        await page
-          .getByTestId("admin-wishlist-create-form")
-          .getByLabel("Sort order")
-          .fill("42");
-        await page
-          .getByTestId("admin-wishlist-create-form")
-          .getByLabel("Visited already")
-          .check();
-        await page
-          .getByTestId("admin-wishlist-create-form")
-          .getByLabel("Show publicly")
-          .check();
-        await page
-          .getByTestId("admin-wishlist-create-form")
+        await createForm.getByLabel("Sort order").fill("42");
+        await createForm.getByLabel("Visited already").check();
+        await createForm.getByLabel("Show publicly").check();
+        await createForm
           .getByRole("button", { name: "Save destination" })
           .click();
 
@@ -633,8 +625,16 @@ adminTest.describe("authenticated admin smoke tests", () => {
           createdRow.getByTestId("admin-wishlist-visited-badge"),
         ).toHaveText("Visited");
 
-        const updateForm = createdRow.getByTestId("admin-wishlist-update-form");
-        await updateForm.getByLabel("Name").fill(updatedDestinationName);
+        await createdRow.getByTestId("admin-wishlist-edit-link").click();
+        await page.waitForURL(/\/admin\/wishlist\/[^/]+$/);
+        await expect(
+          page.getByRole("heading", { level: 1, name: destinationName }),
+        ).toBeVisible({ timeout: 15_000 });
+
+        const updateForm = page.getByTestId("admin-wishlist-update-form");
+        await updateForm
+          .getByLabel("Name", { exact: true })
+          .fill(updatedDestinationName);
         await updateForm.getByLabel("Location label").fill(updatedLocationName);
         await updateForm.getByLabel("Optional link").fill(updatedExternalUrl);
         await updateForm.getByLabel("Visited already").uncheck();
@@ -643,6 +643,14 @@ adminTest.describe("authenticated admin smoke tests", () => {
           .getByRole("button", { name: "Update destination" })
           .click();
 
+        await expect(
+          page.getByRole("heading", { level: 1, name: updatedDestinationName }),
+        ).toBeVisible({ timeout: 15_000 });
+        await expect(
+          page.getByRole("link", { name: "View public page" }),
+        ).toHaveCount(0);
+
+        await page.goto("/admin/wishlist");
         const updatedRow = page
           .getByTestId("admin-wishlist-row")
           .filter({ hasText: updatedDestinationName })
@@ -659,45 +667,38 @@ adminTest.describe("authenticated admin smoke tests", () => {
           updatedRow.getByTestId("admin-wishlist-visited-badge"),
         ).toHaveCount(0);
 
-        await updatedRow
+        await updatedRow.getByTestId("admin-wishlist-edit-link").click();
+        await page.waitForURL(/\/admin\/wishlist\/[^/]+$/);
+        await page
           .getByTestId("admin-wishlist-delete-form")
           .getByRole("button", { name: "Delete destination" })
           .click();
+        await page.waitForURL(/\/admin\/wishlist$/);
         await expect(
           page
             .getByTestId("admin-wishlist-row")
             .filter({ hasText: updatedDestinationName }),
         ).toHaveCount(0, { timeout: 15_000 });
       } finally {
-        const lingeringRow = page
-          .getByTestId("admin-wishlist-row")
-          .filter({ hasText: destinationName })
-          .first();
-        const lingeringUpdatedRow = page
-          .getByTestId("admin-wishlist-row")
-          .filter({ hasText: updatedDestinationName })
-          .first();
+        for (const name of [updatedDestinationName, destinationName]) {
+          await page.goto("/admin/wishlist");
+          const lingeringRow = page
+            .getByTestId("admin-wishlist-row")
+            .filter({ hasText: name })
+            .first();
 
-        if (await lingeringUpdatedRow.count()) {
-          await lingeringUpdatedRow
-            .getByTestId("admin-wishlist-delete-form")
-            .getByRole("button", { name: "Delete destination" })
-            .click();
-          await expect(
-            page
-              .getByTestId("admin-wishlist-row")
-              .filter({ hasText: updatedDestinationName }),
-          ).toHaveCount(0, { timeout: 15_000 });
-        } else if (await lingeringRow.count()) {
-          await lingeringRow
-            .getByTestId("admin-wishlist-delete-form")
-            .getByRole("button", { name: "Delete destination" })
-            .click();
-          await expect(
-            page
-              .getByTestId("admin-wishlist-row")
-              .filter({ hasText: destinationName }),
-          ).toHaveCount(0, { timeout: 15_000 });
+          if (await lingeringRow.count()) {
+            await lingeringRow.getByTestId("admin-wishlist-edit-link").click();
+            await page.waitForURL(/\/admin\/wishlist\/[^/]+$/);
+            await page
+              .getByTestId("admin-wishlist-delete-form")
+              .getByRole("button", { name: "Delete destination" })
+              .click();
+            await page.waitForURL(/\/admin\/wishlist$/);
+            await expect(
+              page.getByTestId("admin-wishlist-row").filter({ hasText: name }),
+            ).toHaveCount(0, { timeout: 15_000 });
+          }
         }
       }
     },
@@ -706,10 +707,19 @@ adminTest.describe("authenticated admin smoke tests", () => {
   adminTest("admin tags page renders editing controls", async ({ page }) => {
     await page.goto("/admin/tags");
 
+    await expect(page).toHaveURL(/\/admin\/organize\?tab=tags$/);
     await expect(
       page.getByRole("heading", { name: "Manage Tags" }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /Dashboard/ })).toBeVisible();
+    const adminNav = page.getByRole("navigation", { name: "Admin" });
+    await expect(
+      adminNav.getByRole("link", { name: "Organize", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      page
+        .getByRole("navigation", { name: "Organize sections" })
+        .getByRole("link", { name: "Tags", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
 
     const textareas = page.locator('textarea[name="description"]');
     await expect(textareas.first()).toBeVisible({ timeout: 15_000 });
@@ -734,11 +744,21 @@ adminTest.describe("authenticated admin smoke tests", () => {
     const nextDescription = `E2E tag description ${Date.now()}`;
 
     await expect(descriptionField).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
     await descriptionField.fill(nextDescription);
+    await expect(descriptionField).toHaveValue(nextDescription);
     await saveButton.click();
 
     await page.waitForLoadState("networkidle");
-    await expect(descriptionField).toHaveValue(nextDescription);
+    await page.reload();
+    const reloadedField = page
+      .locator("li")
+      .filter({ has: page.locator('textarea[name="description"]') })
+      .first()
+      .locator('textarea[name="description"]');
+    await expect(reloadedField).toHaveValue(nextDescription, {
+      timeout: 15_000,
+    });
   });
 
   adminTest(

@@ -69,9 +69,7 @@ describe("admin E2E helper env contract", () => {
 
     expect(helper.hasAdminStorageState).toBe(true);
     expect(helper.adminStorageStatePath).toBe(explicitAdminStatePath);
-    expect(mockUse).toHaveBeenCalledWith({
-      storageState: explicitAdminStatePath,
-    });
+    expect(mockUse).not.toHaveBeenCalled();
   });
 
   it("falls back to the managed admin storage-state path", async () => {
@@ -81,9 +79,7 @@ describe("admin E2E helper env contract", () => {
 
     expect(helper.hasAdminStorageState).toBe(true);
     expect(helper.adminStorageStatePath).toBe(managedAdminStatePath);
-    expect(mockUse).toHaveBeenCalledWith({
-      storageState: managedAdminStatePath,
-    });
+    expect(mockUse).not.toHaveBeenCalled();
   });
 
   it("does not configure storage state when no admin auth artifact exists", async () => {
@@ -148,8 +144,6 @@ describe("admin E2E helper env contract", () => {
 
     expect(helper.hasAdminStorageState).toBe(true);
     expect(helper.adminStorageStatePath).toBe(managedAdminStatePath);
-    expect(mockUse).toHaveBeenCalledWith({
-      storageState: managedAdminStatePath,
-    });
+    expect(mockUse).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import {
+  adminStorageStatePath,
   adminTest,
   getAdminStorageStateHint,
   hasAdminStorageState,
@@ -12,6 +13,9 @@ skipIfDummyDbEnv();
 const canRunAuthenticatedFlows = hasAdminStorageState;
 
 adminTest.describe("authenticated bookmarks error states", () => {
+  if (adminStorageStatePath) {
+    adminTest.use({ storageState: adminStorageStatePath });
+  }
   adminTest.skip(!canRunAuthenticatedFlows, getAdminStorageStateHint());
 
   adminTest(
@@ -29,7 +33,7 @@ adminTest.describe("authenticated bookmarks error states", () => {
 
       await expect(
         page.getByRole("heading", { name: "Saved posts" }),
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 15_000 });
       await expect(
         page.getByText("Sign in to see your saved posts", { exact: true }),
       ).toBeVisible();
@@ -58,7 +62,7 @@ adminTest.describe("authenticated bookmarks error states", () => {
 
       await expect(
         page.getByRole("heading", { name: "Saved posts" }),
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 15_000 });
       await expect(
         page.getByText("Failed to load saved posts", { exact: true }),
       ).toBeVisible();
