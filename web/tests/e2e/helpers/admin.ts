@@ -83,9 +83,9 @@ export const canRunAdminMutationFlows =
   process.env.E2E_ALLOW_REMOTE_ADMIN_MUTATIONS === "1";
 export const adminTest = base;
 
-if (adminStorageStatePath) {
-  adminTest.use({ storageState: adminStorageStatePath });
-}
+// Do not call adminTest.use() at module scope: that applies the admin session
+// to every test in a file that imports this helper (including public tests).
+// Apply it inside each authenticated describe block instead.
 
 export function getAdminStorageStateHint(): string {
   return getStorageStateHint({
