@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { updateAdminPostAction } from "@/app/admin/actions";
+import { AdminCommentsPanel } from "@/components/admin/admin-comments-panel";
 import { PostEditorForm } from "@/components/admin/post-editor-form";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getPostHref } from "@/lib/utils";
@@ -108,6 +109,25 @@ export default async function AdminEditPostPage({
             returnTo="/admin"
           />
         </div>
+
+        <section
+          aria-labelledby="comments-heading"
+          className="mt-8"
+          id="comments"
+        >
+          <div className="mb-4">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+              Moderation
+            </p>
+            <h2
+              className="mt-1 text-2xl font-semibold text-[var(--text-primary)]"
+              id="comments-heading"
+            >
+              Comments
+            </h2>
+          </div>
+          <AdminCommentsPanel postId={post.id} />
+        </section>
       </section>
     </main>
   );

@@ -9,7 +9,6 @@ import type {
 } from "@/server/dal/admin-posts";
 import type { SeriesRecord } from "@/server/dal/series";
 import { getPostHref } from "@/lib/utils";
-import { getContentConversionWarnings } from "@/lib/content";
 import { clonePost, createPostPreviewLinkAction } from "@/app/admin/actions";
 import { parseSpotifyEmbedUrl } from "@/lib/spotify";
 import { ComboboxInput } from "@/components/admin/combobox-input";
@@ -449,128 +448,6 @@ export function PostEditorForm({
             </span>
           </label>
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--background)]/40 p-4">
-            <p className="text-sm font-semibold text-[var(--foreground)]">
-              Song metadata
-            </p>
-            <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)]">
-              Optional structured music context for the story. Use plain text
-              and a direct HTTPS link only.
-            </p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-1">
-                <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
-                  Song title
-                </span>
-                <input
-                  className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                  name="songTitle"
-                  onChange={(event) => setSongTitleDraft(event.target.value)}
-                  value={songTitleDraft}
-                />
-              </label>
-              <label className="block sm:col-span-1">
-                <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
-                  Artist
-                </span>
-                <input
-                  className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                  name="songArtist"
-                  onChange={(event) => setSongArtistDraft(event.target.value)}
-                  value={songArtistDraft}
-                />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
-                  Song link
-                </span>
-                <input
-                  className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                  name="songUrl"
-                  onChange={(event) => setSongUrlDraft(event.target.value)}
-                  placeholder="https://open.spotify.com/track/..."
-                  type="url"
-                  value={songUrlDraft}
-                />
-              </label>
-            </div>
-            <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--card-bg)]/60 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--foreground)]">
-                    Song preview
-                  </p>
-                  <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)]">
-                    Paste any HTTPS audio link. Spotify track, album, and
-                    playlist links auto-preview and can autofill the display
-                    title.
-                  </p>
-                </div>
-                {isSongPreviewPending ? (
-                  <span className="text-xs text-[var(--accent)]">
-                    Checking link...
-                  </span>
-                ) : null}
-              </div>
-
-              {songPreviewError ? (
-                <p className="mt-3 text-xs text-[var(--color-error-text)]">
-                  {songPreviewError}
-                </p>
-              ) : null}
-
-              {songPreview ? (
-                <div className="mt-4 space-y-3">
-                  {songPreview.artworkUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      alt="Song artwork preview"
-                      className="h-20 w-20 rounded-xl object-cover"
-                      src={songPreview.artworkUrl}
-                    />
-                  ) : null}
-
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[var(--foreground)]">
-                      {songPreview.song.title ?? "Playable audio link"}
-                    </p>
-                    {songPreview.song.artist ? (
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        {songPreview.song.artist}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  {songPreview.song.spotify ? (
-                    <iframe
-                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                      className="w-full rounded-xl"
-                      height={songPreview.song.spotify.height}
-                      loading="lazy"
-                      src={songPreview.song.spotify.embedUrl}
-                      title={songPreview.song.title ?? "Spotify player preview"}
-                    />
-                  ) : (
-                    <a
-                      className="inline-flex text-sm font-semibold text-[var(--accent)] hover:underline"
-                      href={songPreview.song.url}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      Open audio link
-                    </a>
-                  )}
-                </div>
-              ) : songUrlDraft.trim() ? (
-                <p className="mt-3 text-xs text-[var(--text-secondary)]">
-                  {spotifyEmbed
-                    ? "Spotify preview loading..."
-                    : "This will render as a normal external audio link on the post."}
-                </p>
-              ) : null}
-            </div>
-          </section>
-
           <div role="group" aria-labelledby="tags-label">
             <span
               id="tags-label"
@@ -680,130 +557,276 @@ export function PostEditorForm({
             </div>
           </section>
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
-              Series
-            </p>
-            <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
-              Group this post into a named series. Selecting an existing series
-              auto-fills the next available part number.
-            </p>
-            <div className="mt-5">
-              <SeriesSelector
-                allSeries={allSeries.map((s) => ({ id: s.id, label: s.title }))}
-                defaultSeriesOrder={post?.seriesOrder ?? null}
-                defaultSeriesTitle={post?.seriesTitle ?? null}
-              />
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
-              Location
-            </p>
-            <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
-              Add a location for this post. Be as specific or broad as you like
-              — &quot;Portland, Oregon&quot;, &quot;California&quot;, or
-              &quot;Pacific Northwest&quot; all work. Coordinates are geocoded
-              automatically on save.
-            </p>
-            <div className="mt-5 space-y-4">
-              <div role="group" aria-labelledby="location-name-label">
-                <span
-                  id="location-name-label"
-                  className="mb-2 block text-sm font-semibold text-[var(--foreground)]"
-                >
-                  Location name
-                </span>
-                <LocationAutocomplete defaultValue={post?.locationName ?? ""} />
-                <span className="mt-1.5 block text-xs text-[var(--text-secondary)]">
-                  A city, region, country, or any recognizable place name. Start
-                  typing for suggestions. Leave blank to remove the location.
-                </span>
-              </div>
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
-                  iOverlander link
-                </span>
-                <input
-                  className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                  defaultValue={post?.iovanderUrl ?? ""}
-                  name="iovanderUrl"
-                  placeholder="https://www.ioverlander.com/places/..."
-                  type="url"
-                />
-                <span className="mt-1.5 block text-xs text-[var(--text-secondary)]">
-                  Optional link to the iOverlander camp or place entry for this
-                  location.
-                </span>
-              </label>
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
-              External Links
-            </p>
-            <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
-              Add external links for this post (e.g. iOverlander, AllTrails,
-              booking pages). HTTPS only. Max 10 links.
-            </p>
-            <div className="mt-5 space-y-3">
-              {links.map((link, index) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    aria-label={`Link ${index + 1} label`}
-                    className="w-28 shrink-0 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                    onChange={(e) => {
-                      const updated = [...links];
-                      updated[index] = {
-                        ...updated[index],
-                        label: e.target.value,
-                      };
-                      setLinks(updated);
-                    }}
-                    placeholder="Label"
-                    type="text"
-                    value={link.label}
-                  />
-                  <input
-                    aria-label={`Link ${index + 1} URL`}
-                    className="min-w-0 flex-1 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                    onChange={(e) => {
-                      const updated = [...links];
-                      updated[index] = {
-                        ...updated[index],
-                        url: e.target.value,
-                      };
-                      setLinks(updated);
-                    }}
-                    placeholder="https://..."
-                    type="url"
-                    value={link.url}
-                  />
-                  <button
-                    aria-label="Remove link"
-                    className="shrink-0 rounded-md px-2 py-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--color-error-text)]"
-                    onClick={() =>
-                      setLinks(links.filter((_, i) => i !== index))
-                    }
-                    type="button"
-                  >
-                    ✕
-                  </button>
+          <details
+            className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8"
+            data-testid="post-editor-advanced"
+          >
+            <summary className="cursor-pointer text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
+              Advanced
+            </summary>
+            <div className="mt-5 space-y-6">
+              <section>
+                <p className="text-sm font-semibold text-[var(--foreground)]">
+                  Song metadata
+                </p>
+                <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)]">
+                  Optional structured music context for the story. Use plain
+                  text and a direct HTTPS link only.
+                </p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="block sm:col-span-1">
+                    <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+                      Song title
+                    </span>
+                    <input
+                      className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+                      name="songTitle"
+                      onChange={(event) =>
+                        setSongTitleDraft(event.target.value)
+                      }
+                      value={songTitleDraft}
+                    />
+                  </label>
+                  <label className="block sm:col-span-1">
+                    <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+                      Artist
+                    </span>
+                    <input
+                      className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+                      name="songArtist"
+                      onChange={(event) =>
+                        setSongArtistDraft(event.target.value)
+                      }
+                      value={songArtistDraft}
+                    />
+                  </label>
+                  <label className="block sm:col-span-2">
+                    <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+                      Song link
+                    </span>
+                    <input
+                      className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+                      name="songUrl"
+                      onChange={(event) => setSongUrlDraft(event.target.value)}
+                      placeholder="https://open.spotify.com/track/..."
+                      type="url"
+                      value={songUrlDraft}
+                    />
+                  </label>
                 </div>
-              ))}
-              {links.length < 10 ? (
-                <button
-                  className="mt-2 rounded-full border border-[var(--border)] px-4 py-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-soft)]"
-                  onClick={() => setLinks([...links, { label: "", url: "" }])}
-                  type="button"
-                >
-                  + Add link
-                </button>
-              ) : null}
+                <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--card-bg)]/60 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--foreground)]">
+                        Song preview
+                      </p>
+                      <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)]">
+                        Paste any HTTPS audio link. Spotify track, album, and
+                        playlist links auto-preview and can autofill the display
+                        title.
+                      </p>
+                    </div>
+                    {isSongPreviewPending ? (
+                      <span className="text-xs text-[var(--accent)]">
+                        Checking link...
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {songPreviewError ? (
+                    <p className="mt-3 text-xs text-[var(--color-error-text)]">
+                      {songPreviewError}
+                    </p>
+                  ) : null}
+
+                  {songPreview ? (
+                    <div className="mt-4 space-y-3">
+                      {songPreview.artworkUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          alt="Song artwork preview"
+                          className="h-20 w-20 rounded-xl object-cover"
+                          src={songPreview.artworkUrl}
+                        />
+                      ) : null}
+
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-[var(--foreground)]">
+                          {songPreview.song.title ?? "Playable audio link"}
+                        </p>
+                        {songPreview.song.artist ? (
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            {songPreview.song.artist}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      {songPreview.song.spotify ? (
+                        <iframe
+                          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                          className="w-full rounded-xl"
+                          height={songPreview.song.spotify.height}
+                          loading="lazy"
+                          src={songPreview.song.spotify.embedUrl}
+                          title={
+                            songPreview.song.title ?? "Spotify player preview"
+                          }
+                        />
+                      ) : (
+                        <a
+                          className="inline-flex text-sm font-semibold text-[var(--accent)] hover:underline"
+                          href={songPreview.song.url}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          Open audio link
+                        </a>
+                      )}
+                    </div>
+                  ) : songUrlDraft.trim() ? (
+                    <p className="mt-3 text-xs text-[var(--text-secondary)]">
+                      {spotifyEmbed
+                        ? "Spotify preview loading..."
+                        : "This will render as a normal external audio link on the post."}
+                    </p>
+                  ) : null}
+                </div>
+              </section>
+
+              <section>
+                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
+                  Series
+                </p>
+                <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
+                  Group this post into a named series. Selecting an existing
+                  series auto-fills the next available part number.
+                </p>
+                <div className="mt-5">
+                  <SeriesSelector
+                    allSeries={allSeries.map((s) => ({
+                      id: s.id,
+                      label: s.title,
+                    }))}
+                    defaultSeriesOrder={post?.seriesOrder ?? null}
+                    defaultSeriesTitle={post?.seriesTitle ?? null}
+                  />
+                </div>
+              </section>
+
+              <section>
+                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
+                  Location
+                </p>
+                <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
+                  Add a location for this post. Be as specific or broad as you
+                  like — &quot;Portland, Oregon&quot;, &quot;California&quot;,
+                  or &quot;Pacific Northwest&quot; all work. Coordinates are
+                  geocoded automatically on save.
+                </p>
+                <div className="mt-5 space-y-4">
+                  <div role="group" aria-labelledby="location-name-label">
+                    <span
+                      id="location-name-label"
+                      className="mb-2 block text-sm font-semibold text-[var(--foreground)]"
+                    >
+                      Location name
+                    </span>
+                    <LocationAutocomplete
+                      defaultValue={post?.locationName ?? ""}
+                    />
+                    <span className="mt-1.5 block text-xs text-[var(--text-secondary)]">
+                      A city, region, country, or any recognizable place name.
+                      Start typing for suggestions. Leave blank to remove the
+                      location.
+                    </span>
+                  </div>
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+                      iOverlander link
+                    </span>
+                    <input
+                      className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+                      defaultValue={post?.iovanderUrl ?? ""}
+                      name="iovanderUrl"
+                      placeholder="https://www.ioverlander.com/places/..."
+                      type="url"
+                    />
+                    <span className="mt-1.5 block text-xs text-[var(--text-secondary)]">
+                      Optional link to the iOverlander camp or place entry for
+                      this location.
+                    </span>
+                  </label>
+                </div>
+              </section>
+
+              <section>
+                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
+                  External Links
+                </p>
+                <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
+                  Add external links for this post (e.g. iOverlander, AllTrails,
+                  booking pages). HTTPS only. Max 10 links.
+                </p>
+                <div className="mt-5 space-y-3">
+                  {links.map((link, index) => (
+                    <div key={index} className="flex gap-2">
+                      <input
+                        aria-label={`Link ${index + 1} label`}
+                        className="w-28 shrink-0 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+                        onChange={(e) => {
+                          const updated = [...links];
+                          updated[index] = {
+                            ...updated[index],
+                            label: e.target.value,
+                          };
+                          setLinks(updated);
+                        }}
+                        placeholder="Label"
+                        type="text"
+                        value={link.label}
+                      />
+                      <input
+                        aria-label={`Link ${index + 1} URL`}
+                        className="min-w-0 flex-1 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+                        onChange={(e) => {
+                          const updated = [...links];
+                          updated[index] = {
+                            ...updated[index],
+                            url: e.target.value,
+                          };
+                          setLinks(updated);
+                        }}
+                        placeholder="https://..."
+                        type="url"
+                        value={link.url}
+                      />
+                      <button
+                        aria-label="Remove link"
+                        className="shrink-0 rounded-md px-2 py-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--color-error-text)]"
+                        onClick={() =>
+                          setLinks(links.filter((_, i) => i !== index))
+                        }
+                        type="button"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {links.length < 10 ? (
+                    <button
+                      className="mt-2 rounded-full border border-[var(--border)] px-4 py-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-soft)]"
+                      onClick={() =>
+                        setLinks([...links, { label: "", url: "" }])
+                      }
+                      type="button"
+                    >
+                      + Add link
+                    </button>
+                  ) : null}
+                </div>
+              </section>
             </div>
-          </section>
+          </details>
 
           <section className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-xl sm:p-8">
             <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
@@ -821,32 +844,6 @@ export function PostEditorForm({
               />
             </div>
           </section>
-
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-4 text-sm leading-7 text-[var(--text-secondary)] xl:p-5">
-            Publishing checklist: title, slug, excerpt, featured image, alt
-            text, category, tags, body content, and either a publish date or
-            scheduled time.
-          </div>
-
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-5 text-sm text-[var(--text-secondary)] shadow-xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
-              Story quality pass
-            </p>
-            <ul className="mt-4 space-y-2 leading-7">
-              <li>
-                Open with a concrete scene so the story feels grounded
-                immediately.
-              </li>
-              <li>
-                Use subheads to break up longer sections and help scanning on
-                mobile.
-              </li>
-              <li>
-                Make sure every image adds something new rather than repeating
-                the same viewpoint.
-              </li>
-            </ul>
-          </div>
         </div>
       </section>
     </form>

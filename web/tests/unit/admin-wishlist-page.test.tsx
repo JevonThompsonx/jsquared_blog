@@ -10,7 +10,15 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ children }: { children: unknown }) => children,
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: unknown }) => (
+    <a href={typeof href === "string" ? href : "#"} {...props}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("@/components/layout/site-header", () => ({
@@ -124,13 +132,23 @@ describe("AdminWishlistPage", () => {
     expect(markup).toContain("Glacier National Park");
     expect(markup).toContain("Open link");
     expect(markup).toContain("admin-wishlist-create-form");
-    expect(markup).toContain("admin-wishlist-update-form");
-    expect(markup).toContain("admin-wishlist-delete-form");
-    expect(markup).toContain(
-      '<input type="checkbox" name="isPublic" checked=""',
-    );
+    expect(markup).toContain('href="/admin/wishlist/place-1"');
+    expect(markup).not.toContain("admin-wishlist-update-form");
+    expect(markup).not.toContain("admin-wishlist-delete-form");
+    expect(markup).not.toContain("admin-wishlist-checkoff-form");
     expect(markup).toContain('name="visitedYear"');
     expect(markup).toContain('name="imageUrl"');
     expect(markup).toContain('name="detailSlug"');
+  });
+
+  it("renders the shared form once for creating a destination", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue({
+      user: { id: "admin-1", role: "admin" },
+    } as never);
+    vi.mocked(listAdminWishlistPlaces).mockResolvedValue([]);
+
+    const markup = renderToStaticMarkup(await AdminWishlistPage());
+
+    expect(markup.match(/admin-wishlist-create-form/g)).toHaveLength(1);
   });
 });

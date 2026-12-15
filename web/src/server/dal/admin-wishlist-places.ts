@@ -138,6 +138,13 @@ export async function deleteAdminWishlistPlace(id: string): Promise<void> {
   await db.delete(wishlistPlaces).where(eq(wishlistPlaces.id, id));
 }
 
+export async function getAdminWishlistPlaceById(
+  id: string,
+): Promise<AdminWishlistPlaceRecord | null> {
+  const places = await listAdminWishlistPlaces();
+  return places.find((place) => place.id === id) ?? null;
+}
+
 export async function listAdminWishlistPlaces(): Promise<
   AdminWishlistPlaceRecord[]
 > {

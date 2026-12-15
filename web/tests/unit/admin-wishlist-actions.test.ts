@@ -382,14 +382,16 @@ describe("wishlist admin actions", () => {
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
   });
 
-  it("deletes a wishlist place when the id is valid", async () => {
+  it("deletes a wishlist place and returns to the list when the id is valid", async () => {
     vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
 
-    await deleteWishlistPlaceAction(
-      makeFormData({
-        id: "550e8400-e29b-41d4-a716-446655440000",
-      }),
-    );
+    await expect(
+      deleteWishlistPlaceAction(
+        makeFormData({
+          id: "550e8400-e29b-41d4-a716-446655440000",
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/wishlist");
 
     expect(vi.mocked(deleteAdminWishlistPlace)).toHaveBeenCalledWith(
       "550e8400-e29b-41d4-a716-446655440000",
@@ -447,7 +449,7 @@ describe("wishlist admin actions", () => {
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
   });
 
-  it("does not fail a successful wishlist deletion when revalidation throws", async () => {
+  it("still returns to the list when revalidation throws after deletion", async () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -463,7 +465,7 @@ describe("wishlist admin actions", () => {
           id: "550e8400-e29b-41d4-a716-446655440000",
         }),
       ),
-    ).resolves.toBeUndefined();
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/wishlist");
 
     expect(vi.mocked(deleteAdminWishlistPlace)).toHaveBeenCalledOnce();
     expect(consoleErrorSpy).toHaveBeenCalledOnce();

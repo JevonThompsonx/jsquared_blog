@@ -155,6 +155,7 @@ export async function updateWishlistPlaceAction(
 
   try {
     revalidatePath("/admin/wishlist");
+    revalidatePath(`/admin/wishlist/${parsed.data.id}`);
     revalidatePath("/wishlist");
   } catch (error) {
     console.error(
@@ -196,6 +197,8 @@ export async function deleteWishlistPlaceAction(
       error,
     );
   }
+
+  redirect("/admin/wishlist");
 }
 
 export async function checkOffWishlistPlaceAction(
@@ -228,6 +231,7 @@ export async function checkOffWishlistPlaceAction(
 
   try {
     revalidatePath("/admin/wishlist");
+    revalidatePath(`/admin/wishlist/${idParsed.data}`);
     revalidatePath("/wishlist");
   } catch (error) {
     console.error(
