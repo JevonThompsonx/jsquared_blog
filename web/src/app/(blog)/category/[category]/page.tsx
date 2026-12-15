@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { FilteredFeed } from "@/components/blog/filtered-feed";
 import { FeedPagination } from "@/components/blog/feed-pagination";
-import { SiteHeader } from "@/components/layout/site-header";
+import { PageHero } from "@/components/blog/page-hero";
 import {
   getPageOffset,
   parsePageParam,
@@ -190,44 +190,31 @@ export default async function CategoryPage({
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
-      {/* Category hero */}
-      <div
-        className="border-b border-[var(--border)]"
-        style={{ background: "var(--card-bg)" }}
-      >
-        <div className="container mx-auto max-w-5xl px-4 pb-10 pt-28 sm:px-6 sm:pb-14 lg:px-8">
-          <div className="flex items-start gap-4 sm:gap-6">
-            {/* Category icon badge */}
-            <div className="group/badge mt-0.5 flex h-12 w-12 shrink-0 cursor-default items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--accent-soft)] shadow-sm transition-all duration-200 hover:scale-110 hover:border-[var(--primary)] hover:shadow-md sm:h-14 sm:w-14">
-              <CategoryIcon slug={slug} />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[var(--text-secondary)]">
-                Category
-              </p>
-              <h1 className="mt-1 text-balance text-3xl font-bold leading-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-                {displayName}
-              </h1>
-
-              <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {postCount} {postCount === 1 ? "adventure" : "adventures"}
-                </span>
-                <span className="select-none text-[var(--border)]">·</span>
-                <Link
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
-                  href="/"
-                >
-                  Browse all stories →
-                </Link>
-              </div>
-            </div>
+      <PageHero
+        description={undefined}
+        eyebrow="Category"
+        eyebrowTone="secondary"
+        leading={
+          <div className="group/badge mt-0.5 flex h-12 w-12 shrink-0 cursor-default items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--accent-soft)] shadow-sm transition-all duration-200 hover:scale-110 hover:border-[var(--primary)] hover:shadow-md sm:h-14 sm:w-14">
+            <CategoryIcon slug={slug} />
           </div>
-        </div>
-      </div>
+        }
+        meta={
+          <>
+            <span className="font-semibold text-[var(--text-primary)]">
+              {postCount} {postCount === 1 ? "adventure" : "adventures"}
+            </span>
+            <span className="select-none text-[var(--border)]">·</span>
+            <Link
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+              href="/"
+            >
+              Browse all stories →
+            </Link>
+          </>
+        }
+        title={displayName}
+      />
 
       <FilteredFeed
         apiParams={{ category: slug }}

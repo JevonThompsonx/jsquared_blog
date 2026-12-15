@@ -28,6 +28,10 @@ vi.mock("@workos-inc/authkit-nextjs/components", () => ({
   useAuth: () => useAuthMock(),
 }));
 
+vi.mock("@/app/account/saved-posts", () => ({
+  SavedPosts: () => <div data-testid="saved-posts">Saved posts shell</div>,
+}));
+
 vi.mock("@/components/theme/theme-provider", () => ({
   useNextTheme: () => ({
     mode: "light",
@@ -90,6 +94,39 @@ describe("AccountSettings", () => {
     expect(init?.headers).toBeUndefined();
   });
 
+  it("opens the Saved tab when initialTab is saved", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          profile: {
+            userId: "reader-1",
+            displayName: "Trail Reader",
+            avatarUrl: null,
+            themePreference: null,
+            email: "reader@example.com",
+          },
+        }),
+      }),
+    );
+
+    await act(async () => root.render(<AccountSettings initialTab="saved" />));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      container.querySelector('[data-testid="saved-posts"]'),
+    ).not.toBeNull();
+    expect(
+      container
+        .querySelector("#account-tab-saved")
+        ?.getAttribute("aria-selected"),
+    ).toBe("true");
+  });
+
   it("delegates one-time-code, passkey, and recovery management to WorkOS AuthKit", async () => {
     vi.stubGlobal(
       "fetch",
@@ -122,5 +159,47 @@ describe("AccountSettings", () => {
     expect(
       container.querySelector('a[href="/api/auth/logout"]'),
     ).not.toBeNull();
+  });
+
+  it("renders the Saved tab when initialTab is saved and switches back to Settings", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          profile: {
+            userId: "reader-1",
+            displayName: "Trail Reader",
+            avatarUrl: null,
+            themePreference: null,
+            email: "reader@example.com",
+          },
+        }),
+      }),
+    );
+
+    await act(async () => root.render(<AccountSettings initialTab="saved" />));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      container.querySelector('[data-testid="saved-posts"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-testid="saved-posts"]')?.textContent,
+    ).toContain("Saved posts shell");
+
+    const settingsTab = container.querySelector(
+      "#account-tab-settings",
+    ) as HTMLButtonElement | null;
+    expect(settingsTab).not.toBeNull();
+    await act(async () => {
+      settingsTab?.click();
+    });
+
+    expect(container.querySelector('[data-testid="saved-posts"]')).toBeNull();
+    expect(container.textContent).toContain("Account Settings");
   });
 });

@@ -121,27 +121,25 @@ export function MobileNavMenu({
             </Link>
             <Link
               className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${
-                pathname === "/categories"
+                pathname.startsWith("/explore") ||
+                pathname.startsWith("/category") ||
+                pathname.startsWith("/tag") ||
+                pathname.startsWith("/series")
                   ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                   : "text-[var(--text-primary)] hover:bg-[var(--accent-soft)]/50"
               }`}
-              aria-current={pathname === "/categories" ? "page" : undefined}
-              href="/categories"
+              aria-current={
+                pathname.startsWith("/explore") ||
+                pathname.startsWith("/category") ||
+                pathname.startsWith("/tag") ||
+                pathname.startsWith("/series")
+                  ? "page"
+                  : undefined
+              }
+              href="/explore"
               onClick={closeMenu}
             >
-              Categories
-            </Link>
-            <Link
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${
-                pathname === "/tags"
-                  ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "text-[var(--text-primary)] hover:bg-[var(--accent-soft)]/50"
-              }`}
-              aria-current={pathname === "/tags" ? "page" : undefined}
-              href="/tags"
-              onClick={closeMenu}
-            >
-              Tags
+              Explore
             </Link>
             <Link
               className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${
@@ -199,12 +197,12 @@ export function MobileNavMenu({
                 </div>
                 <Link
                   className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${
-                    pathname === "/bookmarks"
+                    pathname === "/account"
                       ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                       : "text-[var(--text-primary)] hover:bg-[var(--accent-soft)]/50"
                   }`}
-                  aria-current={pathname === "/bookmarks" ? "page" : undefined}
-                  href="/bookmarks"
+                  aria-current={pathname === "/account" ? "page" : undefined}
+                  href="/account?tab=saved"
                   onClick={closeMenu}
                 >
                   Saved posts

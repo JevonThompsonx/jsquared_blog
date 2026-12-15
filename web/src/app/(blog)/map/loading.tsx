@@ -1,5 +1,3 @@
-import { SiteHeader } from "@/components/layout/site-header";
-
 export default function MapLoading() {
   return (
     <main
@@ -7,8 +5,6 @@ export default function MapLoading() {
       className="min-h-screen"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
-
       <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Header placeholder */}
         <div className="mb-6 animate-pulse">

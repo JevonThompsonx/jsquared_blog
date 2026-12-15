@@ -15,7 +15,6 @@ import { ReadingProgressBar } from "@/components/blog/reading-progress-bar";
 import { SeriesNav } from "@/components/blog/series-nav";
 import { TableOfContents } from "@/components/blog/table-of-contents";
 import { PostDate } from "@/components/blog/post-date";
-import { SiteHeader } from "@/components/layout/site-header";
 import { processHeadings, sanitizeRichTextHtml } from "@/lib/content";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getPublicEnv } from "@/lib/env";
@@ -120,8 +119,6 @@ export default async function PreviewPage({
       tabIndex={-1}
     >
       <ReadingProgressBar />
-      <SiteHeader />
-
       {/* Preview banner */}
       <div className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--card-bg)] px-4 py-3 text-sm shadow-sm backdrop-blur-md sm:px-6">
         <div className="flex flex-wrap items-center gap-3">

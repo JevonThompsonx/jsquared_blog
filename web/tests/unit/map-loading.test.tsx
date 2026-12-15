@@ -13,7 +13,6 @@ describe("MapLoading", () => {
   it("renders the map loading skeleton shell", () => {
     const markup = renderToStaticMarkup(MapLoading());
 
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("animate-pulse");
     expect(markup).toContain("aspect-video");
     expect(markup).toContain("rounded-full");

@@ -1253,11 +1253,9 @@ a {
   /* Comments thread + form */
   .comments-section,
   section[data-comments],
-  /* Share buttons + copy-link + bookmark */
+  /* Share buttons + bookmark */
   .share-buttons,
   [aria-label="Share this story"],
-  .copy-link-button,
-  [aria-label="Copy link to this story"],
   .bookmark-button,
   /* Newsletter signup form (footer + standalone) */
   .newsletter-signup-form,

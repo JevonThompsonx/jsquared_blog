@@ -94,7 +94,6 @@ describe("SearchPage", () => {
 
     expect(dynamic).toBe("force-dynamic");
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "");
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("Search adventures");
     expect(markup).toContain('data-testid="search-input"');
     expect(markup).toContain('data-value=""');

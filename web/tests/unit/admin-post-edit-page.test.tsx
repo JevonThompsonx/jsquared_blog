@@ -18,6 +18,12 @@ vi.mock("@/components/admin/post-editor-form", () => ({
   PostEditorForm: vi.fn(() => <div data-testid="post-editor-form" />),
 }));
 
+vi.mock("@/components/admin/admin-comments-panel", () => ({
+  AdminCommentsPanel: vi.fn(({ postId }: { postId: string }) => (
+    <div data-testid="admin-comments-panel" data-post-id={postId} />
+  )),
+}));
+
 vi.mock("@/lib/auth/session", () => ({
   requireAdminSession: vi.fn(),
 }));
@@ -36,6 +42,7 @@ vi.mock("@/server/queries/admin-dashboard", () => ({
 }));
 
 import AdminEditPostPage from "@/app/admin/posts/[postId]/edit/page";
+import { AdminCommentsPanel } from "@/components/admin/admin-comments-panel";
 import { PostEditorForm } from "@/components/admin/post-editor-form";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getAdminEditablePostById } from "@/server/dal/admin-posts";
@@ -115,6 +122,12 @@ describe("admin post edit page", () => {
 
     expect(markup).toContain("Edit post");
     expect(markup).toContain("post-editor-form");
+    expect(markup).toContain('data-testid="admin-comments-panel"');
+    expect(markup).toContain('data-post-id="post-123"');
+    expect(AdminCommentsPanel).toHaveBeenCalledWith(
+      expect.objectContaining({ postId: "post-123" }),
+      undefined,
+    );
     expect(PostEditorForm).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: "edit",

@@ -197,18 +197,18 @@ export function SiteHeader() {
               Map
             </Link>
             <Link
-              aria-current={isCurrentPath("/categories") ? "page" : undefined}
+              aria-current={
+                isCurrentPath("/explore") ||
+                Boolean(pathname?.startsWith("/category/")) ||
+                Boolean(pathname?.startsWith("/tag/")) ||
+                Boolean(pathname?.startsWith("/series/"))
+                  ? "page"
+                  : undefined
+              }
               className="nav-link-pill"
-              href="/categories"
+              href="/explore"
             >
-              Categories
-            </Link>
-            <Link
-              aria-current={isCurrentPath("/tags") ? "page" : undefined}
-              className="nav-link-pill"
-              href="/tags"
-            >
-              Tags
+              Explore
             </Link>
             <Link
               aria-current={isCurrentPath("/about") ? "page" : undefined}
@@ -248,7 +248,7 @@ export function SiteHeader() {
 
           {isPublicSignedIn ? (
             <>
-              <Link className="nav-link-pill text-sm" href="/bookmarks">
+              <Link className="nav-link-pill text-sm" href="/account?tab=saved">
                 Saved
               </Link>
               <Link className="nav-link-pill text-sm" href="/account">

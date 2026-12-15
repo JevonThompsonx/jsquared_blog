@@ -387,3 +387,91 @@ That was done from `t3/travel-planner-admin-site-trim`:
   /cookies into /privacy; slim /about interest cards; trim /author/[id]; remove
   the adjacent CopyLinkButton; SEO consistency pass. (`/travel` is done.)
 - P7: e2e, final gates, and any further doc updates.
+
+## Iteration 4 - 2026-12-14 - continuation: P5 remainder, P6 trim, P7 gates
+
+Workspace: `t3-2afc891b-c4e5aa9891477b8e` on branch
+`t3/site-trim-continuation`, cut from `main` after the iteration 3 deploy
+(`7db3474`). All changes are uncommitted in this worktree; no push, PR or
+deploy was performed (owner gates).
+
+### P5 remainder - admin cleanup: PASS
+
+- Wishlist: one shared `web/src/components/admin/wishlist-place-form.tsx`
+  serves both `/admin/wishlist` (create) and the new
+  `/admin/wishlist/[placeId]` page (edit, link a post, delete). The row list
+  replaced the per-row inline forms; delete redirects to `/admin/wishlist`.
+  `web/src/server/dal/admin-wishlist-places.ts` and
+  `web/src/app/admin/wishlist/actions.ts` carry the needed queries/actions.
+  Tests: `admin-wishlist-page.test.tsx`,
+  `admin-wishlist-detail-page.test.tsx`, `admin-wishlist-actions.test.ts`.
+- Post editor: Song, Series, Location and External Links collapsed under one
+  `<details data-testid="post-editor-advanced">` titled "Advanced" in
+  `web/src/components/admin/post-editor-form.tsx`; the static prose boxes and
+  unused `getContentConversionWarnings` import removed. Test:
+  `web/tests/unit/post-editor-form.test.tsx`.
+- Comments: the standalone `/admin/posts/[postId]/comments` route is now a
+  redirect stub to `/admin/posts/[postId]/edit#comments`; the comments panel
+  renders inside the post edit page and the dashboard "Moderate comments" link
+  targets the edit page anchor. Tests updated:
+  `admin-post-comments-page.test.tsx`, `admin-post-edit-page.test.tsx`.
+- NOT VERIFIED: browser layout of the wishlist detail page and the editor
+  disclosure (unit/render only).
+
+### P6 - public site trim: PASS
+
+- Shared shell: new `web/src/app/(blog)/layout.tsx` renders one `SiteHeader`
+  and the per-page headers were removed from 23 pages. New shared
+  `web/src/components/blog/page-hero.tsx`, `taxonomy-card.tsx` and
+  `season-icon.tsx` back the explore/taxonomy pages, loading states and feeds.
+- Taxonomy hub: `/categories`, `/tags` and `/series` indexes merged into the
+  new `/explore` page; all three routes are `permanentRedirect("/explore")`
+  (308) stubs. Header/footer/not-found/sitemap links updated.
+- Map: `/map` is the single map surface with a Stories ⇄ Wishlist toggle
+  (`?show=wishlist`); `/wishlist` now renders pinned + grouped lists only and
+  links to `/map?show=wishlist`. The embedded map was removed from `/wishlist`.
+- Account: `/bookmarks` folded into `/account?tab=saved` via the new
+  `web/src/app/account/saved-posts.tsx` client component and Saved tab in
+  `account-settings.tsx`; `/bookmarks` is a 308 redirect to
+  `/account?tab=saved`, and the account login redirect preserves the tab.
+- Auth and legal: `forgot-password`, `reset-password` and `verify-email` are
+  308 stubs to `/login`; `/cookies` is a 308 stub to `/privacy#cookies` with
+  the cookie content merged into `/privacy` and its effective date set to
+  December 14, 2026.
+- Trims: `/about` interest cards slimmed to `/explore#categories` links;
+  `/author/[id]` comment excerpts removed (counts remain); the adjacent
+  `CopyLinkButton` removed and `web/src/components/blog/copy-link-button.tsx`
+  deleted.
+- SEO: `web/src/app/sitemap.ts` now lists `/explore`, `/terms`, author
+  profiles, wishlist detail slugs and published trips; `web/src/app/robots.ts`
+  allows `/explore`, `/trips/*`, `/privacy`, `/terms`, `/accessibility` and
+  keeps every detail route allowed. No indexable URL was removed.
+- Tests added/updated: `blog-layout.test.tsx`, `explore-page.test.tsx`,
+  `explore-redirects.test.tsx`, `series-index-redirect.test.tsx`,
+  `retired-route-redirects.test.tsx`, `robots.test.ts`, plus updated
+  `account-page`, `account-settings`, `admin-wishlist-*`, `map-page`,
+  `sitemap`, `site-header`, `site-footer`, `mobile-nav`, page tests and
+  `bookmarks-page` (now asserting the redirect). E2E specs
+  (`smoke.spec.ts`, `public-bookmarks-error-states.spec.ts`,
+  `helpers/admin.ts`) were updated for `/account?tab=saved` and
+  `/admin/posts/[postId]/edit#comments` but not run.
+- NOT VERIFIED: browser layout of `/explore`, `/map?show=wishlist`, the Saved
+  tab and the redirect stubs; e2e.
+
+### P7 - gates and handoff: PARTIAL (e2e not run)
+
+- Gate from `web/`:
+  - `pnpm run test` -> 235 files / 1,889 tests passed.
+  - `pnpm exec tsc --noEmit` -> clean.
+  - `pnpm run lint` -> 0 errors, 2 pre-existing warnings
+    (`cdn-image.tsx:79`, `worker-entry.ts:129`).
+- Docs updated: `docs/INDEX.md`, `docs/CHANGELOG.md`,
+  `docs/ADVENTURELOG-INTEGRATION.md` status, `docs/runbooks/adventurelog.md`,
+  root `AGENTS.md` test counts, and stale route/component references in
+  `docs/ARCHITECTURE.md`, `docs/CODING.md` and `README.md`.
+- NOT VERIFIED: `pnpm run test:e2e`. Playwright's webServer uses the dummy env
+  from `.env.test.example` (unreachable test DB), and this worktree has no
+  runnable local database, so the updated specs were not executed.
+- No commit, push, PR or deploy. Exact deploy command for owner approval,
+  after merge/push with a clean worktree at the target ref:
+  `sudo deploy/blog/verify-host.sh` then `sudo deploy/blog/deploy.sh <git-ref>`.

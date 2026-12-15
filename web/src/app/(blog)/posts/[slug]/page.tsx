@@ -11,7 +11,6 @@ import { AuthorCard } from "@/components/blog/author-card";
 import { BookmarkButton } from "@/components/blog/bookmark-button";
 import { CdnImage } from "@/components/blog/cdn-image";
 import { Comments } from "@/components/blog/comments";
-import { CopyLinkButton } from "@/components/blog/copy-link-button";
 import { ShareButtons } from "@/components/blog/share-buttons";
 import { PostGallery } from "@/components/blog/post-gallery";
 import { PostMapClient } from "@/components/blog/post-map-client";
@@ -21,7 +20,6 @@ import { PostSongMetadata } from "@/components/blog/post-song-metadata";
 import { ProseContent } from "@/components/blog/prose-content";
 import { ReadingProgressBar } from "@/components/blog/reading-progress-bar";
 import { PostViewTracker } from "@/components/blog/post-view-tracker";
-import { SiteHeader } from "@/components/layout/site-header";
 import {
   htmlToPlainText,
   processHeadings,
@@ -207,8 +205,6 @@ export default async function PostPage({ params }: PostPageProps) {
       <PostViewTracker postId={post.id} />
 
       <ReadingProgressBar />
-      <SiteHeader />
-
       <div className="container mx-auto mt-4 max-w-4xl px-4 sm:mt-6 sm:px-6 lg:px-8">
         {/* Breadcrumb + admin edit */}
         <div className="mb-4 flex items-center justify-between gap-4">
@@ -381,7 +377,6 @@ export default async function PostPage({ params }: PostPageProps) {
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-3 self-start sm:self-auto">
                 <ShareButtons title={post.title} url={canonicalUrl} />
-                <CopyLinkButton url={canonicalUrl} />
                 <Link
                   className="btn-primary rounded-full px-6 py-2.5 text-sm font-bold shadow-md transition-transform hover:-translate-y-0.5"
                   href="/"

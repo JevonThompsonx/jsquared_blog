@@ -343,20 +343,14 @@ test.describe("public pages smoke tests", () => {
     await expect(main.locator('input[type="password"]')).toHaveCount(0);
   });
 
-  test("bookmarks prompts unauthenticated users to sign in", async ({
+  test("the Saved tab redirects unauthenticated readers to sign in", async ({
     page,
   }) => {
-    await page.goto("/bookmarks");
+    await page.goto("/account?tab=saved");
+    await page.waitForURL(/\/login\?redirectTo=%2Faccount%3Ftab%3Dsaved$/);
     await expect(
-      page.getByRole("heading", { name: "Saved posts" }),
+      page.getByRole("heading", { name: "Sign in", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByText("Sign in to see your saved posts"),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/login?redirectTo=/bookmarks",
-    );
   });
 
   // 6.A.1: axe-core accessibility checks on key public pages
@@ -750,7 +744,9 @@ adminTest.describe("authenticated admin smoke tests", () => {
     async ({ page }) => {
       const resolvedPostId = await openAdminCommentsPage(page);
 
-      await expect(page.getByText("Moderation tools")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Comments" }),
+      ).toBeVisible();
       await expect(page.getByText("Thread review")).toBeVisible();
       await expect(page.getByRole("button", { name: "Newest" })).toBeVisible();
       await expect(
@@ -786,9 +782,11 @@ adminTest.describe("authenticated admin smoke tests", () => {
         "Set E2E_ADMIN_POST_ID to a post with comments for this smoke test.",
       );
 
-      await page.goto(`/admin/posts/${configuredAdminPostId}/comments`);
+      await page.goto(`/admin/posts/${configuredAdminPostId}/edit#comments`);
 
-      await expect(page.getByText("Moderation tools")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Comments" }),
+      ).toBeVisible();
 
       const deleteButton = page
         .getByRole("button", { name: /^Delete$/ })
@@ -813,9 +811,11 @@ adminTest.describe("authenticated admin smoke tests", () => {
       );
       adminTest.skip(!canRunAdminMutationFlows, getAdminMutationHint());
 
-      await page.goto(`/admin/posts/${configuredAdminPostId}/comments`);
+      await page.goto(`/admin/posts/${configuredAdminPostId}/edit#comments`);
 
-      await expect(page.getByText("Moderation tools")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Comments" }),
+      ).toBeVisible();
 
       const firstComment = page
         .locator("article")

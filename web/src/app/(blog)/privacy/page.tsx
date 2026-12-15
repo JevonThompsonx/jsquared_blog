@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { SITE_URL } from "@/lib/utils";
 
 const CONTACT_EMAIL = "blog@jsquaredadventures.com";
-const EFFECTIVE_DATE = "November 24, 2026";
+const EFFECTIVE_DATE = "December 14, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -137,8 +136,6 @@ export default function PrivacyPage() {
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <header className="mt-10 border-b border-[var(--border)] pb-8">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
@@ -232,6 +229,34 @@ export default function PrivacyPage() {
               The view tracker also writes a
               <code> j2-viewed-post:&lt;id&gt; </code> marker to sessionStorage
               for the current tab so a single read is counted once.
+            </p>
+            <h3 className="mt-8 text-lg font-bold text-[var(--text-primary)]">
+              What we do not use
+            </h3>
+            <p className="mt-2">
+              No advertising cookies, no cross-site tracking pixels, and no
+              social-media embeds that silently track you. Our analytics
+              (Plausible) is cookieless.
+            </p>
+            <h3 className="mt-6 text-lg font-bold text-[var(--text-primary)]">
+              Managing cookies
+            </h3>
+            <p className="mt-2">
+              You can delete or block cookies and local storage in your browser
+              settings. Blocking the essential ones will sign you out and may
+              stop comments, bookmarks, or preview links from working. Clearing
+              the preference entries just resets the site to its default
+              appearance.
+            </p>
+            <p className="mt-2">
+              Questions about cookies? Email{" "}
+              <a
+                className="font-semibold text-[var(--accent)] underline"
+                href="mailto:privacy@jsquaredadventures.com"
+              >
+                privacy@jsquaredadventures.com
+              </a>
+              .
             </p>
           </section>
 

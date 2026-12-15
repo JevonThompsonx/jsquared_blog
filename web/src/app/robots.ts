@@ -10,13 +10,18 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           "/",
           "/posts/*",
+          "/explore",
           "/tag/*",
           "/category/*",
           "/series/*",
           "/author/*",
           "/wishlist/*",
+          "/trips/*",
           "/map",
           "/about",
+          "/privacy",
+          "/terms",
+          "/accessibility",
         ],
         disallow: [
           "/admin/*",

@@ -103,7 +103,6 @@ describe("HomePage", () => {
 
     expect(dynamic).toBe("force-dynamic");
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0);
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("J²Adventures");
     expect(markup).toContain('data-testid="scroll-to-stories"');
     expect(markup).toContain('href="/map"');

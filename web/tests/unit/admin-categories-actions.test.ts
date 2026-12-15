@@ -136,7 +136,7 @@ describe("createCategoryAction", () => {
       description: "On the road",
     });
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/categories");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/categories");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/explore");
   });
 
   it("redirects with SlugTaken when the DAL throws CategorySlugConflictError", async () => {
@@ -237,7 +237,7 @@ describe("updateCategoryAction", () => {
       description: null,
     });
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/categories");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/categories");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/explore");
   });
 
   it("redirects with SlugTaken when the DAL throws CategorySlugConflictError", async () => {
@@ -303,7 +303,7 @@ describe("deleteCategoryAction", () => {
 
     expect(vi.mocked(deleteCategory)).toHaveBeenCalledWith("category-1");
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/categories");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/categories");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/explore");
   });
 
   it("redirects with CategoryInUse when posts reference the category", async () => {

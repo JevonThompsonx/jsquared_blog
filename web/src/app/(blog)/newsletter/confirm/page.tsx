@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { SiteHeader } from "@/components/layout/site-header";
-
 export const metadata: Metadata = {
   title: "Newsletter confirmation",
   robots: { index: false, follow: false },
@@ -48,8 +46,6 @@ export default async function NewsletterConfirmPage({
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="container mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
         <h1 className="text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
           {message.heading}

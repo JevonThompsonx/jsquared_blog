@@ -9,8 +9,11 @@ import {
 } from "@/lib/utils";
 import { listAdminCategories } from "@/server/dal/admin-posts";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";
+import { listPublicAuthorProfileIds } from "@/server/dal/profiles";
 import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
+import { listPublishedTrips } from "@/server/dal/travel";
 import { listPublishedPosts } from "@/server/queries/posts";
+import { listPublicWishlistDetailSlugs } from "@/server/queries/wishlist";
 import type { BlogPost } from "@/types/blog";
 
 // Keep sitemap generation bounded even if the database unexpectedly grows
@@ -98,6 +101,59 @@ async function getSeriesLastModified(seriesId: string): Promise<Date | null> {
   }
 }
 
+async function listAuthorEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const authors = await listPublicAuthorProfileIds();
+    return authors.map((author) => ({
+      url: `${SITE_URL}/author/${encodeURIComponent(author.userId)}`,
+      lastModified: toDate(author.updatedAt) ?? undefined,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    }));
+  } catch (error) {
+    console.error(
+      "[sitemap] Failed to load author profiles:",
+      (error as Error).message,
+    );
+    return [];
+  }
+}
+
+async function listWishlistEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const slugs = await listPublicWishlistDetailSlugs();
+    return slugs.map((slug) => ({
+      url: `${SITE_URL}/wishlist/${encodeURIComponent(slug)}`,
+      changeFrequency: "weekly",
+      priority: 0.5,
+    }));
+  } catch (error) {
+    console.error(
+      "[sitemap] Failed to load wishlist detail slugs:",
+      (error as Error).message,
+    );
+    return [];
+  }
+}
+
+async function listTripEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const trips = await listPublishedTrips();
+    return trips.map((trip) => ({
+      url: `${SITE_URL}/trips/${encodeURIComponent(trip.slug)}`,
+      lastModified: toDate(trip.updatedAt ?? trip.publishedAt) ?? undefined,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    }));
+  } catch (error) {
+    console.error(
+      "[sitemap] Failed to load published trips:",
+      (error as Error).message,
+    );
+    return [];
+  }
+}
+
 // One sitemap file may hold up to 50k URLs; this blog is far below that, so a
 // single call returns every published post instead of the old 100-post cap.
 const SITEMAP_POST_LIMIT = 50_000;
@@ -143,13 +199,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   const staticPages: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/map`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/wishlist`, changeFrequency: "weekly", priority: 0.6 },
-    { url: `${SITE_URL}/series`, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/tags`, changeFrequency: "weekly", priority: 0.6 },
-    { url: `${SITE_URL}/categories`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.3 },
     {
       url: `${SITE_URL}/accessibility`,
       changeFrequency: "yearly",
@@ -157,30 +212,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const postEntries: MetadataRoute.Sitemap = posts.map((post) => ({
+    url: getCanonicalPostUrl(post),
+    lastModified: getPostLastModified(post) ?? undefined,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
+  let taxonomyEntries: MetadataRoute.Sitemap = [];
   try {
     const [categories, tags, allSeries] = await Promise.all([
       listAdminCategories(),
       listAllTagsWithCounts(),
       listAllSeries(),
     ]);
-
-    // Taxonomies with no published post would be empty pages, so they are left
-    // out of the sitemap.
-    const publishedCategorySlugs = new Set(
-      posts
-        .map((post) => post.categorySlug)
-        .filter((slug): slug is string => Boolean(slug)),
-    );
-    const publishedTagSlugs = new Set(
-      posts.flatMap((post) => post.tags.map((tag) => tag.slug)),
-    );
-
-    const postEntries: MetadataRoute.Sitemap = posts.map((post) => ({
-      url: getCanonicalPostUrl(post),
-      lastModified: getPostLastModified(post) ?? undefined,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
 
     const categoryEntries: MetadataRoute.Sitemap = categories.map(
       (category) => ({
@@ -207,20 +252,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     );
 
-    return [
-      homeEntry,
-      ...staticPages,
-      ...postEntries,
-      ...categoryEntries,
-      ...tagEntries,
-      ...seriesEntries,
-    ];
+    taxonomyEntries = [...categoryEntries, ...tagEntries, ...seriesEntries];
   } catch (error) {
     console.error(
       "[sitemap] Failed to build taxonomy entries:",
       (error as Error).message,
     );
-    // Return home + static entries when the taxonomy database is unavailable.
-    return [homeEntry, ...staticPages];
   }
+
+  const [authorEntries, wishlistEntries, tripEntries] = await Promise.all([
+    listAuthorEntries(),
+    listWishlistEntries(),
+    listTripEntries(),
+  ]);
+
+  return [
+    homeEntry,
+    ...staticPages,
+    ...postEntries,
+    ...taxonomyEntries,
+    ...authorEntries,
+    ...wishlistEntries,
+    ...tripEntries,
+  ];
 }

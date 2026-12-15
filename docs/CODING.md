@@ -36,20 +36,21 @@ src/app/
 │   ├── page.tsx              # /
 │   ├── posts/[slug]/         # /posts/[slug]
 │   ├── preview/[id]/         # /preview/[id]?token=
+│   ├── layout.tsx            # Shared SiteHeader for all (blog) pages
+│   ├── explore/              # /explore (categories, tags, series hub)
 │   ├── category/[category]/  # /category/[name]
 │   ├── tag/[slug]/           # /tag/[slug]
-│   ├── tags/                 # /tags (browse all tags)
-│   ├── categories/           # /categories (browse all categories)
+│   ├── categories/, tags/, series/  # 308 redirect stubs to /explore
 │   ├── series/[slug]/        # /series/[slug]
 │   ├── author/[id]/          # /author/[id]
 │   ├── wishlist/             # /wishlist, /wishlist/[slug]
-│   ├── bookmarks/            # /bookmarks
-│   ├── map/                  # /map
+│   ├── bookmarks/            # 308 redirect stub to /account?tab=saved
+│   ├── map/                  # /map (Stories ⇄ Wishlist toggle)
 │   ├── route-planner/        # /route-planner
 │   ├── search/               # /search?q=...
 │   ├── about/                # /about
 │   └── accessibility/        # /accessibility
-├── (public-auth)/    # Hosted AuthKit notices: login, signup, password/verification
+├── (public-auth)/    # Hosted AuthKit notices: login, signup; recovery pages redirect to /login
 ├── callback/         # WorkOS PKCE callback + identity mapping
 ├── admin/            # Admin pages (WorkOS + local role + recent auth)
 ├── account/          # Public account settings

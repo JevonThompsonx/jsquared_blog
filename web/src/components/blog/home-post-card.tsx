@@ -87,7 +87,7 @@ export function HomePostCard({
   const categorySlug = post.categorySlug ?? null;
   const categoryHref = categorySlug
     ? getCategoryHref(categorySlug)
-    : "/categories";
+    : "/explore";
   const description = htmlToPlainText(post.description || post.excerpt || "");
   const overlayDescription =
     description.length > 132

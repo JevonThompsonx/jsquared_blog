@@ -124,7 +124,7 @@ export default async function Head({ params }: PostHeadProps) {
         ? [
             {
               name: post.category,
-              url: `${SITE_URL}${post.categorySlug ? getCategoryHref(post.categorySlug) : "/categories"}`,
+              url: `${SITE_URL}${post.categorySlug ? getCategoryHref(post.categorySlug) : "/explore"}`,
             },
           ]
         : []),

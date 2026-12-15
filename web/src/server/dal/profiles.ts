@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 
 import { profiles, users } from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
@@ -64,6 +64,23 @@ export async function getPublicAuthorProfileById(
   return rows[0] ?? null;
 }
 
+export type SitemapAuthorProfile = {
+  userId: string;
+  updatedAt: Date;
+};
+
+export async function listPublicAuthorProfilesForSitemap(): Promise<
+  SitemapAuthorProfile[]
+> {
+  const db = getDb();
+  const rows = await db
+    .select({ userId: profiles.userId, updatedAt: profiles.updatedAt })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .orderBy(asc(profiles.userId));
+  return rows;
+}
+
 export async function updateProfileFields(
   userId: string,
   fields: ProfileUpdateFields,
@@ -82,4 +99,22 @@ export async function updateProfileFields(
       updatedAt: new Date(),
     })
     .where(eq(profiles.userId, userId));
+}
+
+export type PublicAuthorSitemapRecord = {
+  userId: string;
+  updatedAt: Date;
+};
+
+export async function listPublicAuthorProfileIds(): Promise<
+  PublicAuthorSitemapRecord[]
+> {
+  const db = getDb();
+  const rows = await db
+    .select({ userId: profiles.userId, updatedAt: profiles.updatedAt })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .orderBy(desc(profiles.updatedAt));
+
+  return rows;
 }

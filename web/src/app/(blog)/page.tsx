@@ -6,7 +6,6 @@ import Link from "next/link";
 import { CdnImage } from "@/components/blog/cdn-image";
 import { HomeFeed } from "@/components/blog/home-feed";
 import { ScrollToStories } from "@/components/blog/scroll-to-stories";
-import { SiteHeader } from "@/components/layout/site-header";
 import { buildAlternates } from "@/lib/seo";
 import { listPublishedPosts } from "@/server/queries/posts";
 import { listAllSeasons } from "@/server/dal/seasons";
@@ -81,8 +80,6 @@ export default async function HomePage({
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="landing-page relative overflow-hidden">
         <CdnImage
           alt="Hero background"

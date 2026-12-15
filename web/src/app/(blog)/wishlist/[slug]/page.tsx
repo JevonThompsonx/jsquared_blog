@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 
 import { WorldMapClient as WorldMap } from "@/components/blog/world-map-client";
 import { MultiSiteNav } from "@/components/blog/multi-site-nav";
-import { SiteHeader } from "@/components/layout/site-header";
 import { getPublicEnv } from "@/lib/env";
 import { absoluteUrl, buildOgImage } from "@/lib/seo";
 import { groupWishlistByLocation } from "@/lib/wishlist/grouping";
@@ -131,8 +130,6 @@ export default async function WishlistDetailPage({
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="container mx-auto mt-4 max-w-5xl px-4 sm:mt-6 sm:px-6 lg:px-8">
         <div className="mb-6">
           <Link
@@ -146,7 +143,7 @@ export default async function WishlistDetailPage({
             <a
               className="ml-4 text-xs font-semibold text-[var(--text-secondary)] underline-offset-4 hover:underline"
               data-testid="admin-edit-detail-place-link"
-              href={`/admin/wishlist#place-${place.id}`}
+              href={`/admin/wishlist/${place.id}`}
             >
               Edit
             </a>

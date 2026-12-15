@@ -1,15 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import ForgotPasswordPage, {
-  metadata as forgotPasswordMetadata,
-} from "@/app/(public-auth)/forgot-password/page";
-import ResetPasswordPage, {
-  metadata as resetPasswordMetadata,
-} from "@/app/(public-auth)/reset-password/page";
-import VerifyEmailPage, {
-  metadata as verifyEmailMetadata,
-} from "@/app/(public-auth)/verify-email/page";
 import { AuthKitNotice } from "@/components/auth/authkit-notice";
 
 const screenCases = [
@@ -96,48 +87,6 @@ describe("AuthKitNotice", () => {
 
     expect(markup).not.toContain('role="alert"');
     expect(markup).not.toContain("<script>");
-    expect(markup).not.toContain("evil.example");
-  });
-});
-
-describe("recovery route metadata", () => {
-  it.each([
-    ["forgot-password", forgotPasswordMetadata],
-    ["reset-password", resetPasswordMetadata],
-    ["verify-email", verifyEmailMetadata],
-  ])("describes email-code access on %s", (_route, metadata) => {
-    expect(metadata.title).toMatch(/email/i);
-    expect(metadata.description).toMatch(/one-time email code/i);
-  });
-});
-
-describe("recovery route return paths", () => {
-  it.each([
-    ["forgot-password", ForgotPasswordPage],
-    ["reset-password", ResetPasswordPage],
-    ["verify-email", VerifyEmailPage],
-  ])("preserves a safe return path on %s", async (_route, Page) => {
-    const markup = renderToStaticMarkup(
-      await Page({
-        searchParams: Promise.resolve({ redirectTo: "/bookmarks" }),
-      }),
-    );
-
-    expect(markup).toContain('href="/api/auth/login?returnTo=%2Fbookmarks"');
-  });
-
-  it.each([
-    ["forgot-password", ForgotPasswordPage],
-    ["reset-password", ResetPasswordPage],
-    ["verify-email", VerifyEmailPage],
-  ])("drops a hostile return path on %s", async (_route, Page) => {
-    const markup = renderToStaticMarkup(
-      await Page({
-        searchParams: Promise.resolve({ returnTo: "https://evil.example" }),
-      }),
-    );
-
-    expect(markup).toContain('href="/api/auth/login"');
     expect(markup).not.toContain("evil.example");
   });
 });

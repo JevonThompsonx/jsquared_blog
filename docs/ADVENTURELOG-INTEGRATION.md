@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (e2e not run). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`). |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (unit/type/lint green, e2e not run). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim sit uncommitted on branch `t3/site-trim-continuation` pending owner review/deploy. |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -266,7 +266,7 @@ Estimates are rough and exclude waiting on upstream or deployment surprises.
 | 5 | PASS - allowlist pages and post cards |
 | 6 | PASS - core, migration 0029, manual runner applied and converged; no automation by decision |
 | 7 | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached. Deployed in release `20261214T204313` (commit `1d8715a`). |
-| 8 | PARTIAL - docs updated; e2e not run |
+| 8 | PARTIAL - docs updated; unit/type/lint gates green (235 files / 1,889 tests); e2e not run |
 
 ### In-blog planner (2026-12-14)
 
@@ -277,6 +277,23 @@ checklists, lodging, transport, place search and recommendations), while
 own UI remains the escape hatch. The public `/travel` index was removed by owner
 decision; `/trips/[slug]` is canonical. Deployed in release `20261214T233837`
 (merge commit `cf33c6e`).
+
+### Admin cleanup and public site trim (2026-12-14 continuation)
+
+On branch `t3/site-trim-continuation` (uncommitted, not deployed): one shared
+`WishlistPlaceForm` with `/admin/wishlist/[placeId]`; the post editor's
+advanced fields collapsed under "Advanced"; the per-post comments queue folded
+into `/admin/posts/[postId]/edit#comments`; one shared `(blog)/layout.tsx`
+header with `PageHero`/`TaxonomyCard`/`SeasonIcon`; `/categories`, `/tags` and
+`/series` indexes merged into `/explore` (308 redirects); `/map` as the single
+map surface with a Stories ⇄ Wishlist toggle; `/bookmarks` folded into
+`/account?tab=saved` (308 redirect); auth recovery pages collapsed to
+`/login`; `/cookies` merged into `/privacy#cookies`; `/about` and
+`/author/[id]` trims; adjacent
+`CopyLinkButton` removed; sitemap and robots aligned. Gates: 235 files / 1,889
+tests, typecheck clean, lint 0 errors. E2E not run; real-browser layout not
+verified. See the iteration 4 entry in
+[`docs/reviews/2026-12-14-adventurelog-loop-log.md`](./reviews/2026-12-14-adventurelog-loop-log.md).
 
 Operating instructions, including how to run the sync by hand and rebuild its
 bundle, are in [`docs/runbooks/adventurelog.md`](./runbooks/adventurelog.md).

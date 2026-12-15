@@ -9,6 +9,7 @@ import { z } from "zod";
 import { LogoutLink } from "@/components/auth/logout-link";
 import { useNextTheme } from "@/components/theme/theme-provider";
 import { clearOfflineTripCache } from "@/lib/travel/offline-cache";
+import { SavedPosts } from "./saved-posts";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]";
@@ -234,11 +235,16 @@ function parseSavedTheme(raw: string): SavedTheme | null {
 // Main component
 // ---------------------------------------------------------------------------
 
-export function AccountSettings() {
+export function AccountSettings({
+  initialTab = "settings",
+}: {
+  initialTab?: "settings" | "saved";
+} = {}) {
   const router = useRouter();
   const { mode, lightLook, darkLook, lookLabel, restorePreference } =
     useNextTheme();
   const didInit = useRef(false);
+  const [activeTab, setActiveTab] = useState<"settings" | "saved">(initialTab);
 
   const { user, loading } = useAuth();
 
@@ -270,7 +276,9 @@ export function AccountSettings() {
     if (didInit.current || loading) return;
 
     if (!user) {
-      router.replace("/login?redirectTo=/account");
+      const redirectTo =
+        activeTab === "saved" ? "/account?tab=saved" : "/account";
+      router.replace(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
       return;
     }
 
@@ -307,7 +315,7 @@ export function AccountSettings() {
     return () => {
       cancelled = true;
     };
-  }, [loading, user, router, restorePreference]);
+  }, [loading, user, router, restorePreference, activeTab]);
 
   async function patchProfile(
     fields: Record<string, unknown>,
@@ -505,351 +513,416 @@ export function AccountSettings() {
 
   return (
     <div>
-      <h1 className="mb-8 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+      <h1 className="mb-5 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
         Account Settings
       </h1>
 
-      {/* Profile */}
-      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-sm sm:p-6">
-        <h2 className="mb-6 text-xl font-semibold text-[var(--text-primary)]">
-          Profile
-        </h2>
+      <div
+        aria-label="Account sections"
+        className="mb-8 flex flex-wrap gap-2 border-b border-[var(--border)]"
+        role="tablist"
+      >
+        <button
+          aria-controls="account-panel-settings"
+          aria-selected={activeTab === "settings"}
+          className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${
+            activeTab === "settings"
+              ? "border-[var(--primary)] text-[var(--primary)]"
+              : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+          id="account-tab-settings"
+          onClick={() => {
+            setActiveTab("settings");
+            router.replace("/account");
+          }}
+          role="tab"
+          type="button"
+        >
+          Settings
+        </button>
+        <button
+          aria-controls="account-panel-saved"
+          aria-selected={activeTab === "saved"}
+          className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${
+            activeTab === "saved"
+              ? "border-[var(--primary)] text-[var(--primary)]"
+              : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+          id="account-tab-saved"
+          onClick={() => {
+            setActiveTab("saved");
+            router.replace("/account?tab=saved");
+          }}
+          role="tab"
+          type="button"
+        >
+          Saved
+        </button>
+      </div>
 
-        {/* Avatar preview */}
-        <div className="mb-6 flex items-center gap-4">
-          <AvatarDisplay
-            avatarUrl={profile.avatarUrl}
-            displayName={profile.displayName}
-            size={64}
-          />
-          <div>
-            <p className="font-semibold text-[var(--text-primary)]">
-              {profile.displayName}
+      {activeTab === "saved" ? (
+        <div
+          aria-labelledby="account-tab-saved"
+          id="account-panel-saved"
+          role="tabpanel"
+        >
+          <SavedPosts />
+        </div>
+      ) : (
+        <div
+          aria-labelledby="account-tab-settings"
+          id="account-panel-settings"
+          role="tabpanel"
+        >
+          {/* Profile */}
+          <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-sm sm:p-6">
+            <h2 className="mb-6 text-xl font-semibold text-[var(--text-primary)]">
+              Profile
+            </h2>
+
+            {/* Avatar preview */}
+            <div className="mb-6 flex items-center gap-4">
+              <AvatarDisplay
+                avatarUrl={profile.avatarUrl}
+                displayName={profile.displayName}
+                size={64}
+              />
+              <div>
+                <p className="font-semibold text-[var(--text-primary)]">
+                  {profile.displayName}
+                </p>
+                <p className="text-sm text-[var(--text-secondary)]">
+                  {profile.email}
+                </p>
+              </div>
+            </div>
+
+            {/* Display name */}
+            <form className="mb-6" onSubmit={handleSaveDisplayName}>
+              <label
+                className="mb-1 block text-sm font-medium text-[var(--text-primary)]"
+                htmlFor="displayName"
+              >
+                Display name
+              </label>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  aria-describedby={
+                    nameError ? "display-name-error" : undefined
+                  }
+                  aria-invalid={nameError ? true : undefined}
+                  className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
+                  id="displayName"
+                  maxLength={50}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your display name"
+                  type="text"
+                  value={displayName}
+                />
+                <button
+                  className={`rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+                  disabled={nameStatus === "saving" || !displayName.trim()}
+                  type="submit"
+                >
+                  {nameStatus === "saving" ? "Saving…" : "Save"}
+                </button>
+              </div>
+              {nameError ? (
+                <p
+                  className="mt-2 text-sm text-[var(--color-error-text)]"
+                  id="display-name-error"
+                  role="alert"
+                >
+                  {nameError}
+                </p>
+              ) : null}
+              {nameStatus === "saved" ? (
+                <p
+                  className="mt-2 text-sm text-[var(--color-success-text)]"
+                  role="status"
+                >
+                  Display name updated.
+                </p>
+              ) : null}
+            </form>
+
+            {/* Avatar */}
+            <div>
+              <p className="mb-3 text-sm font-medium text-[var(--text-primary)]">
+                Avatar
+              </p>
+
+              {/* Preset icon grid */}
+              <p className="mb-2 text-xs text-[var(--text-secondary)]">
+                Choose a preset icon
+              </p>
+              <div className="mb-4 flex flex-wrap gap-2">
+                {AVATAR_PRESETS.map((preset) => {
+                  const isSelected = profile.avatarUrl === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      aria-label={preset.label}
+                      className={`rounded-full p-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${isSelected ? "ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--card-bg)]" : "opacity-80 hover:opacity-100"}`}
+                      disabled={avatarStatus === "saving" || uploadingAvatar}
+                      onClick={() => void handleSelectPreset(preset.id)}
+                      title={preset.label}
+                      type="button"
+                    >
+                      <AvatarDisplay
+                        avatarUrl={preset.id}
+                        displayName={preset.label}
+                        size={40}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* File upload */}
+              <p className="mb-2 text-xs text-[var(--text-secondary)]">
+                Or upload a photo
+              </p>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--card-bg)] disabled:opacity-50">
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                {uploadingAvatar ? "Uploading…" : "Upload image"}
+                <input
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="sr-only"
+                  disabled={uploadingAvatar || avatarStatus === "saving"}
+                  onChange={(e) => void handleAvatarFileChange(e)}
+                  type="file"
+                />
+              </label>
+              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                JPEG, PNG, WebP or GIF — max 5 MB
+              </p>
+
+              {/* URL input fallback */}
+              <form className="mt-4" onSubmit={handleSaveAvatarUrl}>
+                <label
+                  className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
+                  htmlFor="avatarUrl"
+                >
+                  Or paste an image URL
+                </label>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <input
+                    aria-describedby={avatarError ? "avatar-error" : undefined}
+                    aria-invalid={avatarError ? true : undefined}
+                    className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
+                    id="avatarUrl"
+                    onChange={(e) => setAvatarUrl(e.target.value)}
+                    placeholder="https://..."
+                    type="url"
+                    value={avatarUrl.startsWith("j2:") ? "" : avatarUrl}
+                  />
+                  <button
+                    className={`rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+                    disabled={avatarStatus === "saving" || uploadingAvatar}
+                    type="submit"
+                  >
+                    {avatarStatus === "saving" ? "Saving…" : "Save"}
+                  </button>
+                </div>
+              </form>
+
+              {avatarError ? (
+                <p
+                  className="mt-2 text-sm text-[var(--color-error-text)]"
+                  id="avatar-error"
+                  role="alert"
+                >
+                  {avatarError}
+                </p>
+              ) : null}
+              {avatarStatus === "saved" ? (
+                <p
+                  className="mt-2 text-sm text-[var(--color-success-text)]"
+                  role="status"
+                >
+                  Avatar updated.
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          {/* Theme preference */}
+          <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
+              Theme preference
+            </h2>
+            <p className="mb-4 text-sm text-[var(--text-secondary)]">
+              Current theme:{" "}
+              <strong className="text-[var(--text-primary)]">
+                {modeLabel} · {lookLabel}
+              </strong>
             </p>
-            <p className="text-sm text-[var(--text-secondary)]">
+            <p className="mb-5 text-sm text-[var(--text-secondary)]">
+              Use the theme toggle in the header to change mode or look, then
+              save your preference here.
+            </p>
+            <button
+              className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+              disabled={themeStatus === "saving"}
+              onClick={() => void handleSaveTheme()}
+              type="button"
+            >
+              {themeStatus === "saving"
+                ? "Saving…"
+                : "Save current theme as preference"}
+            </button>
+            {themeStatus === "saved" ? (
+              <p
+                className="mt-3 text-sm text-[var(--color-success-text)]"
+                role="status"
+              >
+                Theme preference saved.
+              </p>
+            ) : null}
+            {themeStatus === "error" ? (
+              <p
+                className="mt-3 text-sm text-[var(--color-error-text)]"
+                role="alert"
+              >
+                Failed to save theme preference.
+              </p>
+            ) : null}
+          </section>
+
+          {/* Email */}
+          <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
+              Email
+            </h2>
+            <p className="mb-1 text-sm text-[var(--text-secondary)]">
+              Current email
+            </p>
+            <p className="mb-5 font-medium text-[var(--text-primary)]">
               {profile.email}
             </p>
-          </div>
-        </div>
 
-        {/* Display name */}
-        <form className="mb-6" onSubmit={handleSaveDisplayName}>
-          <label
-            className="mb-1 block text-sm font-medium text-[var(--text-primary)]"
-            htmlFor="displayName"
-          >
-            Display name
-          </label>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              aria-describedby={nameError ? "display-name-error" : undefined}
-              aria-invalid={nameError ? true : undefined}
-              className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
-              id="displayName"
-              maxLength={50}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Your display name"
-              type="text"
-              value={displayName}
-            />
+            <p className="text-sm text-[var(--text-secondary)]">
+              Email one-time codes, passkeys, verification, and account recovery
+              are managed by WorkOS AuthKit. Use the hosted sign-in page to
+              update your account.
+            </p>
+          </section>
+
+          {/* Your data */}
+          <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
+              Your data
+            </h2>
+            <p className="mb-5 text-sm text-[var(--text-secondary)]">
+              Download a copy of what this site stores about you: your profile,
+              comments, likes and bookmarks, as a JSON file.
+            </p>
             <button
-              className={`rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
-              disabled={nameStatus === "saving" || !displayName.trim()}
-              type="submit"
+              className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+              disabled={exporting}
+              onClick={() => void handleExportData()}
+              type="button"
             >
-              {nameStatus === "saving" ? "Saving…" : "Save"}
+              {exporting ? "Preparing…" : "Download my data"}
             </button>
-          </div>
-          {nameError ? (
-            <p
-              className="mt-2 text-sm text-[var(--color-error-text)]"
-              id="display-name-error"
-              role="alert"
-            >
-              {nameError}
+            {exportError ? (
+              <p
+                className="mt-3 text-sm text-[var(--color-error-text)]"
+                role="alert"
+              >
+                {exportError}
+              </p>
+            ) : null}
+          </section>
+
+          {/* Delete account */}
+          <section className="mb-6 rounded-2xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-[var(--color-error-text)]">
+              Delete account
+            </h2>
+            <p className="mb-2 text-sm text-[var(--text-secondary)]">
+              This permanently removes your profile, comments, likes and
+              bookmarks from this site. It cannot be undone. Your WorkOS sign-in
+              identity is managed by WorkOS, and you are signed out afterwards.
             </p>
-          ) : null}
-          {nameStatus === "saved" ? (
-            <p
-              className="mt-2 text-sm text-[var(--color-success-text)]"
-              role="status"
-            >
-              Display name updated.
+            <p className="mb-4 text-sm text-[var(--text-secondary)]">
+              Prefer a copy first? Use “Download my data” above.
             </p>
-          ) : null}
-        </form>
-
-        {/* Avatar */}
-        <div>
-          <p className="mb-3 text-sm font-medium text-[var(--text-primary)]">
-            Avatar
-          </p>
-
-          {/* Preset icon grid */}
-          <p className="mb-2 text-xs text-[var(--text-secondary)]">
-            Choose a preset icon
-          </p>
-          <div className="mb-4 flex flex-wrap gap-2">
-            {AVATAR_PRESETS.map((preset) => {
-              const isSelected = profile.avatarUrl === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  aria-label={preset.label}
-                  className={`rounded-full p-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)] ${isSelected ? "ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--card-bg)]" : "opacity-80 hover:opacity-100"}`}
-                  disabled={avatarStatus === "saving" || uploadingAvatar}
-                  onClick={() => void handleSelectPreset(preset.id)}
-                  title={preset.label}
-                  type="button"
-                >
-                  <AvatarDisplay
-                    avatarUrl={preset.id}
-                    displayName={preset.label}
-                    size={40}
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* File upload */}
-          <p className="mb-2 text-xs text-[var(--text-secondary)]">
-            Or upload a photo
-          </p>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--card-bg)] disabled:opacity-50">
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {uploadingAvatar ? "Uploading…" : "Upload image"}
-            <input
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className="sr-only"
-              disabled={uploadingAvatar || avatarStatus === "saving"}
-              onChange={(e) => void handleAvatarFileChange(e)}
-              type="file"
-            />
-          </label>
-          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-            JPEG, PNG, WebP or GIF — max 5 MB
-          </p>
-
-          {/* URL input fallback */}
-          <form className="mt-4" onSubmit={handleSaveAvatarUrl}>
             <label
-              className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
-              htmlFor="avatarUrl"
+              className="mb-1 block text-sm font-medium text-[var(--text-primary)]"
+              htmlFor="delete-account-confirmation"
             >
-              Or paste an image URL
+              Type DELETE to confirm
             </label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
-                aria-describedby={avatarError ? "avatar-error" : undefined}
-                aria-invalid={avatarError ? true : undefined}
+                aria-describedby={
+                  deleteError ? "delete-account-error" : undefined
+                }
+                aria-invalid={deleteError ? true : undefined}
+                autoComplete="off"
                 className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
-                id="avatarUrl"
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https://..."
-                type="url"
-                value={avatarUrl.startsWith("j2:") ? "" : avatarUrl}
+                id="delete-account-confirmation"
+                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                placeholder="DELETE"
+                type="text"
+                value={deleteConfirmation}
               />
               <button
-                className={`rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
-                disabled={avatarStatus === "saving" || uploadingAvatar}
-                type="submit"
+                className={`rounded-lg border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--color-error-text)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+                disabled={
+                  deleteConfirmation !== "DELETE" || deleteStatus === "deleting"
+                }
+                onClick={() => void handleDeleteAccount()}
+                type="button"
               >
-                {avatarStatus === "saving" ? "Saving…" : "Save"}
+                {deleteStatus === "deleting"
+                  ? "Deleting…"
+                  : "Delete my account"}
               </button>
             </div>
-          </form>
+            {deleteError ? (
+              <p
+                className="mt-3 text-sm text-[var(--color-error-text)]"
+                id="delete-account-error"
+                role="alert"
+              >
+                {deleteError}
+              </p>
+            ) : null}
+          </section>
 
-          {avatarError ? (
-            <p
-              className="mt-2 text-sm text-[var(--color-error-text)]"
-              id="avatar-error"
-              role="alert"
-            >
-              {avatarError}
+          {/* Sign out */}
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
+            <h2 className="mb-3 text-xl font-semibold text-[var(--text-primary)]">
+              Sign out
+            </h2>
+            <p className="mb-5 text-sm text-[var(--text-secondary)]">
+              You will be returned to the home page.
             </p>
-          ) : null}
-          {avatarStatus === "saved" ? (
-            <p
-              className="mt-2 text-sm text-[var(--color-success-text)]"
-              role="status"
+            <LogoutLink
+              className={`inline-flex rounded-lg border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--color-error-text)] transition-colors hover:opacity-90 ${FOCUS_RING}`}
+              href="/api/auth/logout"
             >
-              Avatar updated.
-            </p>
-          ) : null}
+              Sign out
+            </LogoutLink>
+          </section>
         </div>
-      </section>
-
-      {/* Theme preference */}
-      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
-        <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
-          Theme preference
-        </h2>
-        <p className="mb-4 text-sm text-[var(--text-secondary)]">
-          Current theme:{" "}
-          <strong className="text-[var(--text-primary)]">
-            {modeLabel} · {lookLabel}
-          </strong>
-        </p>
-        <p className="mb-5 text-sm text-[var(--text-secondary)]">
-          Use the theme toggle in the header to change mode or look, then save
-          your preference here.
-        </p>
-        <button
-          className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
-          disabled={themeStatus === "saving"}
-          onClick={() => void handleSaveTheme()}
-          type="button"
-        >
-          {themeStatus === "saving"
-            ? "Saving…"
-            : "Save current theme as preference"}
-        </button>
-        {themeStatus === "saved" ? (
-          <p
-            className="mt-3 text-sm text-[var(--color-success-text)]"
-            role="status"
-          >
-            Theme preference saved.
-          </p>
-        ) : null}
-        {themeStatus === "error" ? (
-          <p
-            className="mt-3 text-sm text-[var(--color-error-text)]"
-            role="alert"
-          >
-            Failed to save theme preference.
-          </p>
-        ) : null}
-      </section>
-
-      {/* Email */}
-      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
-        <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
-          Email
-        </h2>
-        <p className="mb-1 text-sm text-[var(--text-secondary)]">
-          Current email
-        </p>
-        <p className="mb-5 font-medium text-[var(--text-primary)]">
-          {profile.email}
-        </p>
-
-        <p className="text-sm text-[var(--text-secondary)]">
-          Email one-time codes, passkeys, verification, and account recovery are
-          managed by WorkOS AuthKit. Use the hosted sign-in page to update your
-          account.
-        </p>
-      </section>
-
-      {/* Your data */}
-      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
-        <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
-          Your data
-        </h2>
-        <p className="mb-5 text-sm text-[var(--text-secondary)]">
-          Download a copy of what this site stores about you: your profile,
-          comments, likes and bookmarks, as a JSON file.
-        </p>
-        <button
-          className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
-          disabled={exporting}
-          onClick={() => void handleExportData()}
-          type="button"
-        >
-          {exporting ? "Preparing…" : "Download my data"}
-        </button>
-        {exportError ? (
-          <p
-            className="mt-3 text-sm text-[var(--color-error-text)]"
-            role="alert"
-          >
-            {exportError}
-          </p>
-        ) : null}
-      </section>
-
-      {/* Delete account */}
-      <section className="mb-6 rounded-2xl border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] p-6 shadow-sm">
-        <h2 className="mb-4 text-xl font-semibold text-[var(--color-error-text)]">
-          Delete account
-        </h2>
-        <p className="mb-2 text-sm text-[var(--text-secondary)]">
-          This permanently removes your profile, comments, likes and bookmarks
-          from this site. It cannot be undone. Your WorkOS sign-in identity is
-          managed by WorkOS, and you are signed out afterwards.
-        </p>
-        <p className="mb-4 text-sm text-[var(--text-secondary)]">
-          Prefer a copy first? Use “Download my data” above.
-        </p>
-        <label
-          className="mb-1 block text-sm font-medium text-[var(--text-primary)]"
-          htmlFor="delete-account-confirmation"
-        >
-          Type DELETE to confirm
-        </label>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            aria-describedby={deleteError ? "delete-account-error" : undefined}
-            aria-invalid={deleteError ? true : undefined}
-            autoComplete="off"
-            className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
-            id="delete-account-confirmation"
-            onChange={(e) => setDeleteConfirmation(e.target.value)}
-            placeholder="DELETE"
-            type="text"
-            value={deleteConfirmation}
-          />
-          <button
-            className={`rounded-lg border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--color-error-text)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
-            disabled={
-              deleteConfirmation !== "DELETE" || deleteStatus === "deleting"
-            }
-            onClick={() => void handleDeleteAccount()}
-            type="button"
-          >
-            {deleteStatus === "deleting" ? "Deleting…" : "Delete my account"}
-          </button>
-        </div>
-        {deleteError ? (
-          <p
-            className="mt-3 text-sm text-[var(--color-error-text)]"
-            id="delete-account-error"
-            role="alert"
-          >
-            {deleteError}
-          </p>
-        ) : null}
-      </section>
-
-      {/* Sign out */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-sm">
-        <h2 className="mb-3 text-xl font-semibold text-[var(--text-primary)]">
-          Sign out
-        </h2>
-        <p className="mb-5 text-sm text-[var(--text-secondary)]">
-          You will be returned to the home page.
-        </p>
-        <LogoutLink
-          className={`inline-flex rounded-lg border border-[var(--color-error-soft-border)] bg-[var(--color-error-soft-bg)] px-5 py-2 text-sm font-semibold text-[var(--color-error-text)] transition-colors hover:opacity-90 ${FOCUS_RING}`}
-          href="/api/auth/logout"
-        >
-          Sign out
-        </LogoutLink>
-      </section>
+      )}
     </div>
   );
 }

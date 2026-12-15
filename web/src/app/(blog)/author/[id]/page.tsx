@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import {
   countCommentLikesByUserId,
   countCommentsByUserId,
@@ -195,10 +194,6 @@ function formatCommentDate(date: Date): string {
   }).format(date);
 }
 
-function truncate(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max).trimEnd()}…`;
-}
-
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -232,8 +227,6 @@ export default async function AuthorProfilePage({
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         {/* Profile card */}
         <section className="mt-10 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-lg">
@@ -324,11 +317,6 @@ export default async function AuthorProfilePage({
                       {formatCommentDate(comment.createdAt)}
                     </span>
                   </div>
-
-                  {/* Comment text */}
-                  <p className="text-sm leading-relaxed text-[var(--text-primary)]">
-                    {truncate(comment.content, 280)}
-                  </p>
 
                   {/* Likes */}
                   {comment.likeCount > 0 ? (

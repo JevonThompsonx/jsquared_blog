@@ -5,7 +5,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { TripOfflineBanner } from "@/components/blog/trip-offline-banner";
-import { SiteHeader } from "@/components/layout/site-header";
 import {
   AdventureLogUnavailableError,
   getTripDetail,
@@ -114,7 +113,6 @@ export default async function TripPage({ params }: TripPageProps) {
       className="min-h-screen pb-16 pt-20 sm:pt-24"
       style={{ background: "var(--background)" }}
     >
-      <SiteHeader />
       <div className="container mx-auto mt-6 max-w-4xl px-4 sm:px-6 lg:px-8">
         <nav
           aria-label="Breadcrumb"

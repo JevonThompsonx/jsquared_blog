@@ -87,7 +87,6 @@ describe("SeriesPage", () => {
 
     expect(getSeriesBySlug).toHaveBeenCalledWith("pacific-northwest");
     expect(listPublishedPostsInSeries).toHaveBeenCalledWith("series-1");
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("Pacific Northwest");
     expect(markup).toContain("0 parts");
     expect(markup).toContain("No published posts yet");
