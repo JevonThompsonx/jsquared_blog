@@ -8,6 +8,10 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-04 — Forgejo CI actions pinned (2026-12-15)
+
+- **Security** pinned every `uses:` in `.forgejo/workflows/` to a commit SHA with a version comment (`actions/checkout` v4.4.0, `pnpm/action-setup` v4.3.0, `actions/setup-node` v4.4.0), matching what the moving `v4` tags resolved to. All three YAML files still parse. `ci.yml`/`security.yml` are template-generated, so the upstream `zLeafNinja/ci-workflows` template needs the same pins.
+
 ### Queue Q-03 — dependency audit (2026-12-15)
 
 - **Changed** `pnpm-workspace.yaml` to override `fflate` to `>=0.7.5 <0.8.0` (satori 0.33.5 pins the vulnerable 0.7.3); `pnpm audit --prod` dropped from 5 to 4 moderate, 0 high.
