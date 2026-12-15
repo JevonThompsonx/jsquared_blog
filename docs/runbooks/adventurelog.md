@@ -17,7 +17,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
 | Offline reading in the blog PWA | Live in release `20261214T204313` (commit `1d8715a`): IndexedDB cache + offline shell, service worker v5 |
-| Admin cleanup + public site trim | Deployed in release `20261215T033939` (merge commit `59dd59d`); unit/type/lint green (235 files / 1,891 tests); local e2e 68 passed / 1 skipped (merged as `3ff91ae`, authenticated follow-up `7affcd5`; T4.10 complete; only hosted AuthKit remote smoke skipped) |
+| Admin cleanup + public site trim | Admin cleanup/site trim deployed in release `20261215T033939` (merge commit `59dd59d`); authenticated e2e/T4.10 follow-up deployed in release `20261215T055901` (commit `f74fdc6`); unit/type/lint green (235 files / 1,891 tests); local e2e 68 passed / 1 skipped (T4.10 complete; only hosted AuthKit remote smoke skipped) |
 
 ## Topology
 
@@ -249,9 +249,10 @@ config is backed up at
 - No automated wishlist sync by decision; run it manually.
 - E2E for the admin cleanup / site trim continuation is verified locally on
   branch `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated
-  follow-up merged as `7affcd5`, pushed to `origin/main`, not deployed):
-  68 passed / 1 skipped. The only skip is the hosted AuthKit signup smoke,
-  which needs a remote HTTPS run with `E2E_AUTHKIT_HOSTED_SMOKE=1`. T4.10
+  follow-up merged as `7affcd5`, pushed to `origin/main` and deployed in
+  release `20261215T055901` from commit `f74fdc6`): 68 passed / 1 skipped. The
+  only skip is the hosted AuthKit signup smoke, which needs a remote HTTPS run
+  with `E2E_AUTHKIT_HOSTED_SMOKE=1`. T4.10
   (`web/tests/e2e/admin-editor.spec.ts`) passes; public trim routes, the
   signed-out and signed-in admin shell, wishlist detail page, editor
   `Advanced` disclosure and `Saved` tab passed real-browser spot checks.
@@ -259,4 +260,4 @@ config is backed up at
   `docs/reviews/2026-12-15-e2e-loop-log.md`.
 - The admin cleanup and site trim changes are deployed in release
   `20261215T033939`; the e2e verification and authenticated follow-up are
-  merged to `main` but have not been deployed.
+  deployed in release `20261215T055901`.

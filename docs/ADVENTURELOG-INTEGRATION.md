@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green locally (unit/type/lint green; e2e 68 passed / 1 skipped, only remote hosted AuthKit smoke skipped; T4.10 complete). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` (not deployed). |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green locally (unit/type/lint green; e2e 68 passed / 1 skipped, only remote hosted AuthKit smoke skipped; T4.10 complete). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` and deployed in release `20261215T055901` (commit `f74fdc6`). |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -295,7 +295,8 @@ map surface with a Stories ⇄ Wishlist toggle; `/bookmarks` folded into
 `CopyLinkButton` removed; sitemap and robots aligned. Gates: 235 files / 1,891
 tests, typecheck clean, lint 0 errors. E2E verified locally on
 `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated follow-up
-merged as `7affcd5`, pushed to `origin/main`): 68 passed / 1 skipped (only the
+merged as `7affcd5`, pushed to `origin/main` and deployed in release
+`20261215T055901` from commit `f74fdc6`): 68 passed / 1 skipped (only the
 hosted AuthKit signup smoke needs a remote HTTPS run). T4.10
 `web/tests/e2e/admin-editor.spec.ts` passes; real-browser spot checks passed for
 public trim routes, the signed-out and signed-in admin shell, wishlist detail
