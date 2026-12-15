@@ -119,6 +119,7 @@ featured/gallery/inline images and wishlist image fields. It uses
 1920px preview into local media as WebP, so published pages never call Immich
 and never receive the key. The key needs only `album.read`, `asset.read` and
 `asset.view`; a dedicated blog key is preferred over reusing AdventureLog's.
+Deployed in release `20261215T065027` (commit `378a926`).
 
 ### D5. Data ownership and the wishlist sync contract
 

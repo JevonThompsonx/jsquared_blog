@@ -16,6 +16,7 @@
 - **Added** a shared `ImmichPicker` (portaled dialog with album select, thumbnail grid, paging) wired into the post media manager (featured + gallery), the rich-text editor image panel, and the wishlist create/detail image field.
 - **Changed** picked photos to be copied into local media as WebP before use, so public pages, the PWA and offline reading never depend on Immich and private photos are never hotlinked.
 - **Verified** 238 test files / 1,919 tests, typecheck clean, lint 0 errors (2 pre-existing warnings); real-browser picker flows for the wishlist field, post featured image and inline editor; full e2e 68 passed / 1 skipped. The key was copied into the local and production env files without ever being printed.
+- **Deployed** as release `20261215T065027` (previous `20261215T055901`) from commit `378a926` on `main`: pre-migration backup `blog-20261215-0650.db`, ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` ok, `jsquared-blog.service` active, host verification passed; anonymous `/api/admin/immich/albums` returns 401.
 
 ### Travel planner, admin shell and site trim (2026-12-14)
 
