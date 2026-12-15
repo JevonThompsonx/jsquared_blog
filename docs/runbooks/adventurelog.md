@@ -17,7 +17,7 @@ Work ledger: [`docs/reviews/2026-12-14-adventurelog-loop-log.md`](../reviews/202
 | Wishlist sync | Running manually; applied and converged (9 unchanged) |
 | Automated sync | **None by decision** - the owner runs it on request |
 | Offline reading in the blog PWA | Live in release `20261214T204313` (commit `1d8715a`): IndexedDB cache + offline shell, service worker v5 |
-| Admin cleanup + public site trim | Implemented on branch `t3/site-trim-continuation` (uncommitted); unit/type/lint green (235 files / 1,889 tests); not deployed; e2e not run |
+| Admin cleanup + public site trim | Merged as `425595c` and pushed to `origin/main`; unit/type/lint green (235 files / 1,889 tests); not deployed; e2e not run |
 
 ## Topology
 
@@ -249,6 +249,6 @@ config is backed up at
 - No automated wishlist sync by decision; run it manually.
 - E2E is not run for the admin cleanup / site trim continuation (Playwright
   specs updated, but this worktree has no runnable local database).
-- The admin cleanup and site trim changes are not yet committed, pushed or
-  deployed; deploy after owner approval with `sudo deploy/blog/verify-host.sh`
-  and `sudo deploy/blog/deploy.sh <git-ref>`.
+- The admin cleanup and site trim changes are merged as `425595c` and pushed
+  to `origin/main`, but not deployed yet; deploy after owner approval with
+  `sudo deploy/blog/verify-host.sh` and `sudo deploy/blog/deploy.sh <git-ref>`.

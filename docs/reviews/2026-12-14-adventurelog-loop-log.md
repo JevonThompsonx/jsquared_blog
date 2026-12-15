@@ -392,8 +392,9 @@ That was done from `t3/travel-planner-admin-site-trim`:
 
 Workspace: `t3-2afc891b-c4e5aa9891477b8e` on branch
 `t3/site-trim-continuation`, cut from `main` after the iteration 3 deploy
-(`7db3474`). All changes are uncommitted in this worktree; no push, PR or
-deploy was performed (owner gates).
+(`7db3474`). Committed as `bc59229` (admin), `900e968` (site) and `dbf5195`
+(docs), merged into `main` as `425595c`, and pushed to `origin/main`
+(`7db3474..425595c`). Not deployed.
 
 ### P5 remainder - admin cleanup: PASS
 
@@ -472,6 +473,7 @@ deploy was performed (owner gates).
 - NOT VERIFIED: `pnpm run test:e2e`. Playwright's webServer uses the dummy env
   from `.env.test.example` (unreachable test DB), and this worktree has no
   runnable local database, so the updated specs were not executed.
-- No commit, push, PR or deploy. Exact deploy command for owner approval,
-  after merge/push with a clean worktree at the target ref:
+- Merge and push done: merge commit `425595c` on `main`, pushed to
+  `origin/main` (`7db3474..425595c`). No production deploy. Exact deploy
+  command for owner approval, with a clean worktree at the target ref:
   `sudo deploy/blog/verify-host.sh` then `sudo deploy/blog/deploy.sh <git-ref>`.
