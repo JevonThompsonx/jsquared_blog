@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (unit/type/lint green, e2e not run). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`). |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (unit/type/lint green; local e2e 55 passed / 13 skipped, authenticated admin T4.10 blocked on operator admin storage state). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and pushed to `origin/main` (not deployed). |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -266,7 +266,7 @@ Estimates are rough and exclude waiting on upstream or deployment surprises.
 | 5 | PASS - allowlist pages and post cards |
 | 6 | PASS - core, migration 0029, manual runner applied and converged; no automation by decision |
 | 7 | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached. Deployed in release `20261214T204313` (commit `1d8715a`). |
-| 8 | PARTIAL - docs updated; unit/type/lint gates green (235 files / 1,889 tests); e2e not run |
+| 8 | PARTIAL - docs updated; unit/type/lint gates green (235 files / 1,889 tests); local e2e 55 passed / 13 skipped (T4.10 blocked on admin storage state) |
 
 ### In-blog planner (2026-12-14)
 
@@ -293,9 +293,14 @@ map surface with a Stories ⇄ Wishlist toggle; `/bookmarks` folded into
 `/login`; `/cookies` merged into `/privacy#cookies`; `/about` and
 `/author/[id]` trims; adjacent
 `CopyLinkButton` removed; sitemap and robots aligned. Gates: 235 files / 1,889
-tests, typecheck clean, lint 0 errors. E2E not run; real-browser layout not
-verified. See the iteration 4 entry in
-[`docs/reviews/2026-12-14-adventurelog-loop-log.md`](./reviews/2026-12-14-adventurelog-loop-log.md).
+tests, typecheck clean, lint 0 errors. E2E verified locally on
+`t3/e2e-verification-site-trim` (merged as `3ff91ae`, pushed to `origin/main`):
+55 passed / 13 skipped; public trim routes and the signed-out admin shell
+passed real-browser spot checks. Authenticated admin e2e and views remain
+blocked on operator admin storage state (T4.10), and hosted AuthKit smoke needs
+a remote HTTPS run. See the iteration 4 entry in
+[`docs/reviews/2026-12-14-adventurelog-loop-log.md`](./reviews/2026-12-14-adventurelog-loop-log.md)
+and [`docs/reviews/2026-12-15-e2e-loop-log.md`](./reviews/2026-12-15-e2e-loop-log.md).
 
 Operating instructions, including how to run the sync by hand and rebuild its
 bundle, are in [`docs/runbooks/adventurelog.md`](./runbooks/adventurelog.md).
