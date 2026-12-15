@@ -120,7 +120,6 @@ describe("TagPage", () => {
       0,
     );
     expect(countPublishedPostsByTagSlug).toHaveBeenCalledWith("waterfalls");
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("Waterfalls");
     expect(markup).toContain("1 adventure");
     expect(markup).toContain('data-testid="filtered-feed"');

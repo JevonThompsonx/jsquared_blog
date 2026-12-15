@@ -6,7 +6,6 @@ import { CdnImage } from "@/components/blog/cdn-image";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { PostDate } from "@/components/blog/post-date";
 import { buildAlternates } from "@/lib/seo";
 import {
@@ -65,8 +64,6 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mt-8 sm:mt-10">

@@ -111,10 +111,11 @@ export async function openAdminCommentsPage(
   page: Page,
 ): Promise<string | null> {
   if (configuredAdminPostId) {
-    await page.goto(`/admin/posts/${configuredAdminPostId}/comments`);
+    await page.goto(`/admin/posts/${configuredAdminPostId}/edit#comments`);
     await page.waitForURL(
       (url) =>
-        url.pathname === `/admin/posts/${configuredAdminPostId}/comments`,
+        url.pathname === `/admin/posts/${configuredAdminPostId}/edit` &&
+        url.hash === "#comments",
       { timeout: 15_000 },
     );
     return configuredAdminPostId;
@@ -131,7 +132,7 @@ export async function openAdminCommentsPage(
   const href = await moderateLink.getAttribute("href");
 
   await moderateLink.click();
-  await page.waitForURL(/\/admin\/posts\/[^/]+\/comments$/, {
+  await page.waitForURL(/\/admin\/posts\/[^/]+\/edit#comments$/, {
     timeout: 15_000,
   });
 
@@ -139,6 +140,6 @@ export async function openAdminCommentsPage(
     return null;
   }
 
-  const match = /\/admin\/posts\/([^/]+)\/comments$/.exec(href);
+  const match = /\/admin\/posts\/([^/]+)\/edit#comments$/.exec(href);
   return match?.[1] ?? null;
 }

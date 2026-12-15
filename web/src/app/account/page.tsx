@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   title: "Account Settings",
 };
 
+type AccountPageProps = {
+  searchParams?: Promise<{ tab?: string }>;
+};
+
 /** Shared shell shown while the client component loads or redirects to sign-in. */
 export function AccountPageFallback() {
   return (
@@ -34,10 +38,15 @@ export function AccountPageFallback() {
   );
 }
 
-export default function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: AccountPageProps = {}) {
+  const params = searchParams ? await searchParams : {};
+  const initialTab = params.tab === "saved" ? "saved" : "settings";
+
   return (
     <Suspense fallback={<AccountPageFallback />}>
-      <AccountSettings />
+      <AccountSettings initialTab={initialTab} />
     </Suspense>
   );
 }

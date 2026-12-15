@@ -174,17 +174,16 @@ describe("MobileNav", () => {
     expect(activeLinks[0]?.getAttribute("href")).toBe("/admin/wishlist");
   });
 
-  it("exposes the taxonomy browse links to mobile visitors", async () => {
+  it("exposes the Explore link to mobile visitors", async () => {
     usePathnameMock.mockReturnValue("/");
 
     await renderNav(null);
     await openMenu();
 
-    expect(container.querySelector('a[href="/tags"]')?.textContent).toContain(
-      "Tags",
-    );
     expect(
-      container.querySelector('a[href="/categories"]')?.textContent,
-    ).toContain("Categories");
+      container.querySelector('a[href="/explore"]')?.textContent,
+    ).toContain("Explore");
+    expect(container.querySelector('a[href="/tags"]')).toBeNull();
+    expect(container.querySelector('a[href="/categories"]')).toBeNull();
   });
 });

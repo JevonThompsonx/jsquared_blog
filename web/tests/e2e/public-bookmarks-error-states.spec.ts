@@ -25,7 +25,7 @@ adminTest.describe("authenticated bookmarks error states", () => {
         });
       });
 
-      await page.goto("/bookmarks");
+      await page.goto("/account?tab=saved");
 
       await expect(
         page.getByRole("heading", { name: "Saved posts" }),
@@ -35,7 +35,7 @@ adminTest.describe("authenticated bookmarks error states", () => {
       ).toBeVisible();
       await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
         "href",
-        "/login?redirectTo=/bookmarks",
+        "/login?redirectTo=%2Faccount%3Ftab%3Dsaved",
       );
       await expect(
         page.getByText("Failed to load saved posts", { exact: true }),
@@ -54,7 +54,7 @@ adminTest.describe("authenticated bookmarks error states", () => {
         });
       });
 
-      await page.goto("/bookmarks");
+      await page.goto("/account?tab=saved");
 
       await expect(
         page.getByRole("heading", { name: "Saved posts" }),

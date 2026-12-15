@@ -129,7 +129,9 @@ describe("SiteHeader", () => {
     await renderHeader();
 
     expect(container.querySelector('a[href="/account"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/bookmarks"]')).not.toBeNull();
+    expect(
+      container.querySelector('a[href="/account?tab=saved"]'),
+    ).not.toBeNull();
     expect(container.textContent).not.toContain("Sign in");
   });
 
@@ -142,18 +144,17 @@ describe("SiteHeader", () => {
     expect(container.textContent).toContain("Sign in");
   });
 
-  it("renders taxonomy browse links in the public navigation", async () => {
+  it("renders one Explore link in the public navigation instead of the old taxonomy hubs", async () => {
     useAdminSessionMock.mockReturnValue({ session: null, loading: false });
 
     await renderHeader();
 
-    const tagsLink = container.querySelector('a[href="/tags"]');
-    const categoriesLink = container.querySelector('a[href="/categories"]');
+    const exploreLink = container.querySelector('a[href="/explore"]');
 
-    expect(tagsLink).not.toBeNull();
-    expect(tagsLink?.textContent).toContain("Tags");
-    expect(categoriesLink).not.toBeNull();
-    expect(categoriesLink?.textContent).toContain("Categories");
+    expect(exploreLink).not.toBeNull();
+    expect(exploreLink?.textContent).toContain("Explore");
+    expect(container.querySelector('a[href="/tags"]')).toBeNull();
+    expect(container.querySelector('a[href="/categories"]')).toBeNull();
   });
 
   it("renders the search form with /search action, q param name, and Cmd+K placeholder", async () => {
@@ -196,7 +197,7 @@ describe("SiteHeader", () => {
 
   it("navigates to /search?q=... when the form is submitted from a non-home page", async () => {
     useAdminSessionMock.mockReturnValue({ session: null, loading: false });
-    usePathnameMock.mockReturnValue("/tags");
+    usePathnameMock.mockReturnValue("/explore");
 
     await renderHeader();
 

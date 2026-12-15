@@ -20,9 +20,9 @@ export default function NotFound() {
             </Link>
             <Link
               className="inline-flex w-fit rounded-full border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
-              href="/series"
+              href="/explore"
             >
-              Browse series
+              Explore the archive
             </Link>
           </>
         }

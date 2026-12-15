@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, notExists } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, notExists } from "drizzle-orm";
 
 import { posts, wishlistPlaces } from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
@@ -276,4 +276,34 @@ export async function getMultiSiteDetailBySlug(slug: string): Promise<{
   }
 
   return { place, children, grandchildren };
+}
+
+export async function listPublicWishlistDetailSlugs(): Promise<string[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ detailSlug: wishlistPlaces.detailSlug })
+    .from(wishlistPlaces)
+    .where(
+      and(
+        eq(wishlistPlaces.isPublic, true),
+        isNotNull(wishlistPlaces.detailSlug),
+        notExists(
+          db
+            .select({ id: posts.id })
+            .from(posts)
+            .where(
+              and(
+                eq(posts.id, wishlistPlaces.linkedPostId),
+                eq(posts.status, "published"),
+              ),
+            ),
+        ),
+      ),
+    );
+
+  return rows
+    .map((row) => row.detailSlug)
+    .filter(
+      (slug): slug is string => typeof slug === "string" && slug.length > 0,
+    );
 }

@@ -67,15 +67,16 @@ describe("SiteFooter", () => {
     expect(hrefs).toContain("/wishlist");
   });
 
-  it("renders discovery links to taxonomy and feed", () => {
+  it("renders discovery links to Explore and the feed", () => {
     render();
     const hrefs = Array.from(container.querySelectorAll("a")).map((a) =>
       a.getAttribute("href"),
     );
-    expect(hrefs).toContain("/tags");
-    expect(hrefs).toContain("/categories");
-    expect(hrefs).toContain("/series");
+    expect(hrefs).toContain("/explore");
     expect(hrefs).toContain("/feed.xml");
+    expect(hrefs).not.toContain("/tags");
+    expect(hrefs).not.toContain("/categories");
+    expect(hrefs).not.toContain("/series");
   });
 
   it("renders legal links", () => {
@@ -85,7 +86,6 @@ describe("SiteFooter", () => {
     );
     expect(hrefs).toContain("/privacy");
     expect(hrefs).toContain("/terms");
-    expect(hrefs).toContain("/cookies");
   });
 
   it("renders the newsletter signup form with the 'Stay on the trail' heading", () => {

@@ -73,7 +73,7 @@ export async function createCategoryAction(formData: FormData): Promise<void> {
 
   try {
     revalidatePath("/admin/categories");
-    revalidatePath("/categories");
+    revalidatePath("/explore");
   } catch (error) {
     console.error("[admin categories] revalidation failed after create", error);
   }
@@ -120,7 +120,7 @@ export async function updateCategoryAction(formData: FormData): Promise<void> {
 
   try {
     revalidatePath("/admin/categories");
-    revalidatePath("/categories");
+    revalidatePath("/explore");
   } catch (error) {
     console.error("[admin categories] revalidation failed after update", error);
   }
@@ -158,7 +158,7 @@ export async function deleteCategoryAction(formData: FormData): Promise<void> {
 
   try {
     revalidatePath("/admin/categories");
-    revalidatePath("/categories");
+    revalidatePath("/explore");
   } catch (error) {
     console.error("[admin categories] revalidation failed after delete", error);
   }

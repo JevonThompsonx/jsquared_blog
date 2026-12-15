@@ -98,7 +98,8 @@ describe("WishlistPage", () => {
     const markup = renderToStaticMarkup(await WishlistPage());
 
     expect(markup).toContain("Travel Wishlist");
-    expect(markup).toContain("Map markers: 1");
+    expect(markup).not.toContain("Map markers:");
+    expect(markup).toContain('href="/map?show=wishlist"');
     expect(markup).toContain("Glacier National Park");
     expect(markup).toContain("West Glacier, Montana");
     expect(markup).toContain('data-testid="public-wishlist-list"');
@@ -336,7 +337,7 @@ describe("WishlistPage", () => {
     const markup = renderToStaticMarkup(await WishlistPage());
 
     expect(markup).toContain('data-testid="admin-edit-place-link"');
-    expect(markup).toContain('href="/admin/wishlist#place-place-99"');
+    expect(markup).toContain('href="/admin/wishlist/place-99"');
   });
 
   it("does not render admin edit links for non-admin visitors", async () => {

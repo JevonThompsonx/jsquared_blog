@@ -30,11 +30,11 @@ describe("AboutPage", () => {
   it("renders the public about-page shell and CTA links", () => {
     const markup = renderToStaticMarkup(AboutPage());
 
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("The story behind J²");
     expect(markup).toContain("Read the adventures.");
     expect(markup).toContain('href="/"');
     expect(markup).toContain('href="/signup"');
+    expect(markup.match(/href="\/explore#categories"/g)).toHaveLength(3);
   });
 
   it("provides responsive sizes for every fill image", () => {

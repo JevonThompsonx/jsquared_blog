@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { SiteHeader } from "@/components/layout/site-header";
 import { buildAlternates } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -53,8 +52,6 @@ export default function AccessibilityPage() {
       style={{ background: "var(--background)" }}
       tabIndex={-1}
     >
-      <SiteHeader />
-
       <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <header className="mt-10">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">

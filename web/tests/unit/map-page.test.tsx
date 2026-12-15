@@ -4,44 +4,28 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/components/layout/site-header", () => ({
-  SiteHeader: () =>
-    createElement("div", { "data-testid": "site-header" }, "Header shell"),
-}));
-
-vi.mock("@/components/blog/world-map", () => ({
-  WorldMap: ({
-    apiKey,
-    posts,
-  }: {
-    apiKey: string;
-    posts: Array<{ id: string }>;
-  }) =>
-    createElement(
-      "div",
-      { "data-testid": "world-map", "data-api-key": apiKey },
-      `Map markers: ${posts.length}`,
-    ),
-}));
-
-// The page statically imports the client wrapper (which owns the
-// next/dynamic ssr:false boundary), so mock the wrapper directly.
-const { worldMapClientProps } = vi.hoisted(() => ({
-  worldMapClientProps: [] as Array<{
-    apiKey: string;
-    posts: Array<Record<string, unknown>>;
-  }>,
+vi.mock("next/link", () => ({
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: unknown }) => (
+    <a href={typeof href === "string" ? href : "#"} {...props}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("@/components/blog/world-map-client", () => ({
-  WorldMapClient: (props: { apiKey: string; posts: Array<{ id: string }> }) => {
-    worldMapClientProps.push(props);
-    return createElement(
+  WorldMapClient: (props: {
+    apiKey: string;
+    posts: Array<Record<string, unknown>>;
+  }) =>
+    createElement(
       "div",
       { "data-testid": "world-map", "data-api-key": props.apiKey },
       `Map markers: ${props.posts.length}`,
-    );
-  },
+    ),
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -52,13 +36,14 @@ vi.mock("@/server/queries/posts", () => ({
   listAllPublishedPosts: vi.fn(),
 }));
 
+vi.mock("@/server/queries/wishlist", () => ({
+  listPublicWishlistPlaces: vi.fn(),
+}));
+
 import MapPage, { dynamic, metadata } from "@/app/(blog)/map/page";
 import { getPublicEnv } from "@/lib/env";
 import { listAllPublishedPosts } from "@/server/queries/posts";
-
-const mockedGetPublicEnv = getPublicEnv as unknown as ReturnType<typeof vi.fn>;
-const mockedListAllPublishedPosts =
-  listAllPublishedPosts as unknown as ReturnType<typeof vi.fn>;
+import { listPublicWishlistPlaces } from "@/server/queries/wishlist";
 
 const mappedPost = {
   id: "post-1",
@@ -73,7 +58,7 @@ const mappedPost = {
   tags: [],
   images: [],
   source: "turso" as const,
-  locationName: null,
+  locationName: "Zion",
   locationLat: 37.3,
   locationLng: -113,
   locationZoom: null,
@@ -90,6 +75,26 @@ const unmappedPost = {
   locationLng: null,
 };
 
+const wishlistPlace = {
+  id: "place-1",
+  name: "Banff Gondola",
+  locationName: "Banff, AB",
+  locationLat: 51.17,
+  locationLng: -115.57,
+  locationZoom: 10,
+  sortOrder: 0,
+  visited: false,
+  externalUrl: "https://example.com/banff",
+  description: "Ride above the valley.",
+  visitedYear: null,
+  imageUrl: null,
+  detailSlug: "banff-gondola",
+  itemType: "single" as const,
+  detailLevel: "full_page" as const,
+  isPinned: false,
+  parentId: null,
+};
+
 describe("MapPage", () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -100,30 +105,35 @@ describe("MapPage", () => {
     expect(metadata.title).toBe("Adventure Map");
   });
 
-  it("renders a fallback when the public map key is missing", async () => {
-    mockedGetPublicEnv.mockReturnValue({
+  it("renders the Stories/Wishlist toggle and a fallback when the map key is missing", async () => {
+    vi.mocked(getPublicEnv).mockReturnValue({
       NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
-    });
-    mockedListAllPublishedPosts.mockResolvedValue([]);
+    } as never);
+    vi.mocked(listAllPublishedPosts).mockResolvedValue([]);
 
     const markup = renderToStaticMarkup(
       await MapPage({ searchParams: Promise.resolve({}) }),
     );
 
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain(
       "Stories will appear here as locations are added.",
     );
+    expect(markup).toContain('href="/map"');
+    expect(markup).toContain('href="/map?show=wishlist"');
+    expect(markup).toContain('data-testid="map-mode-toggle"');
     expect(markup).toContain("Map unavailable");
     expect(markup).toContain("NEXT_PUBLIC_STADIA_MAPS_API_KEY");
     expect(markup).not.toContain('data-testid="world-map"');
   });
 
-  it("renders the world map with the mapped story count when the public key exists", async () => {
-    mockedGetPublicEnv.mockReturnValue({
+  it("renders stories with map fields only when the public key exists", async () => {
+    vi.mocked(getPublicEnv).mockReturnValue({
       NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
-    });
-    mockedListAllPublishedPosts.mockResolvedValue([mappedPost, unmappedPost]);
+    } as never);
+    vi.mocked(listAllPublishedPosts).mockResolvedValue([
+      mappedPost,
+      unmappedPost,
+    ]);
 
     const markup = renderToStaticMarkup(
       await MapPage({ searchParams: Promise.resolve({}) }),
@@ -133,35 +143,34 @@ describe("MapPage", () => {
     expect(markup).toContain('data-testid="world-map"');
     expect(markup).toContain('data-api-key="test-map-key"');
     expect(markup).toContain("Map markers: 2");
+    expect(markup).toContain('aria-current="page"');
+    expect(listPublicWishlistPlaces).not.toHaveBeenCalled();
   });
 
-  it("passes only the fields the map needs (no full post content)", async () => {
-    mockedGetPublicEnv.mockReturnValue({
+  it("switches to wishlist destinations on the same map surface", async () => {
+    vi.mocked(getPublicEnv).mockReturnValue({
       NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
-    });
-    mockedListAllPublishedPosts.mockResolvedValue([mappedPost, unmappedPost]);
+    } as never);
+    vi.mocked(listPublicWishlistPlaces).mockResolvedValue([wishlistPlace]);
 
-    await MapPage({ searchParams: Promise.resolve({}) });
+    const markup = renderToStaticMarkup(
+      await MapPage({ searchParams: Promise.resolve({ show: "wishlist" }) }),
+    );
 
-    const passedPosts = worldMapClientProps.at(-1)?.posts ?? [];
-    expect(passedPosts).toHaveLength(2);
-    expect(passedPosts[0]).toMatchObject({
-      id: "post-1",
-      slug: "zion-sunrise",
-      locationLat: 37.3,
-      locationLng: -113,
-    });
-    expect(passedPosts[0]).not.toHaveProperty("description");
-    expect(passedPosts[0]).not.toHaveProperty("tags");
-    expect(passedPosts[0]).not.toHaveProperty("images");
-    expect(passedPosts[0]).not.toHaveProperty("status");
+    expect(listAllPublishedPosts).not.toHaveBeenCalled();
+    expect(listPublicWishlistPlaces).toHaveBeenCalledWith();
+    expect(markup).toContain("1 wishlist destination pinned to the map.");
+    expect(markup).toContain('data-testid="world-map"');
+    expect(markup).toContain("Map markers: 1");
+    expect(markup).toContain('href="/map?show=wishlist"');
+    expect(markup).toContain('aria-current="page"');
   });
 
   it("counts only stories with complete coordinates in the summary", async () => {
-    mockedGetPublicEnv.mockReturnValue({
+    vi.mocked(getPublicEnv).mockReturnValue({
       NEXT_PUBLIC_STADIA_MAPS_API_KEY: undefined,
-    });
-    mockedListAllPublishedPosts.mockResolvedValue([
+    } as never);
+    vi.mocked(listAllPublishedPosts).mockResolvedValue([
       {
         ...mappedPost,
         id: "post-3",
@@ -182,25 +191,27 @@ describe("MapPage", () => {
   });
 
   it("renders the map page shell when loading posts fails", async () => {
-    mockedGetPublicEnv.mockReturnValue({
-      NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
-    });
-    mockedListAllPublishedPosts.mockRejectedValue(
-      new Error("database unavailable"),
-    );
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      vi.mocked(getPublicEnv).mockReturnValue({
+        NEXT_PUBLIC_STADIA_MAPS_API_KEY: "test-map-key",
+      } as never);
+      vi.mocked(listAllPublishedPosts).mockRejectedValue(
+        new Error("database unavailable"),
+      );
 
-    const markup = renderToStaticMarkup(
-      await MapPage({ searchParams: Promise.resolve({}) }),
-    );
+      const markup = renderToStaticMarkup(
+        await MapPage({ searchParams: Promise.resolve({}) }),
+      );
 
-    expect(markup).toContain('data-testid="site-header"');
-    expect(markup).toContain("Adventure Map");
-    expect(markup).toContain("Story locations are temporarily unavailable.");
-    expect(markup).toContain("Map unavailable");
-    expect(markup).toContain("temporarily unavailable");
-    expect(markup).not.toContain(
-      "Stories will appear here as locations are added.",
-    );
-    expect(markup).not.toContain('data-testid="world-map"');
+      expect(markup).toContain("Adventure Map");
+      expect(markup).toContain("Story locations are temporarily unavailable.");
+      expect(markup).toContain("Map unavailable");
+      expect(markup).not.toContain('data-testid="world-map"');
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

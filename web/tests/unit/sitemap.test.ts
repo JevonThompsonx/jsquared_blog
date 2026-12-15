@@ -17,11 +17,26 @@ vi.mock("@/server/dal/series", () => ({
   listPublishedPostsInSeries: vi.fn(),
 }));
 
+vi.mock("@/server/dal/profiles", () => ({
+  listPublicAuthorProfileIds: vi.fn(),
+}));
+
+vi.mock("@/server/dal/travel", () => ({
+  listPublishedTrips: vi.fn(),
+}));
+
+vi.mock("@/server/queries/wishlist", () => ({
+  listPublicWishlistDetailSlugs: vi.fn(),
+}));
+
 import sitemap from "@/app/sitemap";
 import { listAdminCategories } from "@/server/dal/admin-posts";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";
 import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
+import { listPublicAuthorProfileIds } from "@/server/dal/profiles";
+import { listPublishedTrips } from "@/server/dal/travel";
 import { listPublishedPosts } from "@/server/queries/posts";
+import { listPublicWishlistDetailSlugs } from "@/server/queries/wishlist";
 import type { BlogPost } from "@/types/blog";
 
 function makePost(overrides: Partial<BlogPost> = {}): BlogPost {
@@ -55,6 +70,9 @@ function emptyTaxonomy() {
   vi.mocked(listAdminCategories).mockResolvedValue([]);
   vi.mocked(listAllTagsWithCounts).mockResolvedValue([]);
   vi.mocked(listAllSeries).mockResolvedValue([]);
+  vi.mocked(listPublicAuthorProfileIds).mockResolvedValue([]);
+  vi.mocked(listPublishedTrips).mockResolvedValue([]);
+  vi.mocked(listPublicWishlistDetailSlugs).mockResolvedValue([]);
 }
 
 describe("sitemap", () => {
@@ -72,19 +90,74 @@ describe("sitemap", () => {
     expect(entries[0].changeFrequency).toBe("daily");
   });
 
-  it("includes static pages (map, about, wishlist, series, tags, categories)", async () => {
+  it("includes static pages and merges the old taxonomy hubs into /explore", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([]);
     emptyTaxonomy();
 
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
-    expect(urls.some((u) => u.endsWith("/map"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/about"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/wishlist"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/series"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/tags"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/categories"))).toBe(true);
+    for (const path of [
+      "/map",
+      "/about",
+      "/wishlist",
+      "/explore",
+      "/privacy",
+      "/terms",
+      "/accessibility",
+    ]) {
+      expect(urls.some((u) => u.endsWith(path))).toBe(true);
+    }
+    expect(urls.some((u) => u.endsWith("/series"))).toBe(false);
+    expect(urls.some((u) => u.endsWith("/tags"))).toBe(false);
+    expect(urls.some((u) => u.endsWith("/categories"))).toBe(false);
+  });
+
+  it("includes author, public wishlist detail, and published trip URLs", async () => {
+    vi.mocked(listPublishedPosts).mockResolvedValue([]);
+    emptyTaxonomy();
+    vi.mocked(listPublicAuthorProfileIds).mockResolvedValue([
+      { userId: "user-1", updatedAt: new Date("2026-04-02T00:00:00.000Z") },
+    ]);
+    vi.mocked(listPublicWishlistDetailSlugs).mockResolvedValue([
+      "banff-gondola",
+    ]);
+    vi.mocked(listPublishedTrips).mockResolvedValue([
+      {
+        id: "trip-1",
+        collectionId: "collection-1",
+        slug: "pacific-coast",
+        publishedAt: new Date("2026-04-01T00:00:00.000Z"),
+        createdAt: new Date("2026-04-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-04-03T00:00:00.000Z"),
+        showCosts: false,
+        showReservations: false,
+        showNotes: true,
+        publishedByUserId: "admin-1",
+      },
+    ]);
+
+    const entries = await sitemap();
+    const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
+
+    expect(byUrl.get("https://jsquaredadventures.com/author/user-1")).toEqual(
+      expect.objectContaining({
+        lastModified: new Date("2026-04-02T00:00:00.000Z"),
+      }),
+    );
+    expect(
+      byUrl.get("https://jsquaredadventures.com/wishlist/banff-gondola"),
+    ).toBeDefined();
+    expect(
+      byUrl.get("https://jsquaredadventures.com/trips/pacific-coast"),
+    ).toEqual(
+      expect.objectContaining({
+        lastModified: new Date("2026-04-03T00:00:00.000Z"),
+      }),
+    );
+    expect(
+      [...byUrl.keys()].some((url) => url.includes("/wishlist/undefined")),
+    ).toBe(false);
   });
 
   it("includes category, tag, and series pages when data is available", async () => {
@@ -229,9 +302,7 @@ describe("sitemap", () => {
       .mockImplementation(() => {});
     try {
       vi.mocked(listPublishedPosts).mockRejectedValue(new Error("db down"));
-      vi.mocked(listAdminCategories).mockResolvedValue([]);
-      vi.mocked(listAllTagsWithCounts).mockResolvedValue([]);
-      vi.mocked(listAllSeries).mockResolvedValue([]);
+      emptyTaxonomy();
 
       const entries = await sitemap();
 

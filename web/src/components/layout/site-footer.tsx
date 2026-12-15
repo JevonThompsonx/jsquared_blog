@@ -17,16 +17,13 @@ const navigationLinks: FooterLink[] = [
 ];
 
 const contentLinks: FooterLink[] = [
-  { href: "/tags", label: "Tags" },
-  { href: "/categories", label: "Categories" },
-  { href: "/series", label: "Series" },
+  { href: "/explore", label: "Explore" },
   { href: "/feed.xml", label: "RSS Feed", external: true },
 ];
 
 const legalLinks: FooterLink[] = [
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
-  { href: "/cookies", label: "Cookies" },
 ];
 
 const footerLinkClass =

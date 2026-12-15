@@ -86,7 +86,6 @@ describe("AuthorProfilePage", () => {
     expect(getPublicAuthorProfileById).toHaveBeenCalledWith("user-1");
     expect(listCommentsByUserId).toHaveBeenCalledWith("user-1", 20);
     expect(countCommentsByUserId).toHaveBeenCalledWith("user-1");
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("Avery Trail");
     expect(markup).toContain("Backpacking every chance I get.");
     expect(markup).toContain("No comments yet — check back later.");
@@ -127,6 +126,8 @@ describe("AuthorProfilePage", () => {
     expect(markup).toContain("3");
     expect(markup).toContain("Ridge Day");
     expect(markup).toContain('href="/posts/ridge-day"');
+    expect(markup).not.toContain("A trail update from the ridge.");
+    expect(markup).not.toContain("Replying with campsite details.");
     expect(markup).toContain("↩ Reply");
     expect(markup).toContain("♥ 2 likes");
     expect(markup).toContain("Showing 20 most recent of 24 comments");

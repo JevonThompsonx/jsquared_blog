@@ -115,7 +115,6 @@ describe("CategoryPage", () => {
       0,
     );
     expect(countPublishedPostsByCategory).toHaveBeenCalledWith("van-life");
-    expect(markup).toContain('data-testid="site-header"');
     expect(markup).toContain("Van Life");
     expect(markup).toContain("1 adventure");
     expect(markup).toContain('href="/"');

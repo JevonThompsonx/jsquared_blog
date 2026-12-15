@@ -47,11 +47,6 @@ vi.mock("@/components/blog/comments", () => ({
     createElement("div", { "data-testid": "comments" }, "Comments"),
 }));
 
-vi.mock("@/components/blog/copy-link-button", () => ({
-  CopyLinkButton: () =>
-    createElement("button", { "data-testid": "copy-link-button" }, "Copy"),
-}));
-
 vi.mock("@/components/blog/share-buttons", () => ({
   ShareButtons: () =>
     createElement("div", { "data-testid": "share-buttons" }, "Share"),
