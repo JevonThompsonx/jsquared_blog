@@ -335,24 +335,23 @@ Upstash) remain for rollback/reference and are not the current path.
 GET  /                            # Homepage / feed
 GET  /posts/[slug]                # Published post detail
 GET  /preview/[id]?token=...      # Admin or token preview
-GET  /tags                         # Tag browse index
-GET  /categories                   # Category browse index
-GET  /map                          # World map of posts
-GET  /wishlist                     # Public travel wishlist
+GET  /explore                     # Categories, tags and series hub (/categories, /tags, /series redirect here)
+GET  /map                          # Map of stories with a Stories ⇄ Wishlist toggle
+GET  /wishlist                     # Public travel wishlist (lists; map at /map?show=wishlist)
 GET  /wishlist/[slug]              # Public wishlist item detail
-GET  /privacy                     # Privacy, cookies, and data-request policy
+GET  /privacy                     # Privacy, cookies, and data-request policy (/cookies redirects to /privacy#cookies)
+GET  /terms                       # Terms of service
 GET  /accessibility               # Accessibility commitment
 GET  /route-planner                # Travel route planner (needs Geoapify)
-GET  /admin/wishlist               # Admin wishlist editor
-GET  /admin/tags                   # Admin tag management
-GET  /admin/categories             # Admin category management
-GET  /admin/seasons                # Admin season management
+GET  /admin/wishlist               # Admin wishlist list + create
+GET  /admin/wishlist/[placeId]     # Admin wishlist detail editor
+GET  /admin/organize               # Admin tags/categories/seasons tabs
 GET  /category/[category]         # Category feed
 GET  /tag/[slug]                  # Tag feed
-GET  /series                      # Series index
 GET  /series/[slug]               # Series detail
-GET  /bookmarks                   # Signed-in saved posts
-GET  /account                     # Public account page
+GET  /bookmarks                   # 308 redirect to /account?tab=saved
+GET  /account                     # Public account page (settings + Saved tab)
+GET  /account?tab=saved           # Saved posts
 GET  /settings                    # Theme/settings page
 GET  /login                       # Hosted AuthKit sign-in notice
 GET  /signup                      # Hosted AuthKit sign-up notice

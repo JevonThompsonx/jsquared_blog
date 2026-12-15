@@ -250,28 +250,31 @@ wishlist_places --1:1--> posts (linkedPostId)
 | `/`                       | RSC  | Homepage / paginated feed         |
 | `/posts/[slug]`           | RSC  | Published post detail page        |
 | `/preview/[id]?token=...` | RSC  | Expiring post preview             |
-| `/map`                    | RSC  | World map of geotagged posts      |
-| `/wishlist`               | RSC  | Public travel wishlist            |
+| `/map`                    | RSC  | World map with Stories ⇄ Wishlist (`?show=wishlist`) |
+| `/wishlist`               | RSC  | Public travel wishlist (lists; map lives at `/map?show=wishlist`) |
 | `/route-planner`          | RSC  | Route planner with wishlist stops |
+| `/explore`                | RSC  | Categories, tags and series hub   |
 | `/category/[category]`    | RSC  | Category feed                     |
 | `/tag/[slug]`             | RSC  | Tag feed                          |
-| `/tags`                   | RSC  | All tags browse page              |
-| `/categories`             | RSC  | All categories browse page        |
 | `/series/[slug]`          | RSC  | Series detail                     |
-| `/bookmarks`              | RSC  | Signed-in user's saved posts      |
-| `/account`                | RSC  | Account settings page             |
+| `/categories`, `/tags`, `/series` | RSC | 308 redirect stubs to `/explore` |
+| `/bookmarks`              | RSC  | 308 redirect stub to `/account?tab=saved` |
+| `/account`                | RSC  | Account settings + Saved tab (`?tab=saved`) |
 | `/settings`               | RSC  | Theme/settings page               |
-| `/login`                  | RSC  | Public auth login                 |
+| `/login`                  | RSC  | Public auth login (forgot/reset/verify redirect here) |
 | `/signup`                 | RSC  | Public auth signup                |
 | `/search`                 | RSC  | Search results page               |
 | `/about`                  | RSC  | About page                        |
+| `/privacy`                | RSC  | Privacy and cookie policy (`/cookies` redirects to `#cookies`) |
+| `/terms`                  | RSC  | Terms of service                  |
 | `/accessibility`          | RSC  | Accessibility statement           |
 | `/admin`                  | RSC  | Admin dashboard                   |
 | `/admin/posts/`           | RSC  | Admin post editor/list            |
-| `/admin/wishlist/`        | RSC  | Admin wishlist editor             |
-| `/admin/tags/`            | RSC  | Admin tag management              |
-| `/admin/categories/`      | RSC  | Admin category management         |
-| `/admin/seasons/`         | RSC  | Admin season management           |
+| `/admin/posts/[postId]/edit` | RSC | Post editor + comments panel (`#comments`) |
+| `/admin/wishlist/`        | RSC  | Admin wishlist list + create      |
+| `/admin/wishlist/[placeId]` | RSC | Admin wishlist detail edit/link/delete |
+| `/admin/organize`         | RSC  | Admin tags/categories/seasons tabs |
+| `/admin/tags/`, `/admin/categories/`, `/admin/seasons/` | RSC | Redirect to `/admin/organize` |
 | `/sitemap.xml`            | RSC  | Dynamic sitemap                   |
 | `/feed.xml`               | RSC  | RSS feed                          |
 | `/manifest.ts`            | RSC  | PWA manifest                      |
