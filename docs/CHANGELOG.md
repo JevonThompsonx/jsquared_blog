@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Owner decisions recorded (2026-12-15)
+
+- **Decided** the consent banner scope (T3.2): theme essential, view counting dropped, all client Sentry gated, click-to-load facade always works, localStorage-only consent record, 6-month expiry, three categories.
+- **Approved** bookmark collections (T8.7): option B, one label per bookmark, 40-char cap with case-insensitive grouping, labeling only on `/bookmarks`, server-side filtering.
+
 ### Queue Q-07 — self-canonical paginated feeds (2026-12-15)
 
 - **Fixed** category and tag page metadata to canonicalize to the current page (`?page=N`) using the same `getFeedPageHref()` helper as the prev/next links, instead of always canonicalizing to page 1.

@@ -1,8 +1,18 @@
 # Decision memo: consent banner (T3.2)
 
-Status: awaiting owner decisions
+Status: approved 2026-12-15 (owner answered all seven questions)
 Date: 2026-12-13
 Author: remediation loop (drafted for the owner; not accepted)
+
+## Owner decisions (2026-12-15)
+
+1. Theme: **essential** - no banner gate.
+2. View counting: **drop it entirely** - remove the view cookie/sessionStorage with the feature.
+3. Sentry: **gate all client error monitoring**; replay stays gated too.
+4. Maps and embeds: **the click-to-load facade always works**; the banner category only controls automatic loading.
+5. Consent record: **localStorage only**.
+6. Expiry: **6 months**, then re-ask.
+7. Categories: **three** - analytics, error monitoring, embeds and maps.
 
 ## Owner decision already made
 
@@ -36,7 +46,8 @@ classifications change what readers see and only the owner can settle them.
 
 ### Optional categories (opt-in, default off)
 
-- **Analytics** - Plausible script, and the first-party view-count cookies/sessionStorage.
+- **Analytics** - Plausible script. View counting is dropped entirely per the 2026-12-15
+  decision, so its cookie and sessionStorage are removed with the feature.
 - **Error monitoring** - the client Sentry SDK on public pages (server-side error capture
   is unaffected: no browser storage is involved).
 - **Embeds and maps** - Stadia map tiles, Spotify, YouTube/Vimeo iframes.
