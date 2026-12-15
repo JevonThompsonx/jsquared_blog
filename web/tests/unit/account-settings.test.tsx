@@ -202,4 +202,49 @@ describe("AccountSettings", () => {
     expect(container.querySelector('[data-testid="saved-posts"]')).toBeNull();
     expect(container.textContent).toContain("Account Settings");
   });
+
+  it("finishes loading the profile when provider state changes while the request is pending", async () => {
+    let resolveFetch!: (value: {
+      ok: boolean;
+      json: () => Promise<unknown>;
+    }) => void;
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<{ ok: boolean; json: () => Promise<unknown> }>(
+          (resolve) => {
+            resolveFetch = resolve;
+          },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await act(async () => root.render(<AccountSettings />));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    useAuthMock.mockReturnValue({
+      user: { id: "reader-1", email: "reader@example.com" },
+      loading: false,
+    });
+    await act(async () => root.render(<AccountSettings initialTab="saved" />));
+
+    await act(async () => {
+      resolveFetch({
+        ok: true,
+        json: async () => ({
+          profile: {
+            userId: "reader-1",
+            displayName: "Trail Reader",
+            avatarUrl: null,
+            themePreference: null,
+            email: "reader@example.com",
+          },
+        }),
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("Trail Reader");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

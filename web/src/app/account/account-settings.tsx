@@ -244,6 +244,8 @@ export function AccountSettings({
   const { mode, lightLook, darkLook, lookLabel, restorePreference } =
     useNextTheme();
   const didInit = useRef(false);
+  const mountedRef = useRef(true);
+  const restorePreferenceRef = useRef(restorePreference);
   const [activeTab, setActiveTab] = useState<"settings" | "saved">(initialTab);
 
   const { user, loading } = useAuth();
@@ -273,31 +275,40 @@ export function AccountSettings({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (didInit.current || loading) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-    if (!user) {
-      const redirectTo =
-        activeTab === "saved" ? "/account?tab=saved" : "/account";
-      router.replace(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
-      return;
-    }
+  useEffect(() => {
+    restorePreferenceRef.current = restorePreference;
+  }, [restorePreference]);
 
+  useEffect(() => {
+    if (loading || user) return;
+    const redirectTo =
+      activeTab === "saved" ? "/account?tab=saved" : "/account";
+    router.replace(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
+  }, [loading, user, activeTab, router]);
+
+  useEffect(() => {
+    if (loading || !user || didInit.current) return;
     didInit.current = true;
-    let cancelled = false;
 
     void (async () => {
       try {
         const res = await fetch("/api/account/profile");
 
         if (!res.ok) {
-          if (!cancelled)
+          if (mountedRef.current)
             setLoadError("Failed to load profile. Please refresh.");
           return;
         }
 
         const json = profileResponseSchema.parse(await res.json());
+        if (!mountedRef.current) return;
         const loaded = json.profile;
-        if (cancelled) return;
         setProfile(loaded);
         setDisplayName(loaded.displayName);
         setAvatarUrl(loaded.avatarUrl ?? "");
@@ -305,17 +316,18 @@ export function AccountSettings({
         if (loaded.themePreference) {
           const saved = parseSavedTheme(loaded.themePreference);
           if (saved)
-            restorePreference(saved.mode, saved.lightLook, saved.darkLook);
+            restorePreferenceRef.current(
+              saved.mode,
+              saved.lightLook,
+              saved.darkLook,
+            );
         }
       } catch {
-        if (!cancelled) setLoadError("Failed to load profile. Please refresh.");
+        if (mountedRef.current)
+          setLoadError("Failed to load profile. Please refresh.");
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loading, user, router, restorePreference, activeTab]);
+  }, [loading, user]);
 
   async function patchProfile(
     fields: Record<string, unknown>,
