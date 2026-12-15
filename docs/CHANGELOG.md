@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-02 — admin session lifetime (2026-12-15)
+
+- **Documented** the admin session answer in `docs/ARCHITECTURE.md`: the sealed `wos-session` cookie may live `WORKOS_COOKIE_MAX_AGE` (14 days), but admin access is re-evaluated per request against the current allowlist, the live local `users.role`, and a 24-hour `checkRecentAuth` window, so a removed or demoted admin is denied on the next request.
+- **Verified** `pnpm exec vitest run tests/unit/workos-admin.test.ts tests/unit/auth-csrf.test.ts` (2 files / 27 tests).
+
 ### Queue Q-01 — slug canonicalization (2026-12-15)
 
 - **Fixed** legacy post slugs containing accents, punctuation or repeated separators now resolve: `getPublishedPostRecordBySlug` falls back to the same `toPostSlug()`/`slugify()` canonicalization used to build links, replacing the SQL `LOWER(REPLACE(...))` fallback that could not match a link like `cafe-mountains` to a stored `Café & Mountains!`. Unknown slugs still return null.
