@@ -8,6 +8,12 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-03 — dependency audit (2026-12-15)
+
+- **Changed** `pnpm-workspace.yaml` to override `fflate` to `>=0.7.5 <0.8.0` (satori 0.33.5 pins the vulnerable 0.7.3); `pnpm audit --prod` dropped from 5 to 4 moderate, 0 high.
+- **Documented** the remaining `glob`/`minimatch` moderates (Sentry build plugins only) as accepted exceptions with reasons in `docs/MODERNIZATION-AUDIT.md`.
+- **Verified** full unit suite 238 files / 1,922 tests, `pnpm exec tsc --noEmit` clean, and an fflate 0.7.5 gzip/gunzip roundtrip.
+
 ### Queue Q-02 — admin session lifetime (2026-12-15)
 
 - **Documented** the admin session answer in `docs/ARCHITECTURE.md`: the sealed `wos-session` cookie may live `WORKOS_COOKIE_MAX_AGE` (14 days), but admin access is re-evaluated per request against the current allowlist, the live local `users.role`, and a 24-hour `checkRecentAuth` window, so a removed or demoted admin is denied on the next request.

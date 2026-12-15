@@ -264,3 +264,19 @@
 
 **CI gate:** `pnpm audit --prod --audit-level=critical` is now a blocking step in the Security
 audit job; the high-level audit stays advisory (`continue-on-error: true`).
+
+### Re-check (2026-12-15)
+
+`pnpm audit --prod` now reports **4 moderate, 0 high, 0 critical, 0 low**. The earlier
+`undici`, `tar`, `vite`, `brace-expansion` and `fflate` findings are gone (overrides plus
+dependency updates); the `fflate` DoS is pinned by a new `fflate: ">=0.7.5 <0.8.0"` override
+(`satori` 0.33.5 pinned 0.7.3).
+
+**Accepted exceptions (reviewed, not silently ignored)**
+- `glob` (2 moderate) and `minimatch` (2 moderate) via
+  `@sentry/nextjs → @sentry/bundler-plugins / @sentry/webpack-plugin → glob → minimatch`:
+  build-time only, reached while bundling and uploading sourcemaps, never from request data.
+  The patched `glob` is 14.x while `@sentry/bundler-plugins` requires `^13.0.6`, and
+  `glob@13` requires `minimatch ^10.2.2` while the minimatch patches are 11.0.1/11.0.8.
+  Forcing either is a major override that can break the Sentry build silently, so both are
+  deferred to the Sentry toolchain upgrade.
