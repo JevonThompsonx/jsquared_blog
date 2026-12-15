@@ -247,16 +247,16 @@ config is backed up at
 - Offline reading is deployed and covered by unit/jsdom/service-worker tests,
   but not yet verified in a real browser with the network disabled.
 - No automated wishlist sync by decision; run it manually.
-- E2E for the admin cleanup / site trim continuation is verified locally on
-  branch `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated
-  follow-up merged as `7affcd5`, pushed to `origin/main` and deployed in
-  release `20261215T055901` from commit `f74fdc6`): 68 passed / 1 skipped. The
-  only skip is the hosted AuthKit signup smoke, which needs a remote HTTPS run
+- E2E for the admin cleanup / site trim continuation is verified on branch
+  `t3/e2e-verification-site-trim` (merged as `3ff91ae`, authenticated follow-up
+  merged as `7affcd5`, pushed to `origin/main` and deployed in release
+  `20261215T055901` from commit `f74fdc6`): local suite 68 passed / 1 skipped,
+  and the skipped hosted AuthKit signup smoke passed against production HTTPS
   with `E2E_AUTHKIT_HOSTED_SMOKE=1`. T4.10
   (`web/tests/e2e/admin-editor.spec.ts`) passes; public trim routes, the
   signed-out and signed-in admin shell, wishlist detail page, editor
-  `Advanced` disclosure and `Saved` tab passed real-browser spot checks.
-  Real-browser planner layout remains unverified. See
+  `Advanced` disclosure, `Saved` tab, and the planner table/editor at desktop
+  and mobile widths passed real-browser spot checks. See
   `docs/reviews/2026-12-15-e2e-loop-log.md`.
 - The admin cleanup and site trim changes are deployed in release
   `20261215T033939`; the e2e verification and authenticated follow-up are
