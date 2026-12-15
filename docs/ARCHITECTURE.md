@@ -554,6 +554,7 @@ Additional static headers set in `next.config.ts`:
 ## Directory Structure
 
 ```
+TODO.md                       # The single work queue (primary source of truth)
 .sentryclirc                  # Sentry CLI config (org/project)
 test-api.sh                   # Quick smoke test script
 
@@ -616,9 +617,10 @@ docs/
   VERCEL-CLI-REFERENCE.md     # Legacy Vercel CLI reference (Vercel suspended; rollback only)
   DISASTER-RECOVERY.md        # Post deletion recovery via Turso PITR — gitignored internal doc, absent on fresh clones
   KNOWLEDGE_BASE.md           # Living reference of project-specific gotchas (SQLite/Drizzle/Turso/React/Next.js). Agents add to this when they discover new patterns.
-  IMPROVEMENTS.md             # Prioritized feature/backlog tracker
+  AGENT-LOOP-PROMPT.md        # Ready-to-paste prompt for a continuous agent loop
+  IMPROVEMENTS.md             # Historical backlog (merged into ../TODO.md)
   MODERNIZATION-AUDIT.md      # Security/efficiency/speed/QoL audit snapshot (2026-08-24)
-  ROADMAP.md                  # Active branch tracking (10 branches, all merged)
+  ROADMAP.md                  # Historical branch tracking (10 branches, all merged)
   CHANGELOG.md                # Version history
   REVIEW-PLAN.md              # Bug bash review tracking (complete)
   responsive-design-plan.md   # Responsive design phase plan
@@ -661,7 +663,9 @@ docs/
 - [INDEX.md](./INDEX.md) - Index of every doc in `docs/`
 - `DISASTER-RECOVERY.md` - Post deletion recovery via Turso PITR — **gitignored internal doc, not present on a fresh clone**
 - [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) - Living reference of project-specific gotchas and workarounds (SQLite, Drizzle, Turso, React 19, Next.js). Agents add to this when they discover new patterns.
-- [IMPROVEMENTS.md](./IMPROVEMENTS.md) - Prioritized feature/backlog tracker
-- [ROADMAP.md](./ROADMAP.md) - Active branch tracking (10 branches, all merged)
+- [TODO.md](../TODO.md) - The single work queue (primary source of truth)
+- [AGENT-LOOP-PROMPT.md](./AGENT-LOOP-PROMPT.md) - Continuous agent loop prompt
+- [IMPROVEMENTS.md](./IMPROVEMENTS.md) - Historical backlog (merged into TODO.md)
+- [ROADMAP.md](./ROADMAP.md) - Historical branch tracking (10 branches, all merged)
 - [CHANGELOG.md](./CHANGELOG.md) - Version history
 - [README.md](../README.md) - Project overview and quick start

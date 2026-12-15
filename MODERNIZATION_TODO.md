@@ -1,7 +1,9 @@
 # MODERNIZATION_TODO
 
+> **⛔ HISTORICAL (2026-12-15).** This file is no longer a work queue. Its open items were merged into [`TODO.md`](TODO.md). Do not start work from this file; keep it for history and detail.
+
 > Continuation checklist for the next session.
-> Last updated: 2026-12-10.
+> Last updated: 2026-12-15.
 > Deploy target: local origin on templetonbak (`docs/runbooks/local-origin.md`,
 > `deploy/blog/`). Vercel is suspended; do not re-enable it.
 
@@ -118,6 +120,66 @@
 - [x] Re-check the `eslint-disable` inventory (19 entries, all justified).
 - [ ] Delete superseded remote branches (majors are reviewed manually). Needs
       owner authorization before deleting anything on the remote.
+
+### Template-alignment pass (2026-12-15)
+
+Assessed against the siteTemplate docs 13-23 as updated 2026-12-14 from the
+kinkythinking.com and miruro.to teardowns. J² already meets most of that bundle:
+a branded real-404, sitemap/robots/RSS, `noindex` private routes, revalidatable
+public HTML instead of `no-store`, a zoomable viewport, reduced-motion CSS, a
+skip link, light/dark themes, hub pages, and server-rendered reading. These are
+the gaps verified against the tree; nothing here duplicates
+`docs/AUDIT-TODO.md`.
+
+- [ ] **Theme first paint (P1).** `NextThemeProvider` renders the light preset
+      until hydration and never consults `prefers-color-scheme`
+      (`web/src/components/theme/theme-provider.tsx:469-496,565`), so a dark-mode
+      reader sees a light flash on every visit. Add a CSP-nonce-safe pre-paint
+      bootstrap or read the existing `j2_theme` cookie server-side, default to
+      the system preference when nothing is stored, and keep a no-JS fallback.
+      Route `localStorage` access through a try/catch helper: the theme provider
+      and `post-date.tsx` call it unguarded, so blocked storage can throw.
+      Verify: Playwright with `colorScheme: "dark"` and empty storage paints
+      dark; blocked storage still renders.
+- [ ] **One source for visible dates and descriptions (P1).** `getPostDates()`
+      (`web/src/lib/post-dates.ts`) is never imported and
+      `buildMetaDescription()` (`web/src/lib/seo.ts:16`) is never called, though
+      AUDIT-TODO T5.8/T5.9 mark them shipped. Post pages and cards show
+      `post.createdAt` (e.g. `posts/[slug]/page.tsx:284`) while JSON-LD and RSS
+      use `publishedAt ?? createdAt`, so a drafted-then-published post displays
+      the wrong date; metadata still cuts with `slice(0, 160)`. Wire both
+      helpers through the visible date, JSON-LD, OG, RSS and sitemap. Verify:
+      unit test with `publishedAt != createdAt` and a word-boundary description.
+- [ ] **Self-canonical paginated feeds (P2).** Category and tag metadata call
+      `buildAlternates()` with the base path only
+      (`category/[category]/page.tsx:72`, `tag/[slug]/page.tsx:63`) while
+      `FeedPagination` emits `?page=N` links, so every page 2+ canonicalizes to
+      page 1. Include the page parameter for page >= 2 (or move to `/page/N`)
+      and keep the existing `rel="prev"`/`rel="next"` links. Verify: metadata
+      test for page 2.
+- [ ] **axe on every public page (P2).** `@axe-core/playwright` runs only on
+      home, category and login (`web/tests/e2e/smoke.spec.ts:359-390`). Add the
+      post, about, explore, map, wishlist, series index/detail, tag, search and
+      404 pages, and include the `wcag22aa` tag. While there, mark the map and
+      search loading skeletons `aria-hidden` and give their regions
+      `aria-busy` (`map/loading.tsx`, `search/loading.tsx`). Verify:
+      `pnpm run test:e2e`.
+- [ ] **No-JS reading pass (P2).** None of the 19 e2e specs disables
+      JavaScript. Add a Playwright project with `javaScriptEnabled: false`
+      covering home, one post, about, search results and the login notice; the
+      reading path must work and no page may be blank. Verify: the new project
+      passes.
+- [ ] **Empty-database e2e suite (P3).** Every e2e run uses the seeded fixture
+      database; there is no empty-DB suite. Add `playwright.empty.config.ts`
+      against a migrated empty SQLite file asserting home, explore, search,
+      wishlist, map and a post 404 render intentionally. Verify: the empty suite
+      passes.
+- [ ] **PWA manifest truth pass (P3).** T7.6 is marked done with screenshots and
+      a maskable icon, but `web/src/app/manifest.ts` declares neither (and its
+      comment says screenshots are omitted although
+      `public/screenshots/home-*.png` exist). Declare the existing screenshots
+      plus a maskable icon, or supersede T7.6 with a correction. Verify:
+      `manifest.test.ts` checks every declared asset exists.
 
 ## Verification before shipping
 

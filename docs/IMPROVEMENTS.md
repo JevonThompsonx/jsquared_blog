@@ -1,5 +1,7 @@
 # Improvement & Feature Backlog
 
+> **⛔ HISTORICAL (2026-12-15).** This file is no longer a work queue. Its open items were triaged into [`../TODO.md`](../TODO.md). Do not start work from this file; keep it for history and detail.
+
 **Created:** 2026-06-15
 **Last updated:** 2026-06-18
 **Status:** Project is at a stable place; this is the prioritized backlog of future work.

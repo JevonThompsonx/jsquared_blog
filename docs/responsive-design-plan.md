@@ -1,7 +1,7 @@
 ---
 Responsive Design Plan
 
-> **Note:** This plan is mirrored as items R1–R7 in [`docs/IMPROVEMENTS.md`](./IMPROVEMENTS.md). When picking up an item from this list, also update the R-section there to keep the backlog in sync.
+> **⛔ HISTORICAL (2026-12-15).** This plan is no longer a work queue. The remaining responsive work is item Q-15 in [`../TODO.md`](../TODO.md). Do not start work from this file.
 
 Current State Assessment
 Good baseline exists: Container patterns (px-4 sm:px-6 lg:px-8), mobile nav drawer, responsive grids, viewport meta. Most public pages work reasonably on mobile.

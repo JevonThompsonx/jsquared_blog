@@ -1,5 +1,7 @@
 # Review Plan — Phase 1.1 Bug Bash
 
+> **⛔ HISTORICAL (2026-12-15).** This bug bash is complete. Remaining checkboxes are a reusable template, not open work. Live work is tracked in [`../TODO.md`](../TODO.md).
+
 > **Purpose:** Track bugs found in the first user review of the 10-branch rollout, the fix branches, and verification results.
 > **Created:** 2026-06-15
 > **Base:** `main` @ `5a39ecd`

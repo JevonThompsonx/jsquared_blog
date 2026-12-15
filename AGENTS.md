@@ -48,21 +48,30 @@
 - **Root `package.json` legacy block**: the `"pnpm": { "overrides": { … } }` field is ignored by pnpm 11 (`pnpm` warns "The 'pnpm' field in package.json is no longer read"). Real overrides live in `pnpm-workspace.yaml` (`postcss`, `ws`, `uuid`, `tar`).
 - **Internal docs are not in this checkout**: `.opencode/review-prompt.md`, `.opencode/implementation-prompt.md` — `.opencode/` does not exist on this machine. Do not block on them; use the repo's own verification gates below.
 
-### 🚨 START HERE: Feature Work Tracking
+### 🚨 START HERE: Work queue and process
 
-**Before starting any feature work**, read:
+**The only work queue is [`TODO.md`](TODO.md).** It is the primary source of truth. `MODERNIZATION_TODO.md`, `docs/IMPROVEMENTS.md`, `docs/ROADMAP.md`, `docs/AUDIT-TODO.md`, `docs/REVIEW-PLAN.md`, `docs/branches/` and `.claude/plans/` are archives or history. Do not start work from them. If an item is not in `TODO.md`, it is not queued.
 
-1. [`docs/ROADMAP.md`](docs/ROADMAP.md) — Master tracking document with branch status
-2. [`docs/branches/`](docs/branches/) — One file per branch with detailed checklists
-3. [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — Log of completed work
+**Each iteration:**
 
-**Workflow:**
+1. Read `TODO.md` top to bottom.
+2. Pick the first unchecked item tagged `open`. Skip `owner`, `blocked`, and `watch`.
+3. Read the item's linked details, the relevant code, and `docs/KNOWLEDGE_BASE.md` if it applies.
+4. Write a short plan (files, acceptance, verify command). Behavior changes are TDD: failing test first, then the fix.
+5. Implement the smallest correct change. No unrelated refactors.
+6. Run the item's Verify command plus the gates the change deserves (`pnpm exec tsc --noEmit`, affected tests, lint).
+7. Update `TODO.md` in the same pass: `[x]` with Evidence (commands and results), or `blocked`/`owner` with the exact reason. Add a `CHANGELOG.md` entry for shipped work.
+8. Commit only when the run asks for commits. Deploy only when the item says so and the owner authorized it.
 
-1. Check `docs/ROADMAP.md` status table for branch status (🔵 Ready / 🟡 Blocked / 🟢 In Progress / ✅ Merged)
-2. Read the branch detail file for the work you're picking up
-3. Update status table when starting (🔵 → 🟢) and when done (🟢 → ✅)
-4. Add entry to `docs/CHANGELOG.md` when complete
-5. Commit tracking updates with the branch
+**Rules:**
+
+- One item at a time, one writer per tree.
+- Never tick an item without its Verify evidence.
+- Never create a second queue file. Add new work to `TODO.md`.
+- An `owner` item gets the exact question written in `TODO.md` and is skipped.
+- When no `open` item remains, stop and report.
+
+The ready-to-paste continuous-loop prompt is in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT-LOOP-PROMPT.md).
 
 ### 📖 Knowledge Base (Project-Specific Reference)
 
@@ -80,6 +89,8 @@ Categories covered: SQLite quirks, Drizzle migrations, Turso connectivity, React
 This is project-specific (not global opencode config) and is the canonical reference point regardless of which harness is running.
 
 ### Protocol
+
+The protocol below applies to each item you pick from `TODO.md`.
 
 **Phase 0: REQUIREMENTS LOCK [GATE]**
 

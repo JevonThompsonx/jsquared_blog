@@ -2,15 +2,19 @@
 
 One line per document in `docs/`. Start here when you need to know what exists and where the answer lives.
 
+**Work queue:** [`../TODO.md`](../TODO.md) is the single source of truth for what to work on. The planning documents below are history or detail unless TODO.md links them.
+
+- [`AGENT-LOOP-PROMPT.md`](./AGENT-LOOP-PROMPT.md) — Ready-to-paste prompt for a continuous agent loop that drains `TODO.md`.
 - [`ARCHITECTURE.md`](./ARCHITECTURE.md) — System architecture, WorkOS AuthKit reader/admin flow, data model, API routes, deployment layout.
+- [`AUDIT-TODO.md`](./AUDIT-TODO.md) — 2026-12-11 audit remediation state machine (historical; owner items merged into `TODO.md`).
 - [`ADVENTURELOG-INTEGRATION.md`](./ADVENTURELOG-INTEGRATION.md) — ADR for the self-hosted AdventureLog travel planner: deployment, identity, API-only integration, publishing allowlist, wishlist sync contract, IndexedDB offline reading (Phase 7 deployed in release `20261214T204313`), the in-blog planner (`/admin/travel/[collectionId]`, deployed in `20261214T233837`; the public `/travel` index was removed), and the admin cleanup / public site trim continuation (deployed in `20261215T033939`).
 - [`CODING.md`](./CODING.md) — Codemap: file patterns, conventions, component organization.
-- [`IMPROVEMENTS.md`](./IMPROVEMENTS.md) — Prioritized feature / tech-debt / security / perf backlog (M, S, P, F, R, D, O sections).
+- [`IMPROVEMENTS.md`](./IMPROVEMENTS.md) — Historical feature / tech-debt backlog (M, S, P, F, R, D, O sections); triaged into `TODO.md` on 2026-12-15.
 - [`KNOWLEDGE_BASE.md`](./KNOWLEDGE_BASE.md) — Living reference of project gotchas (SQLite, Drizzle, Turso, React 19, Next.js). Append, update in place, never delete.
 - [`MODERNIZATION-AUDIT.md`](./MODERNIZATION-AUDIT.md) — Security / efficiency / speed / QoL audit. **Snapshot dated 2026-08-24** — version figures and finding status are historical, re-verify against `web/package.json`.
 - [`RESPONSIVE-DESIGN-PLAN.md`](./responsive-design-plan.md) — Responsive layout gaps and phase plan (mirrored as R1–R7 in `IMPROVEMENTS.md`).
-- [`REVIEW-PLAN.md`](./REVIEW-PLAN.md) — Phase 1.1 bug-bash tracking: bugs found, fix branches, verification results (complete).
-- [`ROADMAP.md`](./ROADMAP.md) — Master feature-tracking document; branch status table, all 10 branches + patches merged.
+- [`REVIEW-PLAN.md`](./REVIEW-PLAN.md) — Historical Phase 1.1 bug-bash tracking (complete).
+- [`ROADMAP.md`](./ROADMAP.md) — Historical 10-branch feature plan; all branches + patches merged.
 - [`SETUP.md`](./SETUP.md) — Environment setup, database config, running tests, integrations. Its Vercel section is legacy/rollback only.
 - [`STYLEGUIDE.md`](./STYLEGUIDE.md) — Design tokens, component patterns, and conventions.
 - [`VERCEL-CLI-REFERENCE.md`](./VERCEL-CLI-REFERENCE.md) — Legacy Vercel CLI reference. Vercel is suspended (`DEPLOYMENT_DISABLED`); production is the templetonbak origin.

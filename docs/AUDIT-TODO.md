@@ -1,5 +1,7 @@
 # Audit Remediation TODO
 
+> **⛔ HISTORICAL (2026-12-15).** This file is no longer a work queue. The remaining open items live in [`../TODO.md`](../TODO.md) under “Waiting on the owner”. Do not start work from this file; keep it for history and detail.
+
 Durable task queue for the 2026-12-11 seven-audit sweep (SEO, performance, security,
 privacy, docs-vs-reality, editor, quality-of-life). This file is the **state machine**
 for the remediation loop: one item per iteration, checked off only after its verify

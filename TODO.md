@@ -1,0 +1,183 @@
+# TODO
+
+**The single work queue for the J² Adventures blog.** Last consolidated: 2026-12-15.
+
+This is the primary source of truth for what to work on. Every other planning document is history or detail: [`MODERNIZATION_TODO.md`](MODERNIZATION_TODO.md), [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md), [`docs/AUDIT-TODO.md`](docs/AUDIT-TODO.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/REVIEW-PLAN.md`](docs/REVIEW-PLAN.md), [`docs/branches/`](docs/branches/), and [`.claude/plans/`](.claude/plans/) are archived. Do not start work from them. If an item is not here, it is not queued.
+
+## How to use this file
+
+- Pick the first unchecked item tagged `open`, top to bottom.
+- `owner` needs a decision or action from the owner. Skip it and keep going.
+- `blocked` cannot proceed; the reason is in the item. Skip unless the blocker changed.
+- `watch` is parked until an upstream change. Skip.
+- One item per iteration, one writer per tree.
+- Tick `[x]` only with the Verify command's real output appended as Evidence.
+- Add new work here, never in a new file.
+
+Statuses: `open`, `blocked`, `owner`, `watch`, `done`.
+
+The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT-LOOP-PROMPT.md).
+
+## Active queue
+
+### P0 - correctness and security
+
+- [x] **Q-01 · Slug canonicalization** · P0 · done · from `MODERNIZATION_TODO.md`
+      Why: `toPostSlug()` slugifies (NFKD, strips accents and punctuation) but the DAL fallback only lowercases and replaces spaces/underscores, so legacy dirty slugs can 404.
+      Scope: `web/src/server/dal/posts.ts`, slug helpers, tests.
+      Verify: a unit test resolving an accented/punctuated legacy slug; an unknown slug still 404s.
+      Evidence: committed on `main` (merge `daa19ca`, deployed as release `20261215T181255`) the SQL `LOWER(REPLACE(...))` fallback was replaced by a JS canonical scan using `toPostSlug()`. `cd web && pnpm exec vitest run tests/unit/posts-dal.test.ts` → 9 passed (RED first: `where(...).limit is not a function`); `pnpm run test` → 238 files / 1,922 tests passed; `pnpm exec tsc --noEmit` → exit 0. `cafe-mountains` resolves `Café & Mountains!`; `does-not-exist` returns null.
+
+- [x] **Q-02 · Admin session lifetime and role re-check** · P0 · done · from `MODERNIZATION_TODO.md`
+      Why: the WorkOS cookie can live 14 days. Confirm that a removed admin loses access promptly and that `/admin` re-checks the allowlist and role per request, then write the answer down.
+      Scope: `web/src/lib/auth/`, `web/src/proxy.ts`, auth tests, `docs/ARCHITECTURE.md`.
+      Verify: auth unit tests plus a short written answer with file references.
+      Evidence: answer written in `docs/ARCHITECTURE.md` → "Admin session lifetime". Per-request gate is `getWorkosAdminAccessState()` (`web/src/server/auth/workos-admin.ts`): current `ADMIN_ALLOWED_EMAILS`, live `users.role === admin`, then `checkRecentAuth({ maxAge: 86400 })`; every admin page/panel/action and `/api/admin/*` route calls `requireAdminSession()` (redirect stubs and the layout included). `cd web && pnpm exec vitest run tests/unit/workos-admin.test.ts tests/unit/auth-csrf.test.ts` → 2 files / 27 tests passed (includes "rechecks the current allowlist on every request", "rechecks the live local role on every request", stale/missing `auth_time`).
+
+- [x] **Q-03 · Remaining dependency-audit highs** · P0 · done · from `MODERNIZATION_TODO.md`
+      Why: `pnpm audit --prod` still reports transitive highs (undici, tar, vite, brace-expansion, ...).
+      Scope: `web/package.json`, `pnpm-workspace.yaml` overrides, `docs/MODERNIZATION-AUDIT.md`.
+      Verify: `cd web && pnpm audit --prod`; every accepted exception recorded with a reason.
+      Evidence: `cd web && pnpm audit --prod` → 4 moderate, 0 high/critical/low (the undici/tar/vite/brace-expansion highs are gone). Added `fflate: ">=0.7.5 <0.8.0"` to `pnpm-workspace.yaml` overrides (satori pinned 0.7.3); audit dropped 5 → 4 and the 0.7.5 gzip/gunzip roundtrip works. The remaining 4 (glob ×2, minimatch ×2 via `@sentry/nextjs` build plugins) are recorded as accepted exceptions with reasons in `docs/MODERNIZATION-AUDIT.md` → "Re-check (2026-12-15)". `pnpm run test` → 238 files / 1,922 tests passed; `pnpm exec tsc --noEmit` → clean.
+
+- [x] **Q-04 · Pin Forgejo CI actions by SHA** · P0 · done · from `MODERNIZATION_TODO.md`
+      Why: GitHub workflows are pinned (T8.10), but the Forgejo workflow may still use tags.
+      Scope: `.forgejo/workflows/`.
+      Verify: every `uses:` line is a commit SHA with a version comment, and the YAML still parses.
+      Evidence: all 14 `uses:` lines across `blog-gates.yml`, `ci.yml` and `security.yml` now pin `actions/checkout@11d5960…# v4.4.0`, `pnpm/action-setup@b906aff…# v4.3.0` and `actions/setup-node@49933ea…# v4.4.0` (the exact commits `v4` resolved to, from `git ls-remote`). `grep -E "uses: [^ ]+@v[0-9]"` → none; `python3 -c "yaml.safe_load(...)"` parses all three files (jobs intact). Caveat: `ci.yml` and `security.yml` are template-generated, so the `zLeafNinja/ci-workflows` template needs the same pins or a resync will revert them.
+
+### P1 - user-facing quality
+
+- [x] **Q-05 · Theme first paint, system preference, storage fallback** · P1 · done · from 2026-12-15 template-alignment pass
+      Why: `NextThemeProvider` renders the light preset until hydration and never consults `prefers-color-scheme` (`web/src/components/theme/theme-provider.tsx:469-496,565`), so dark-mode readers get a light flash on every visit. `localStorage` reads are unguarded in the theme provider and `post-date.tsx`, so blocked storage can throw.
+      Scope: theme provider, `web/src/app/layout.tsx`, `web/src/app/globals.css`, `post-date.tsx`, tests.
+      Verify: Playwright with `colorScheme: "dark"` and empty storage paints dark; a stored preference wins; blocked `localStorage` still renders. Must respect the CSP nonce.
+      Note: the template standard is docs/16 "system preference decides first paint"; the flash is proven from the render path, not yet observed in a browser.
+      Evidence: committed on `main` (merge `daa19ca`, deployed as release `20261215T181255`) the presets are emitted as a nonced stylesheet (`THEME_PRESET_CSS`) so a `prefers-color-scheme` media rule paints the first frame; the root layout restores the saved theme cookie server-side and passes the CSP nonce; storage reads/writes in `theme-provider.tsx` and `post-date.tsx` are guarded. Unit test RED first (4 of 5 new tests failed against the old source), then `cd web && pnpm run test` → 239 files / 1,927 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `E2E_BASE_URL=http://127.0.0.1:3101 pnpm exec playwright test tests/e2e/theme-first-paint.spec.ts` → 3 passed (dark system paints dark pre-hydration, cookie light wins over dark system, blocked storage renders with no page errors, style nonce matches the CSP header); full e2e → 9 passed / 63 skipped / 0 failed.
+
+- [x] **Q-06 · One source for visible dates and meta descriptions** · P1 · done · from 2026-12-15 template-alignment pass
+      Why: `getPostDates()` (`web/src/lib/post-dates.ts`) is never imported and `buildMetaDescription()` (`web/src/lib/seo.ts:16`) is never called, although AUDIT-TODO T5.8/T5.9 mark them shipped. Post pages and cards show `post.createdAt` (e.g. `posts/[slug]/page.tsx:284`) while JSON-LD and RSS use `publishedAt ?? createdAt`, so a drafted-then-published post displays the wrong date; metadata still cuts with `slice(0, 160)`.
+      Scope: post page, home card, world map, preview, `posts/[slug]/head.tsx`, RSS, sitemap, `seo.ts`, `post-dates.ts`.
+      Verify: unit test with `publishedAt != createdAt`, and a description that cuts on a word boundary.
+      Evidence: committed on `main` (merge `daa19ca`, deployed as release `20261215T181255`) the visible dates now come from `getPostDates()` on the post page (both `<time>` sites plus Open Graph), home card (3 layouts + "new" badge), world map pins/list, preview page, series page and sitemap; JSON-LD head, RSS and post metadata use the same helper; post metadata and JSON-LD descriptions use `buildMetaDescription()`. RED captured first: post page date + word-boundary description failed, and home-card/map-date assertions failed against the old source. `cd web && pnpm run test` → 240 files / 1,930 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings). `pnpm run format:check` still flags only the pre-existing `drizzle/meta/0000_snapshot.json`.
+
+### P2 - standards, tests, and SEO
+
+- [ ] **T3.2a · Consent banner implementation** · P2 · open · decision 2026-12-15
+      Why: T3.2 is decided, but the site still loads Plausible, client Sentry, map tiles and embeds without consent, and view counting still sets cookies.
+      Scope: `web/src/lib/consent.ts`, `web/src/components/consent/`, gate Plausible/Sentry/maps/iframe embeds, remove view counting, update `/privacy` and `/cookies`, tests. Answers: theme essential; drop view counting; gate all client Sentry; click-to-load facade always works; localStorage only; 6-month expiry; three categories.
+      Verify: consent-store, banner and gating unit tests; a browser check that no optional request fires before consent; `pnpm run test` and `pnpm run test:e2e`.
+
+- [x] **Q-07 · Self-canonical paginated feeds** · P2 · done · from 2026-12-15 template-alignment pass
+      Why: category and tag metadata call `buildAlternates()` with the base path only (`category/[category]/page.tsx:72`, `tag/[slug]/page.tsx:63`) while `FeedPagination` emits `?page=N` links, so page 2+ canonicalizes to page 1.
+      Scope: category and tag `generateMetadata`, pagination tests.
+      Verify: a metadata test asserting page 2's canonical keeps `?page=2` (or the path-based equivalent), with `rel="prev"`/`rel="next"` intact.
+      Evidence: committed on `main` (merge `daa19ca`, deployed as release `20261215T181255`) both `generateMetadata` functions now read `searchParams.page` via `parsePageParam` and build the canonical with `getFeedPageHref()` - the same helper `FeedPagination` uses for its `rel="prev"`/`rel="next"` links - while the RSS alternate stays on the base feed. RED first: both new tests got the base canonical for page 2. `cd web && pnpm exec vitest run tests/unit/category-page.test.tsx tests/unit/tag-page.test.tsx` → 12 passed; full `pnpm run test` → 240 files / 1,932 tests passed; `pnpm exec tsc --noEmit` clean; Prettier clean on the four files.
+
+- [ ] **Q-08 · axe on every public page, and skeleton semantics** · P2 · open · from 2026-12-15 template-alignment pass
+      Why: `@axe-core/playwright` runs only on home, category and login (`web/tests/e2e/smoke.spec.ts:359-390`). Map and search loading skeletons are unmarked animated divs.
+      Scope: e2e a11y spec, `map/loading.tsx`, `search/loading.tsx`.
+      Verify: axe covers post, about, explore, map, wishlist, series index/detail, tag, search and 404 with the `wcag22aa` tag; skeletons are `aria-hidden` and their regions `aria-busy`; `pnpm run test:e2e` passes.
+
+- [ ] **Q-09 · No-JS reading pass** · P2 · open · from 2026-12-15 template-alignment pass
+      Why: none of the 19 e2e specs disables JavaScript. Reading is server-rendered, so this is a regression guard.
+      Scope: a Playwright project with `javaScriptEnabled: false`.
+      Verify: home, one post, about, search results and the login notice all render readable content; no blank page.
+
+- [ ] **Q-10 · Slim root providers (re-measure first)** · P2 · open · from `MODERNIZATION_TODO.md`
+      Why: after T6.5, re-check what still ships to anonymous readers. Act only on measured weight, not on the old note.
+      Scope: `web/src/components/providers/app-providers.tsx`, bundle output.
+      Verify: chunk inspection before/after; no functional regression.
+
+- [ ] **Q-11 · Re-verify Turbopack dev and build** · P2 · open · from `MODERNIZATION_TODO.md`
+      Verify: `cd web && pnpm run dev` and `pnpm run build:node` both succeed on the current tree.
+
+- [ ] **Q-12 · Homepage feed N+1 review** · P2 · open · from `IMPROVEMENTS.md` P3
+      Why: trace the homepage feed query (posts + author + featured image + tags) and confirm joins where it matters.
+      Verify: query trace or timing evidence, plus a regression test if a change is made.
+
+- [ ] **Q-13 · Tiptap admin bundle split** · P2 · open · from `IMPROVEMENTS.md` P5
+      Why: confirm the editor never enters public chunks; lazy-load it in admin if it does.
+      Verify: chunk grep for Tiptap on a public page; admin editor still works.
+
+- [ ] **Q-14 · FTS5 ranking for search** · P2 · open · from `IMPROVEMENTS.md` F1 (body search already shipped)
+      Why: search uses LIKE across columns; FTS5 would improve relevance as the corpus grows.
+      Verify: benchmark plus search unit tests, with a fallback for short queries.
+
+- [ ] **Q-15 · Responsive pass (R1, R2, R5, R6, R7)** · P2 · open · from `IMPROVEMENTS.md`
+      Why: the responsive plan is only partly done. Remaining: admin editor mobile polish, admin sub-pages, public page spacing, `globals.css` polish, and a 320/375/768/1024/1920 QA pass with touch targets.
+      Scope: see `docs/responsive-design-plan.md`.
+      Verify: the QA pass at all five widths; no horizontal overflow; targets ≥ 44px.
+
+- [ ] **Q-16 · Rate-limit configuration unit test** · P2 · open · from `IMPROVEMENTS.md` S3
+      Why: `assertRateLimitConfiguration` exists in `web/src/lib/env.ts` with no unit test covering the fail-closed path.
+      Verify: `pnpm exec vitest run` on the new test.
+
+- [ ] **T8.7a · Bookmark collections (option B)** · P2 · open · plan approved 2026-12-15
+      Why: T8.7 is approved, but bookmarks are still a flat unlabeled list.
+      Scope: migration (`post_bookmarks.collection` + `(user_id, collection)` index), DAL, `GET /api/bookmarks?collection=`, `PATCH /api/posts/[postId]/bookmark`, `/bookmarks` chips and inline label editing, tests. One label per bookmark, 40-char cap, case-insensitive grouping, labeling only on `/bookmarks`, server-side filtering.
+      Verify: the plan's DAL/route/page tests; `pnpm run test` and `pnpm exec tsc --noEmit`.
+
+### P3 - larger or lower urgency
+
+- [ ] **Q-17 · Empty-database e2e suite** · P3 · open · from 2026-12-15 template-alignment pass
+      Why: every e2e run uses the seeded fixture database. The template keeps one empty-DB test so seed assumptions cannot hide failures.
+      Scope: `playwright.empty.config.ts` plus a migrated empty SQLite file.
+      Verify: home, explore, search, wishlist, map and a post 404 render intentionally.
+
+- [ ] **Q-18 · PWA manifest truth pass** · P3 · open · from 2026-12-15 template-alignment pass
+      Why: T7.6 is marked done with screenshots and a maskable icon, but `web/src/app/manifest.ts` declares neither, even though `public/screenshots/home-*.png` exist.
+      Verify: declare the existing screenshots plus a maskable icon (or supersede T7.6 with a correction); `manifest.test.ts` checks every declared asset exists.
+
+- [x] **Q-19 · Delete superseded remote branches** · P3 · done · from `MODERNIZATION_TODO.md`
+      Why: needs explicit authorization before deleting anything on the remote.
+      Question for the owner: which remote branches may be deleted?
+      Evidence: owner authorized deleting only branches fully merged into `origin/main` (2026-12-15). `git branch -r --merged origin/main` listed only `origin/perf/lighthouse-wave` (0 commits ahead of main), so it was deleted with `git push origin --delete perf/lighthouse-wave`; all unmerged dependabot/renovate branches and the separate `gitlab` remote refs were left in place.
+
+## Waiting on the owner
+
+These are not agent work until the owner answers. The loop must skip them and report them.
+
+- [x] **T3.2 · Consent banner decision** · done · from `docs/AUDIT-TODO.md`
+      Seven questions are in `docs/decisions/2026-12-13-consent-banner.md` (theme essential or gated; view counting; Sentry scope; click-to-load vs banner for maps/embeds; consent record storage; expiry; category granularity).
+      Evidence: owner answered all seven on 2026-12-15 (theme essential; drop view counting; gate all client Sentry; facade click always; localStorage only; 6-month expiry; three categories); recorded in the memo. Implementation is T3.2a.
+- [ ] **T3.4 · Data export and account deletion manual e2e** · owner · from `docs/AUDIT-TODO.md`
+      The routes and DAL tests are done. The owner needs to click through `/account` once in a signed-in browser and confirm.
+      Note: owner said they would click through on 2026-12-15; awaiting the result.
+- [x] **T8.7 · Bookmark collections** · done · from `docs/AUDIT-TODO.md`
+      Five questions are in `docs/decisions/2026-12-13-bookmark-collections-plan.md` (option B vs C; one vs several labels; cap and case; label at bookmark time; server-side filtering).
+      Evidence: owner approved option B, one label, the proposed label policy, labeling only on `/bookmarks`, and server-side filtering on 2026-12-15; recorded in the plan. Implementation is T8.7a.
+
+## Parked and declined
+
+Do not work these; they are recorded so they are not re-proposed.
+
+- **ISR / static rendering conversion** - declined by the owner on 2026-12-13 (AUDIT-TODO T6.1). Keep the per-request CSP nonce and dynamic rendering.
+- **Push notifications** - dropped by the owner on 2026-12-13 (IMPROVEMENTS F10).
+- **Vercel deploy previews** - impossible while Vercel is suspended (IMPROVEMENTS O4).
+- **ESLint 10, TypeScript 7** - watch upstream only (IMPROVEMENTS M1/M2/M3). Revisit when the plugin ecosystem and the native compiler are stable.
+
+## Archive index
+
+The files below still contain detail and history. They are not queues.
+
+| File                    | State                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `MODERNIZATION_TODO.md` | Historical continuation list; open items merged here on 2026-12-15             |
+| `docs/IMPROVEMENTS.md`  | Historical high-level backlog (last updated 2026-06-18); triaged on 2026-12-15 |
+| `docs/AUDIT-TODO.md`    | 2026-12-11 audit state machine; only the owner items remain open               |
+| `docs/ROADMAP.md`       | Historical 10-branch plan; all branches merged                                 |
+| `docs/REVIEW-PLAN.md`   | Completed Phase 1.1 bug-bash log; remaining checkboxes are a template          |
+| `docs/branches/`        | Per-branch implementation checklists for merged branches                       |
+| `.claude/plans/`        | Harness-local plans for another checkout; never a project queue                |
+
+### Dispositions from `docs/IMPROVEMENTS.md`
+
+- **M6** (`@types/node`) - done via the modernization list.
+- **P4** (ISR tuning) - declined with T6.1.
+- **F3** (newsletter segmentation UI) - shipped as T8.4.
+- **F5** (iOverlander import) - shipped as T8.5.
+- **F12** (comment bulk moderation) - shipped as T8.3.
+- **O3** (bundle-size budget) - shipped as T8.8.
+- **F10** (push notifications) - dropped by the owner.
+- **O4** (Vercel previews) - not possible while Vercel is suspended.

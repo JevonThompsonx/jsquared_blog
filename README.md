@@ -38,7 +38,8 @@ jsquared_blog/
 ├── web/                  # Active Next.js application — Node standalone release
 ├── docs/                 # Plans, handoffs, deployment, workflow notes (see docs/INDEX.md)
 ├── testImages/           # Test image fixtures
-├── MODERNIZATION_TODO.md # Open modernization items from the 2026-09-03 audit pass
+├── TODO.md               # THE single work queue — read this first
+├── MODERNIZATION_TODO.md # Historical continuation list; open items moved to TODO.md
 ├── AGENTS.md             # Agent operating instructions for this repo
 ├── README.md             # This file
 ├── LICENSE               # MIT
@@ -428,7 +429,7 @@ GET  /feed.xml
 
 ## Documentation
 
-Start at [`docs/INDEX.md`](./docs/INDEX.md) — it has one line for every document in `docs/`.
+Start at [`docs/INDEX.md`](./docs/INDEX.md) — it has one line for every document in `docs/`. The work queue is [`TODO.md`](./TODO.md); everything else is history or detail.
 
 | Document                                                       | Purpose                                                                                                                                       |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -437,11 +438,11 @@ Start at [`docs/INDEX.md`](./docs/INDEX.md) — it has one line for every docume
 | [docs/CODING.md](./docs/CODING.md)                             | Codemap: file patterns, conventions, component organization                                                                                   |
 | [docs/SETUP.md](./docs/SETUP.md)                               | Environment setup, database config, running tests, integrations                                                                               |
 | [docs/KNOWLEDGE_BASE.md](./docs/KNOWLEDGE_BASE.md)             | Living reference of project-specific gotchas (SQLite, Drizzle, Turso, React 19, Next.js). Agents add to this when they discover new patterns. |
-| [docs/IMPROVEMENTS.md](./docs/IMPROVEMENTS.md)                 | Prioritized backlog of tech debt, features, security, and perf work                                                                           |
+| [docs/IMPROVEMENTS.md](./docs/IMPROVEMENTS.md)                 | Historical backlog of tech debt, features, security, and perf work (merged into TODO.md)                                                      |
 | [docs/MODERNIZATION-AUDIT.md](./docs/MODERNIZATION-AUDIT.md)   | Security / efficiency / speed / QoL audit — snapshot dated 2026-08-24, re-verify versions against `web/package.json`                          |
 | [docs/VERCEL-CLI-REFERENCE.md](./docs/VERCEL-CLI-REFERENCE.md) | Legacy Vercel CLI reference (Vercel suspended; rollback only)                                                                                 |
 | [docs/STYLEGUIDE.md](./docs/STYLEGUIDE.md)                     | Design tokens, component patterns, and conventions                                                                                            |
-| [docs/ROADMAP.md](./docs/ROADMAP.md)                           | Active branch tracking and implementation status                                                                                              |
+| [docs/ROADMAP.md](./docs/ROADMAP.md)                           | Historical branch tracking (all branches merged)                                                                                              |
 | [docs/CHANGELOG.md](./docs/CHANGELOG.md)                       | Version history and completed work log                                                                                                        |
 | [docs/branches/](./docs/branches/)                             | Per-branch implementation checklists (all merged)                                                                                             |
 | [docs/runbooks/](./docs/runbooks/)                             | Manual operational smoke tests                                                                                                                |

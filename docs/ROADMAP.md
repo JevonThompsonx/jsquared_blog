@@ -1,6 +1,8 @@
 # J² Adventures — Implementation Roadmap
 
-> **For any agent opening this repo:** This is the master tracking document for the feature improvement plan. Start here. The current state, what's done, what's next, and how to pick up work are all in this file.
+> **⛔ HISTORICAL (2026-12-15).** This file is no longer a work queue. All listed branches are merged; live work is tracked in [`../TODO.md`](../TODO.md). Do not start work from this file.
+
+> **For any agent opening this repo:** This is the historical tracking document for the 10-branch feature plan. The current work queue is `TODO.md`.
 
 **Last updated:** 2026-11-26
 **Project state:** Stable baseline established; WorkOS AuthKit migration and production-readiness hardening are squash-merged to `main` (`9d72dbd`) and deployed to the local templetonbak origin as release `20261126T045528`. CI runs through `.forgejo/workflows/ci.yml`, `security.yml`, and the blog-specific `blog-gates.yml`.
