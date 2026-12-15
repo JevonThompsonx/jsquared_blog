@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-01 — slug canonicalization (2026-12-15)
+
+- **Fixed** legacy post slugs containing accents, punctuation or repeated separators now resolve: `getPublishedPostRecordBySlug` falls back to the same `toPostSlug()`/`slugify()` canonicalization used to build links, replacing the SQL `LOWER(REPLACE(...))` fallback that could not match a link like `cafe-mountains` to a stored `Café & Mountains!`. Unknown slugs still return null.
+- **Verified** `pnpm exec vitest run tests/unit/posts-dal.test.ts` (9 passed, RED captured first), full unit suite 238 files / 1,922 tests, `pnpm exec tsc --noEmit` clean.
+
 ### Immich photo picker (2026-12-15)
 
 - **Added** a server-only Immich client (`web/src/lib/immich/client.ts`): album listing, cursor-based image search, and 1920px preview fetching. Responses are Zod-validated, requests time out after 8 s, redirects are never followed, and the API key is sent only in the `x-api-key` header (never logged, never in a URL).

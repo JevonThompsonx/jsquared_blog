@@ -132,6 +132,7 @@ vi.mock("drizzle-orm", () => {
 
 import {
   countPublishedPostsByCategory,
+  getPublishedPostRecordBySlug,
   listPublishedPostRecordsByCategory,
 } from "@/server/dal/posts";
 
@@ -268,5 +269,90 @@ describe("countPublishedPostsByCategory", () => {
       (call) => call.col === "status" && call.val === "published",
     );
     expect(statusMatch).toBeDefined();
+  });
+});
+
+function buildSlugLookupChain({
+  exactRows,
+  candidateRows,
+  detailRows,
+}: {
+  exactRows: unknown[];
+  candidateRows: unknown[];
+  detailRows: unknown[];
+}) {
+  mockLimit.mockReturnValueOnce(exactRows).mockReturnValueOnce(detailRows);
+  mockWhere
+    .mockReturnValueOnce({ limit: mockLimit })
+    .mockResolvedValueOnce(candidateRows)
+    .mockReturnValueOnce({ limit: mockLimit });
+  mockLeftJoin.mockReturnValue({ leftJoin: mockLeftJoin, where: mockWhere });
+  mockFrom.mockReturnValue({ leftJoin: mockLeftJoin, where: mockWhere });
+  mockSelect.mockReturnValue({ from: mockFrom });
+}
+
+describe("getPublishedPostRecordBySlug", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const mock of [
+      mockSelect,
+      mockFrom,
+      mockLeftJoin,
+      mockWhere,
+      mockLimit,
+    ]) {
+      mock.mockReset();
+    }
+    capturedEqCalls.length = 0;
+  });
+
+  it("resolves a legacy slug through the same canonicalization used to build links", async () => {
+    const detail = {
+      id: "post-1",
+      slug: "Café & Mountains!",
+      title: "Café & Mountains",
+    };
+    buildSlugLookupChain({
+      exactRows: [],
+      candidateRows: [
+        { id: "post-1", slug: "Café & Mountains!", title: "Café & Mountains" },
+      ],
+      detailRows: [detail],
+    });
+
+    const result = await getPublishedPostRecordBySlug("cafe-mountains");
+
+    expect(result).toBe(detail);
+    const idMatch = capturedEqCalls.find(
+      (call) => call.col === "id" && call.val === "post-1",
+    );
+    expect(idMatch).toBeDefined();
+  });
+
+  it("still returns null for an unknown slug", async () => {
+    buildSlugLookupChain({
+      exactRows: [],
+      candidateRows: [{ id: "post-1", slug: "patagonia", title: "Patagonia" }],
+      detailRows: [],
+    });
+
+    const result = await getPublishedPostRecordBySlug("does-not-exist");
+
+    expect(result).toBeNull();
+    expect(mockLimit).toHaveBeenCalledTimes(1);
+  });
+
+  it("short-circuits on an exact slug match", async () => {
+    const detail = { id: "post-1", slug: "patagonia", title: "Patagonia" };
+    mockLimit.mockReturnValueOnce([detail]);
+    mockWhere.mockReturnValueOnce({ limit: mockLimit });
+    mockLeftJoin.mockReturnValue({ leftJoin: mockLeftJoin, where: mockWhere });
+    mockFrom.mockReturnValue({ leftJoin: mockLeftJoin, where: mockWhere });
+    mockSelect.mockReturnValue({ from: mockFrom });
+
+    const result = await getPublishedPostRecordBySlug("patagonia");
+
+    expect(result).toBe(detail);
+    expect(mockSelect).toHaveBeenCalledTimes(1);
   });
 });
