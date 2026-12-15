@@ -4,6 +4,8 @@
 import { useMemo, useState } from "react";
 import imageCompression from "browser-image-compression";
 
+import { ImmichPicker } from "@/components/admin/immich-picker";
+
 type GalleryEntry = {
   imageUrl: string;
   altText: string;
@@ -414,18 +416,29 @@ export function PostMediaManager({
               give it useful alt text.
             </p>
           </div>
-          <label className="inline-flex w-full cursor-pointer justify-center rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] shadow-md hover:bg-[var(--primary-light)] sm:w-auto">
-            Upload featured image
-            <input
-              className="hidden"
-              disabled={isUploading}
-              onChange={(event) =>
-                void uploadFiles(event.target.files, "featured")
-              }
-              type="file"
-              accept="image/*"
+          <div className="flex flex-wrap items-center gap-2">
+            <ImmichPicker
+              buttonLabel="Featured from Immich"
+              onSelect={(image) => {
+                setFeaturedImageUrl(image.imageUrl);
+                setFeaturedImageAlt("");
+                setUploadError(null);
+                setUploadSuccess("Featured image updated.");
+              }}
             />
-          </label>
+            <label className="inline-flex w-full cursor-pointer justify-center rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] shadow-md hover:bg-[var(--primary-light)] sm:w-auto">
+              Upload featured image
+              <input
+                className="hidden"
+                disabled={isUploading}
+                onChange={(event) =>
+                  void uploadFiles(event.target.files, "featured")
+                }
+                type="file"
+                accept="image/*"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
@@ -485,19 +498,37 @@ export function PostMediaManager({
               in the sequence you want readers to experience.
             </p>
           </div>
-          <label className="inline-flex w-full cursor-pointer justify-center rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--background)] sm:w-auto">
-            Upload gallery images
-            <input
-              className="hidden"
-              disabled={isUploading}
-              multiple
-              onChange={(event) =>
-                void uploadFiles(event.target.files, "gallery")
-              }
-              type="file"
-              accept="image/*"
+          <div className="flex flex-wrap items-center gap-2">
+            <ImmichPicker
+              buttonLabel="Gallery from Immich"
+              onSelect={(image) => {
+                setGalleryEntries((currentEntries) => [
+                  ...currentEntries,
+                  {
+                    imageUrl: image.imageUrl,
+                    altText: "",
+                    focalX: 50,
+                    focalY: 50,
+                  },
+                ]);
+                setUploadError(null);
+                setUploadSuccess("Gallery image added.");
+              }}
             />
-          </label>
+            <label className="inline-flex w-full cursor-pointer justify-center rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--background)] sm:w-auto">
+              Upload gallery images
+              <input
+                className="hidden"
+                disabled={isUploading}
+                multiple
+                onChange={(event) =>
+                  void uploadFiles(event.target.files, "gallery")
+                }
+                type="file"
+                accept="image/*"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
