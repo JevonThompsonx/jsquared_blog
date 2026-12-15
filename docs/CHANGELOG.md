@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Queue Q-07 — self-canonical paginated feeds (2026-12-15)
+
+- **Fixed** category and tag page metadata to canonicalize to the current page (`?page=N`) using the same `getFeedPageHref()` helper as the prev/next links, instead of always canonicalizing to page 1.
+- **Verified** RED first, then 12 passed in the two page test files, full unit suite 240 files / 1,932 tests, typecheck clean.
+
 ### Queue Q-06 — one source for dates and meta descriptions (2026-12-15)
 
 - **Fixed** visible post dates to use `getPostDates()` (publication date, never earlier than creation) on the post page and related links, home cards in all three layouts plus the "new" badge, world-map pins and list, preview page, series page, and sitemap; JSON-LD, RSS and post metadata now share the same helper.

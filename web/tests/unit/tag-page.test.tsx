@@ -99,6 +99,31 @@ describe("TagPage", () => {
     );
   });
 
+  it("keeps the page number in the canonical URL for paginated feeds", async () => {
+    vi.mocked(getTagBySlug).mockResolvedValue({
+      id: "tag-1",
+      name: "Waterfalls",
+      slug: "waterfalls",
+      description: null,
+    });
+
+    const pageTwo = await generateMetadata({
+      params: Promise.resolve({ slug: "waterfalls" }),
+      searchParams: Promise.resolve({ page: "2" }),
+    });
+    const pageOne = await generateMetadata({
+      params: Promise.resolve({ slug: "waterfalls" }),
+      searchParams: Promise.resolve({ page: "1" }),
+    });
+
+    expect(pageTwo.alternates?.canonical).toBe(
+      "https://jsquaredadventures.com/tag/waterfalls?page=2",
+    );
+    expect(pageOne.alternates?.canonical).toBe(
+      "https://jsquaredadventures.com/tag/waterfalls",
+    );
+  });
+
   it("renders the tag shell with the filtered feed contract", async () => {
     vi.mocked(getTagBySlug).mockResolvedValue({
       id: "tag-1",
