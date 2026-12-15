@@ -15,7 +15,7 @@ type WishlistSeedPlace = {
 
 export const wishlistSeedPlaces: ReadonlyArray<WishlistSeedPlace> = [
   {
-    id: "wishlist-banff",
+    id: "11111111-1111-4111-8111-111111111111",
     name: "Banff road trip reset",
     locationName: "Banff National Park, Alberta",
     locationLat: 51.4968,
@@ -27,7 +27,7 @@ export const wishlistSeedPlaces: ReadonlyArray<WishlistSeedPlace> = [
     externalUrl: "https://parks.canada.ca/pn-np/ab/banff",
   },
   {
-    id: "wishlist-dolomites",
+    id: "22222222-2222-4222-8222-222222222222",
     name: "Dolomites hut-to-hut week",
     locationName: "Dolomites, Italy",
     locationLat: 46.4102,
@@ -39,7 +39,7 @@ export const wishlistSeedPlaces: ReadonlyArray<WishlistSeedPlace> = [
     externalUrl: "https://www.dolomiti.org/en/",
   },
   {
-    id: "wishlist-torres-del-paine",
+    id: "33333333-3333-4333-8333-333333333333",
     name: "Torres del Paine trek",
     locationName: "Torres del Paine, Chile",
     locationLat: -51,
@@ -52,7 +52,7 @@ export const wishlistSeedPlaces: ReadonlyArray<WishlistSeedPlace> = [
       "https://www.conaf.cl/parques/parque-nacional-torres-del-paine/",
   },
   {
-    id: "wishlist-canyonlands",
+    id: "44444444-4444-4444-8444-444444444444",
     name: "Canyonlands needles loop",
     locationName: "Canyonlands National Park, Utah",
     locationLat: 38.2136,
