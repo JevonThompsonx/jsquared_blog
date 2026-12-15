@@ -394,7 +394,7 @@ Workspace: `t3-2afc891b-c4e5aa9891477b8e` on branch
 `t3/site-trim-continuation`, cut from `main` after the iteration 3 deploy
 (`7db3474`). Committed as `bc59229` (admin), `900e968` (site) and `dbf5195`
 (docs), merged into `main` as `425595c`, and pushed to `origin/main`
-(`7db3474..425595c`). Not deployed.
+(`7db3474..425595c`). Deployed as release `20261215T033939` (previous `20261214T233837`) from merge commit `59dd59d`: pre-migration backup `blog-20261215-0339.db`, ledger 30/30, 24 tables / 55 indexes, schema verification passed, internal and public `/api/health` ok, `jsquared-blog.service` active, and the 308 redirects plus `/explore`, `/map`, `/map?show=wishlist`, `/account?tab=saved` and `/privacy` verified live.
 
 ### P5 remainder - admin cleanup: PASS
 
@@ -473,7 +473,8 @@ Workspace: `t3-2afc891b-c4e5aa9891477b8e` on branch
 - NOT VERIFIED: `pnpm run test:e2e`. Playwright's webServer uses the dummy env
   from `.env.test.example` (unreachable test DB), and this worktree has no
   runnable local database, so the updated specs were not executed.
-- Merge and push done: merge commit `425595c` on `main`, pushed to
-  `origin/main` (`7db3474..425595c`). No production deploy. Exact deploy
-  command for owner approval, with a clean worktree at the target ref:
-  `sudo deploy/blog/verify-host.sh` then `sudo deploy/blog/deploy.sh <git-ref>`.
+- Merge, push and deploy done: merge commit `425595c` on `main`, pushed to
+  `origin/main` (`7db3474..425595c`), docs record `59dd59d`, then
+  `sudo deploy/blog/verify-host.sh` passed and
+  `sudo deploy/blog/deploy.sh 59dd59d` deployed release `20261215T033939`
+  (previous `20261214T233837`).

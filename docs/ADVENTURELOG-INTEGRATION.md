@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (unit/type/lint green, e2e not run). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are merged as `425595c` and pushed to `origin/main`; they are not deployed yet. |
+| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates partial (unit/type/lint green, e2e not run). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`). |
 | Date | 2026-12-14 |
 | Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
 | External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
@@ -281,7 +281,7 @@ decision; `/trips/[slug]` is canonical. Deployed in release `20261214T233837`
 ### Admin cleanup and public site trim (2026-12-14 continuation)
 
 On branch `t3/site-trim-continuation` (commits `bc59229`, `900e968`,
-`dbf5195`; merged as `425595c` and pushed to `origin/main`; not deployed): one
+`dbf5195`; merged as `425595c`; deployed in release `20261215T033939`): one
 shared
 `WishlistPlaceForm` with `/admin/wishlist/[placeId]`; the post editor's
 advanced fields collapsed under "Advanced"; the per-post comments queue folded

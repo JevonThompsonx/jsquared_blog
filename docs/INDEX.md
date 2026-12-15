@@ -3,7 +3,7 @@
 One line per document in `docs/`. Start here when you need to know what exists and where the answer lives.
 
 - [`ARCHITECTURE.md`](./ARCHITECTURE.md) — System architecture, WorkOS AuthKit reader/admin flow, data model, API routes, deployment layout.
-- [`ADVENTURELOG-INTEGRATION.md`](./ADVENTURELOG-INTEGRATION.md) — ADR for the self-hosted AdventureLog travel planner: deployment, identity, API-only integration, publishing allowlist, wishlist sync contract, IndexedDB offline reading (Phase 7 deployed in release `20261214T204313`), the in-blog planner (`/admin/travel/[collectionId]`, deployed in `20261214T233837`; the public `/travel` index was removed), and the admin cleanup / public site trim continuation (merged as `425595c`; not deployed).
+- [`ADVENTURELOG-INTEGRATION.md`](./ADVENTURELOG-INTEGRATION.md) — ADR for the self-hosted AdventureLog travel planner: deployment, identity, API-only integration, publishing allowlist, wishlist sync contract, IndexedDB offline reading (Phase 7 deployed in release `20261214T204313`), the in-blog planner (`/admin/travel/[collectionId]`, deployed in `20261214T233837`; the public `/travel` index was removed), and the admin cleanup / public site trim continuation (deployed in `20261215T033939`).
 - [`CODING.md`](./CODING.md) — Codemap: file patterns, conventions, component organization.
 - [`IMPROVEMENTS.md`](./IMPROVEMENTS.md) — Prioritized feature / tech-debt / security / perf backlog (M, S, P, F, R, D, O sections).
 - [`KNOWLEDGE_BASE.md`](./KNOWLEDGE_BASE.md) — Living reference of project gotchas (SQLite, Drizzle, Turso, React 19, Next.js). Append, update in place, never delete.
