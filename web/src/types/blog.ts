@@ -59,7 +59,8 @@ export type BlogPost = {
   locationLat: number | null;
   locationLng: number | null;
   locationZoom: number | null;
-  iovanderUrl: string | null;
+  externalGalleryUrl?: string | null;
+  externalGalleryLabel?: string | null;
   links?: BlogPostLink[];
   song?: BlogSongMetadata | null;
   viewCount?: number;

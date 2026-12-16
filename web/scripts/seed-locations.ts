@@ -114,7 +114,6 @@ async function main() {
         locationLat: location.locationLat,
         locationLng: location.locationLng,
         locationZoom: location.locationZoom,
-        iovanderUrl: null,
       })
       .where(eq(posts.id, post.id));
 

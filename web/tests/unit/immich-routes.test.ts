@@ -100,14 +100,26 @@ describe("Immich admin routes", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(adminSession);
     vi.mocked(checkRateLimit).mockResolvedValue(allowedRateLimit);
     vi.mocked(listImmichAlbums).mockResolvedValue([
-      { id: albumId, albumName: "Year 2026", assetCount: 2 },
+      {
+        id: albumId,
+        albumName: "Year 2026",
+        assetCount: 2,
+        hasSharedLink: true,
+      },
     ]);
 
     const response = await getAlbums(request("/api/admin/immich/albums"));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      albums: [{ id: albumId, albumName: "Year 2026", assetCount: 2 }],
+      albums: [
+        {
+          id: albumId,
+          albumName: "Year 2026",
+          assetCount: 2,
+          hasSharedLink: true,
+        },
+      ],
     });
   });
 

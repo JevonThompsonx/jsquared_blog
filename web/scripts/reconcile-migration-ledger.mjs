@@ -73,12 +73,13 @@ function columnNames(body) {
 
 /**
  * Extract the durable structural effects of one migration: the tables and
- * columns it creates or adds, and the indexes it creates. Statements that only
- * move data are counted as unverifiable.
+ * columns it creates or adds, the columns it drops, and the indexes it
+ * creates. Statements that only move data are counted as unverifiable.
  */
 export function extractMigrationEffects(statements) {
   const tables = new Map();
   const indexes = new Map();
+  const droppedColumns = new Map();
   let unverifiableStatements = 0;
 
   for (const statement of statements) {
@@ -157,12 +158,31 @@ export function extractMigrationEffects(statements) {
       continue;
     }
 
+    const dropColumn = sql.match(
+      /^ALTER\s+TABLE\s+([`"[]?[A-Za-z0-9_]+[`"\]]?)\s+DROP\s+(?:COLUMN\s+)?([`"[]?[A-Za-z0-9_]+[`"\]]?)/i,
+    );
+    if (dropColumn) {
+      const table = cleanIdentifier(dropColumn[1]);
+      const column = cleanIdentifier(dropColumn[2]);
+      const columns = tables.get(table);
+      if (columns) {
+        tables.set(
+          table,
+          columns.filter((name) => name !== column),
+        );
+      }
+      const dropped = droppedColumns.get(table) ?? [];
+      if (!dropped.includes(column)) dropped.push(column);
+      droppedColumns.set(table, dropped);
+      continue;
+    }
+
     // Anything not modeled above (DML, PRAGMA, triggers, views, DROP INDEX,
-    // RENAME/DROP COLUMN, ...) cannot be proven from the structural snapshot.
+    // RENAME COLUMN, ...) cannot be proven from the structural snapshot.
     unverifiableStatements += 1;
   }
 
-  return { tables, indexes, unverifiableStatements };
+  return { tables, indexes, droppedColumns, unverifiableStatements };
 }
 
 function isPlainColumn(column) {
@@ -192,6 +212,21 @@ export async function findMissingEffects(client, effects, snapshot) {
       if (!(column in (expectedTable.columns ?? {}))) continue;
       if (!actualTable.columns.includes(column)) {
         missing.push(`column:${table}.${column}`);
+      }
+    }
+  }
+
+  for (const [table, columns] of effects.droppedColumns ?? []) {
+    const expectedTable = expectedTables[table];
+    if (!expectedTable) continue;
+    const actualTable = actual.tables[table];
+    if (!actualTable) continue;
+    for (const column of columns) {
+      // A later migration may have re-added the column; then its absence is
+      // no longer the expected state and this drop proves nothing.
+      if (column in (expectedTable.columns ?? {})) continue;
+      if (actualTable.columns.includes(column)) {
+        missing.push(`dropped-column:${table}.${column}`);
       }
     }
   }

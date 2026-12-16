@@ -5,11 +5,6 @@ import { redirect } from "next/navigation";
 
 import { requireAdminSession } from "@/lib/auth/session";
 import { geocodeLocation } from "@/lib/geocode";
-import {
-  extractIOverlanderPlaceName,
-  isIOverlanderHostname,
-  parseIOverlanderPlaceUrl,
-} from "@/lib/ioverlander";
 import { slugify } from "@/lib/utils";
 import {
   createAdminWishlistPlace,
@@ -239,70 +234,4 @@ export async function checkOffWishlistPlaceAction(
       error,
     );
   }
-}
-
-const IOVERLANDER_FETCH_TIMEOUT_MS = 10_000;
-const IOVERLANDER_MAX_HTML_LENGTH = 200_000;
-
-export async function importIOverlanderPlaceAction(
-  formData: FormData,
-): Promise<void> {
-  const session = await requireAdminSession();
-  if (!session?.user?.id || session.user.role !== "admin") {
-    redirect("/admin?error=AccessDenied");
-  }
-
-  const url = parseIOverlanderPlaceUrl(String(formData.get("url") ?? ""));
-  if (!url) {
-    redirect(
-      `/admin/wishlist?${new URLSearchParams({
-        importError: "Enter a valid https iOverlander place URL.",
-      }).toString()}`,
-    );
-  }
-
-  let name: string | null = null;
-
-  try {
-    const response = await fetch(url, {
-      cache: "no-store",
-      headers: { "User-Agent": "J2AdventuresWishlistImport/1.0" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(IOVERLANDER_FETCH_TIMEOUT_MS),
-    });
-
-    if (!response.ok) {
-      throw new Error(`iOverlander returned ${response.status}`);
-    }
-
-    // A redirect must stay on iOverlander: the host allowlist is what keeps
-    // this server-side fetch from being an SSRF primitive.
-    if (!isIOverlanderHostname(new URL(response.url).hostname)) {
-      throw new Error("iOverlander redirected to another host");
-    }
-
-    const html = (await response.text()).slice(0, IOVERLANDER_MAX_HTML_LENGTH);
-    name = extractIOverlanderPlaceName(html);
-  } catch (error) {
-    console.error("[admin wishlist] Failed to import from iOverlander", error);
-    redirect(
-      `/admin/wishlist?${new URLSearchParams({
-        importError:
-          "Could not read that iOverlander page. Enter the destination manually.",
-      }).toString()}`,
-    );
-  }
-
-  if (!name) {
-    redirect(
-      `/admin/wishlist?${new URLSearchParams({
-        importError:
-          "No place name found on that page. Enter the destination manually.",
-      }).toString()}`,
-    );
-  }
-
-  redirect(
-    `/admin/wishlist?${new URLSearchParams({ importName: name, importUrl: url }).toString()}`,
-  );
 }

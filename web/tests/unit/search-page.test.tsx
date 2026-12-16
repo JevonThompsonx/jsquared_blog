@@ -76,7 +76,6 @@ const samplePost = {
   locationLat: null,
   locationLng: null,
   locationZoom: null,
-  iovanderUrl: null,
   commentCount: 0,
 };
 

@@ -177,7 +177,6 @@ const basePost = {
   locationLat: null as number | null,
   locationLng: null as number | null,
   locationZoom: null as number | null,
-  iovanderUrl: null as string | null,
   song: null,
   viewCount: 0,
   commentCount: 0,

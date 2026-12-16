@@ -38,7 +38,6 @@ vi.mock("@/app/admin/wishlist/actions", () => ({
   updateWishlistPlaceAction: vi.fn(),
   deleteWishlistPlaceAction: vi.fn(),
   checkOffWishlistPlaceAction: vi.fn(),
-  importIOverlanderPlaceAction: vi.fn(),
 }));
 
 vi.mock("@/server/dal/travel", () => ({
@@ -77,27 +76,6 @@ describe("AdminWishlistPage", () => {
 
     expect(redirect).toHaveBeenCalledWith("/admin");
     expect(listAdminWishlistPlaces).not.toHaveBeenCalled();
-  });
-
-  it("prefills the create form from the iOverlander import params", async () => {
-    vi.mocked(requireAdminSession).mockResolvedValue({
-      user: { id: "admin-1", role: "admin" },
-    } as never);
-    vi.mocked(listAdminWishlistPlaces).mockResolvedValue([]);
-
-    const markup = renderToStaticMarkup(
-      await AdminWishlistPage({
-        searchParams: Promise.resolve({
-          importName: "Alstrom Point",
-          importUrl: "https://www.ioverlander.com/places/1",
-        }),
-      }),
-    );
-
-    expect(markup).toContain("admin-wishlist-import-form");
-    expect(markup).toContain('value="Alstrom Point"');
-    expect(markup).toContain('value="https://www.ioverlander.com/places/1"');
-    expect(markup).toContain("Prefill form");
   });
 
   it("renders the wishlist management shell for admins", async () => {

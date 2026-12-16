@@ -29,16 +29,26 @@ describe("Immich client", () => {
   });
 
   it("lists albums with the API key in a header, never in the URL", async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse([{ id: albumId, albumName: "Year 2026", assetCount: 3 }]),
-      );
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse([
+        {
+          id: albumId,
+          albumName: "Year 2026",
+          assetCount: 3,
+          hasSharedLink: true,
+        },
+      ]),
+    );
 
     const albums = await listImmichAlbums({ config, fetchImpl });
 
     expect(albums).toEqual([
-      { id: albumId, albumName: "Year 2026", assetCount: 3 },
+      {
+        id: albumId,
+        albumName: "Year 2026",
+        assetCount: 3,
+        hasSharedLink: true,
+      },
     ]);
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://immich.example.test/api/albums");

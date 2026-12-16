@@ -7,7 +7,7 @@ import { listImmichAlbums } from "@/lib/immich/client";
 import { immichFailureResponse } from "../errors";
 
 // GET /api/admin/immich/albums
-// Response: { albums: Array<{ id: string; albumName: string; assetCount: number }> }
+// Response: { albums: Array<{ id: string; albumName: string; assetCount: number; hasSharedLink: boolean }> }
 // Auth: Admin (WorkOS AuthKit)
 export async function GET(request: Request): Promise<NextResponse> {
   const session = await requireAdminSession();

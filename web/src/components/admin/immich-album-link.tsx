@@ -1,0 +1,197 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type ImmichAlbum = {
+  id: string;
+  albumName: string;
+  assetCount: number;
+  hasSharedLink: boolean;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseAlbums(value: unknown): ImmichAlbum[] | null {
+  if (!isRecord(value) || !Array.isArray(value.albums)) {
+    return null;
+  }
+
+  return value.albums.flatMap((entry) => {
+    if (
+      !isRecord(entry) ||
+      typeof entry.id !== "string" ||
+      typeof entry.albumName !== "string"
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        id: entry.id,
+        albumName: entry.albumName,
+        assetCount: typeof entry.assetCount === "number" ? entry.assetCount : 0,
+        hasSharedLink: entry.hasSharedLink === true,
+      },
+    ];
+  });
+}
+
+/**
+ * Attaches one Immich album link to a post. The album list comes from the same
+ * admin route as the photo picker. The Immich API key cannot read share keys,
+ * so the public link is pasted by the owner; the album select supplies the
+ * label and tells them whether a shared link already exists.
+ */
+export function ImmichAlbumLink({
+  initialLabel = "",
+  initialUrl = "",
+}: {
+  initialLabel?: string;
+  initialUrl?: string;
+}): React.JSX.Element {
+  const [albums, setAlbums] = useState<ImmichAlbum[]>([]);
+  const [albumId, setAlbumId] = useState("");
+  const [label, setLabel] = useState(initialLabel);
+  const [url, setUrl] = useState(initialUrl);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const response = await fetch("/api/admin/immich/albums");
+        if (!response.ok) {
+          if (!cancelled) setError("Could not load Immich albums.");
+          return;
+        }
+
+        const parsed = parseAlbums(await response.json());
+        if (cancelled) return;
+        if (!parsed) {
+          setError("Immich returned an invalid response.");
+          return;
+        }
+
+        setAlbums(parsed);
+      } catch {
+        if (!cancelled) setError("Immich is unreachable.");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedAlbum = albums.find((album) => album.id === albumId) ?? null;
+
+  return (
+    <section>
+      <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
+        Immich album
+      </p>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
+        Attach one Immich album link to this post. Photos are still imported
+        through the Media picker; this only adds a public album link.
+      </p>
+
+      <div className="mt-5 space-y-4">
+        <label className="block">
+          <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+            Album
+          </span>
+          <select
+            className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+            disabled={isLoading || albums.length === 0}
+            onChange={(event) => {
+              const nextId = event.target.value;
+              const album = albums.find((entry) => entry.id === nextId);
+              setAlbumId(nextId);
+              if (album) {
+                setLabel(album.albumName);
+              }
+            }}
+            value={albumId}
+          >
+            <option value="">
+              {isLoading ? "Loading albums…" : "Select an album…"}
+            </option>
+            {albums.map((album) => (
+              <option key={album.id} value={album.id}>
+                {album.albumName} ({album.assetCount})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {error ? (
+          <p
+            className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        {selectedAlbum && !selectedAlbum.hasSharedLink ? (
+          <p className="text-xs leading-6 text-[var(--text-secondary)]">
+            This album has no public share link yet. Create one in Immich, then
+            paste it below.
+          </p>
+        ) : null}
+
+        <label className="block">
+          <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+            Button label
+          </span>
+          <input
+            className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+            maxLength={120}
+            name="externalGalleryLabel"
+            onChange={(event) => setLabel(event.target.value)}
+            placeholder="Photo album"
+            value={label}
+          />
+        </label>
+
+        <label className="block">
+          <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+            Public share link
+          </span>
+          <input
+            className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
+            name="externalGalleryUrl"
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://immich.example.com/share/…"
+            type="url"
+            value={url}
+          />
+          <span className="mt-1.5 block text-xs text-[var(--text-secondary)]">
+            The album&apos;s public share URL. It appears as a link on the
+            published post.
+          </span>
+        </label>
+
+        {label || url || albumId ? (
+          <button
+            className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-soft)]"
+            onClick={() => {
+              setAlbumId("");
+              setLabel("");
+              setUrl("");
+            }}
+            type="button"
+          >
+            Remove album link
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}

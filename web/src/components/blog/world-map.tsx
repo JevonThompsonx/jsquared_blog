@@ -35,7 +35,6 @@ type MapPost = {
   locationLat: number | null;
   locationLng: number | null;
   locationZoom: number | null;
-  iovanderUrl: string | null;
   imageUrl: string | null;
   category: string | null;
   date?: string | null;
@@ -58,7 +57,6 @@ type ActivePin = {
   category: string | null;
   imageUrl: string | null;
   locationName: string | null;
-  iovanderUrl: string | null;
   date: string | null;
   linkLabel: string | null;
   lat: number;
@@ -156,7 +154,6 @@ export function WorldMap({
           category: p.category,
           imageUrl: p.imageUrl,
           locationName: p.locationName,
-          iovanderUrl: p.iovanderUrl,
           date: p.date,
           linkLabel: p.linkLabel,
         },
@@ -219,10 +216,6 @@ export function WorldMap({
         locationName:
           typeof props["locationName"] === "string"
             ? props["locationName"]
-            : null,
-        iovanderUrl:
-          typeof props["iovanderUrl"] === "string"
-            ? props["iovanderUrl"]
             : null,
         date: typeof props["date"] === "string" ? props["date"] : null,
         linkLabel:
@@ -416,16 +409,6 @@ export function WorldMap({
                           <div className="text-xs text-[var(--text-secondary)]">
                             <PostDate dateString={activePin.date} />
                           </div>
-                        ) : null}
-                        {activePin.iovanderUrl ? (
-                          <a
-                            className="block text-xs text-[var(--accent)] hover:underline"
-                            href={activePin.iovanderUrl}
-                            rel="noopener noreferrer"
-                            target="_blank"
-                          >
-                            View on iOverlander →
-                          </a>
                         ) : null}
                         {href ? (
                           <Link

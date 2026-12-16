@@ -8,20 +8,11 @@ function getDomain(url: string): string {
   }
 }
 
-export function PostLinks({
-  links,
-  iovanderUrl,
-}: {
-  links: PostLink[];
-  iovanderUrl?: string | null;
-}) {
-  // Use post_links if available, otherwise fall back to iovanderUrl for backward compat.
-  const items: Array<{ label: string; url: string }> =
-    links.length > 0
-      ? links.map((l) => ({ label: l.label || getDomain(l.url), url: l.url }))
-      : iovanderUrl
-        ? [{ label: "iOverlander", url: iovanderUrl }]
-        : [];
+export function PostLinks({ links }: { links: PostLink[] }) {
+  const items = links.map((l) => ({
+    label: l.label || getDomain(l.url),
+    url: l.url,
+  }));
 
   if (items.length === 0) {
     return null;

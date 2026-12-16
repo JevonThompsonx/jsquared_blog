@@ -149,7 +149,7 @@ export async function deletePosts(
       .delete(postRevisions)
       .where(inArray(postRevisions.postId, toDelete));
 
-    // 7. Delete post links (external links like iovander/booking URLs).
+    // 7. Delete post links (external links like booking URLs).
     //    post_links.post_id is a NOT NULL FK to posts.id; without this
     //    cleanup, deleting a post leaves orphaned rows.
     //

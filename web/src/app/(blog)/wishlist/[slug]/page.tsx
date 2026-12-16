@@ -62,7 +62,6 @@ function toMapPost(place: PublicWishlistPlace) {
     locationLat: place.locationLat,
     locationLng: place.locationLng,
     locationZoom: place.locationZoom,
-    iovanderUrl: place.externalUrl,
     imageUrl: place.imageUrl,
     category: place.visited ? "Visited" : "Wishlist",
     createdAt: null,

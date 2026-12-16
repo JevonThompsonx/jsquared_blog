@@ -48,6 +48,8 @@ function getPublishedPostSummarySelect(capabilities: PostColumnCapabilities) {
     createdAt: posts.createdAt,
     updatedAt: posts.updatedAt,
     publishedAt: posts.publishedAt,
+    externalGalleryUrl: posts.externalGalleryUrl,
+    externalGalleryLabel: posts.externalGalleryLabel,
     locationName: getNullableSelection(
       capabilities.locationName,
       posts.locationName,
@@ -63,10 +65,6 @@ function getPublishedPostSummarySelect(capabilities: PostColumnCapabilities) {
     locationZoom: getNullableSelection(
       capabilities.locationZoom,
       posts.locationZoom,
-    ),
-    iovanderUrl: getNullableSelection(
-      capabilities.iovanderUrl,
-      posts.iovanderUrl,
     ),
     songTitle: getNullableSelection(capabilities.songTitle, posts.songTitle),
     songArtist: getNullableSelection(capabilities.songArtist, posts.songArtist),
@@ -104,7 +102,8 @@ export type PublishedPostSummaryRecord = {
   locationLat: number | null;
   locationLng: number | null;
   locationZoom: number | null;
-  iovanderUrl: string | null;
+  externalGalleryUrl: string | null;
+  externalGalleryLabel: string | null;
   songTitle: string | null;
   songArtist: string | null;
   songUrl: string | null;
@@ -504,7 +503,8 @@ export type AnyStatusPostRecord = {
   locationLat: number | null;
   locationLng: number | null;
   locationZoom: number | null;
-  iovanderUrl: string | null;
+  externalGalleryUrl: string | null;
+  externalGalleryLabel: string | null;
   songTitle: string | null;
   songArtist: string | null;
   songUrl: string | null;
@@ -540,6 +540,8 @@ export async function getAnyPostRecordById(
       createdAt: posts.createdAt,
       updatedAt: posts.updatedAt,
       publishedAt: posts.publishedAt,
+      externalGalleryUrl: posts.externalGalleryUrl,
+      externalGalleryLabel: posts.externalGalleryLabel,
       locationName: getNullableSelection(
         capabilities.locationName,
         posts.locationName,
@@ -555,10 +557,6 @@ export async function getAnyPostRecordById(
       locationZoom: getNullableSelection(
         capabilities.locationZoom,
         posts.locationZoom,
-      ),
-      iovanderUrl: getNullableSelection(
-        capabilities.iovanderUrl,
-        posts.iovanderUrl,
       ),
       songTitle: getNullableSelection(capabilities.songTitle, posts.songTitle),
       songArtist: getNullableSelection(

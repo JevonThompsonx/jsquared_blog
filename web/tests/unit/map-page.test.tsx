@@ -69,7 +69,6 @@ const mappedPost = {
   locationLat: 37.3,
   locationLng: -113,
   locationZoom: null,
-  iovanderUrl: null,
   commentCount: 0,
 };
 

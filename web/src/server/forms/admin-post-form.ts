@@ -33,7 +33,8 @@ export const adminPostFormSchema = z
       z.number().int().positive().optional(),
     ),
     locationName: z.string().trim().optional().default(""),
-    iovanderUrl: z.string().trim().optional().default(""),
+    externalGalleryUrl: z.string().trim().max(2048).optional().default(""),
+    externalGalleryLabel: z.string().trim().max(120).optional().default(""),
     songTitle: z.string().trim().optional().default(""),
     songArtist: z.string().trim().optional().default(""),
     songUrl: z.string().trim().optional().default(""),
@@ -45,6 +46,22 @@ export const adminPostFormSchema = z
         message: "Content must be valid Tiptap JSON",
         path: ["contentJson"],
       });
+    }
+
+    if (value.externalGalleryUrl) {
+      let parsedUrl: URL | null = null;
+      try {
+        parsedUrl = new URL(value.externalGalleryUrl);
+      } catch {
+        parsedUrl = null;
+      }
+      if (!parsedUrl || parsedUrl.protocol !== "https:") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Album link must be an https URL",
+          path: ["externalGalleryUrl"],
+        });
+      }
     }
 
     if (value.status === "scheduled") {

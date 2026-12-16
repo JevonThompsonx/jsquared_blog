@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ImmichAlbumLink } from "@/components/admin/immich-album-link";
+
+const albumId = "11111111-1111-4111-8111-111111111111";
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+function stubAlbums(hasSharedLink: boolean) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        albums: [
+          {
+            id: albumId,
+            albumName: "Tahoe 2026",
+            assetCount: 4,
+            hasSharedLink,
+          },
+        ],
+      }),
+    })),
+  );
+}
+
+describe("ImmichAlbumLink", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("fills the label from the selected album and submits both fields", async () => {
+    stubAlbums(true);
+
+    await act(async () =>
+      root.render(<ImmichAlbumLink initialLabel="" initialUrl="" />),
+    );
+    await flush();
+
+    expect(fetch).toHaveBeenCalledWith("/api/admin/immich/albums");
+
+    const select = container.querySelector("select") as HTMLSelectElement;
+    await act(async () => {
+      select.value = albumId;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const label = container.querySelector(
+      'input[name="externalGalleryLabel"]',
+    ) as HTMLInputElement;
+    const url = container.querySelector(
+      'input[name="externalGalleryUrl"]',
+    ) as HTMLInputElement;
+
+    expect(label.value).toBe("Tahoe 2026");
+    expect(label.maxLength).toBe(120);
+    expect(url.type).toBe("url");
+    expect(url.value).toBe("");
+    expect(container.textContent).not.toContain("no public share link");
+  });
+
+  it("warns when the album has no share link and clears everything on remove", async () => {
+    stubAlbums(false);
+
+    await act(async () =>
+      root.render(
+        <ImmichAlbumLink
+          initialLabel="Tahoe 2026"
+          initialUrl="https://immich.example.com/share/abc"
+        />,
+      ),
+    );
+    await flush();
+
+    const select = container.querySelector("select") as HTMLSelectElement;
+    await act(async () => {
+      select.value = albumId;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(container.textContent).toContain("no public share link");
+
+    const remove = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Remove album link",
+    );
+    expect(remove).toBeDefined();
+    await act(async () => {
+      remove!.click();
+    });
+
+    expect(
+      (
+        container.querySelector(
+          'input[name="externalGalleryLabel"]',
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("");
+    expect(
+      (
+        container.querySelector(
+          'input[name="externalGalleryUrl"]',
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("");
+  });
+});

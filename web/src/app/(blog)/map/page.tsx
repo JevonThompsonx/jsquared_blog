@@ -30,7 +30,6 @@ type MapPost = {
   locationLat: number | null;
   locationLng: number | null;
   locationZoom: number | null;
-  iovanderUrl: string | null;
   imageUrl: string | null;
   category: string | null;
   date: string | null;
@@ -71,7 +70,6 @@ export default async function MapPage({
         locationLat: place.locationLat,
         locationLng: place.locationLng,
         locationZoom: place.locationZoom,
-        iovanderUrl: place.externalUrl,
         imageUrl: place.imageUrl,
         category: place.visited ? "Visited" : "Wishlist",
         date: null,
@@ -96,7 +94,6 @@ export default async function MapPage({
         locationLat: post.locationLat,
         locationLng: post.locationLng,
         locationZoom: post.locationZoom,
-        iovanderUrl: post.iovanderUrl,
         imageUrl: post.imageUrl,
         category: post.category,
         date: getPostDates(post).published,

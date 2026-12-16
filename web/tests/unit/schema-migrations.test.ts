@@ -204,6 +204,15 @@ describe("extractMigrationEffects", () => {
 
     expect(effects.unverifiableStatements).toBe(2);
   });
+
+  it("models dropped columns as verifiable effects", () => {
+    const effects = extractMigrationEffects([
+      "ALTER TABLE `posts` DROP COLUMN `ioverlander_url`;",
+    ]);
+
+    expect(effects.unverifiableStatements).toBe(0);
+    expect(effects.droppedColumns.get("posts")).toEqual(["ioverlander_url"]);
+  });
 });
 
 describe("reconcileMigrationLedger", () => {

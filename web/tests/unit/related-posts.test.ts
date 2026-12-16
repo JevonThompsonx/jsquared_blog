@@ -31,7 +31,6 @@ function makePost(
     locationLat: null,
     locationLng: null,
     locationZoom: null,
-    iovanderUrl: null,
     commentCount: 0,
     readingTimeMinutes: 3,
   };

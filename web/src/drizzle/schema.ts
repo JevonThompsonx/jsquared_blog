@@ -167,7 +167,6 @@ export const posts = sqliteTable(
     locationLat: real("location_lat"),
     locationLng: real("location_lng"),
     locationZoom: integer("location_zoom"),
-    iovanderUrl: text("ioverlander_url"),
     songTitle: text("song_title"),
     songArtist: text("song_artist"),
     songUrl: text("song_url"),

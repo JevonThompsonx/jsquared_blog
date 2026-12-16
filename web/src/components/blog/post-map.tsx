@@ -17,7 +17,6 @@ export type PostMapProps = {
   lat: number;
   lng: number;
   zoom: number;
-  iovanderUrl: string | null;
   apiKey: string;
 };
 
@@ -39,7 +38,6 @@ export function PostMap({
   lat,
   lng,
   zoom,
-  iovanderUrl,
   apiKey,
 }: PostMapProps) {
   const [showPopup, setShowPopup] = useState(true);
@@ -85,16 +83,6 @@ export function PostMap({
           </svg>
           {locationName}
         </div>
-        {iovanderUrl ? (
-          <a
-            className="rounded-full border border-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]"
-            href={iovanderUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            iOverlander →
-          </a>
-        ) : null}
       </div>
 
       {/* Fixed-height container observed by IntersectionObserver */}
@@ -137,16 +125,6 @@ export function PostMap({
                   <p className="font-semibold text-[var(--text-primary)]">
                     {locationName}
                   </p>
-                  {iovanderUrl ? (
-                    <a
-                      className="mt-1 block text-xs text-[var(--accent)] hover:underline"
-                      href={iovanderUrl}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      View on iOverlander
-                    </a>
-                  ) : null}
                 </div>
               </Popup>
             ) : null}

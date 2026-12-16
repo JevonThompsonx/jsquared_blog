@@ -25,7 +25,6 @@ function makePost(overrides: Partial<BlogPost> = {}): BlogPost {
     locationLat: null,
     locationLng: null,
     locationZoom: null,
-    iovanderUrl: null,
     commentCount: 0,
     readingTimeMinutes: 4,
     ...overrides,

@@ -18,6 +18,8 @@ const immichAlbumSchema = z.object({
   id: z.string().trim().min(1),
   albumName: z.string(),
   assetCount: z.number().int().nonnegative().default(0),
+  /** Whether a public shared link exists; its key is not readable with this key. */
+  hasSharedLink: z.boolean().default(false),
 });
 
 const immichAssetSchema = z.object({

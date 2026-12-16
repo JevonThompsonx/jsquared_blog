@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  *
  * Without the fix, the select statement unconditionally references posts.layoutType,
  * posts.locationName, posts.locationLat, posts.locationLng, posts.locationZoom,
- * posts.iovanderUrl, posts.songTitle, posts.songArtist, posts.songUrl — causing
+ * posts.songTitle, posts.songArtist, posts.songUrl — causing
  * LibSQL to throw "no such column" when those columns haven't been migrated yet.
  */
 
@@ -77,7 +77,6 @@ describe("getAdminEditablePostById column capability guards", () => {
     expect(capturedSelection?.locationLat).not.toBe(posts.locationLat);
     expect(capturedSelection?.locationLng).not.toBe(posts.locationLng);
     expect(capturedSelection?.locationZoom).not.toBe(posts.locationZoom);
-    expect(capturedSelection?.iovanderUrl).not.toBe(posts.iovanderUrl);
     expect(capturedSelection?.songTitle).not.toBe(posts.songTitle);
     expect(capturedSelection?.songArtist).not.toBe(posts.songArtist);
     expect(capturedSelection?.songUrl).not.toBe(posts.songUrl);
@@ -92,7 +91,6 @@ describe("getAdminEditablePostById column capability guards", () => {
         { name: "location_lat" },
         { name: "location_lng" },
         { name: "location_zoom" },
-        { name: "ioverlander_url" },
         { name: "song_title" },
         { name: "song_artist" },
         { name: "song_url" },
@@ -115,7 +113,6 @@ describe("getAdminEditablePostById column capability guards", () => {
     expect(capturedSelection?.locationLat).toBe(posts.locationLat);
     expect(capturedSelection?.locationLng).toBe(posts.locationLng);
     expect(capturedSelection?.locationZoom).toBe(posts.locationZoom);
-    expect(capturedSelection?.iovanderUrl).toBe(posts.iovanderUrl);
     expect(capturedSelection?.songTitle).toBe(posts.songTitle);
     expect(capturedSelection?.songArtist).toBe(posts.songArtist);
     expect(capturedSelection?.songUrl).toBe(posts.songUrl);

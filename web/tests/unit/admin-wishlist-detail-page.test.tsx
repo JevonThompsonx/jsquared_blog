@@ -43,7 +43,6 @@ vi.mock("@/app/admin/wishlist/actions", () => ({
   updateWishlistPlaceAction: vi.fn(),
   deleteWishlistPlaceAction: vi.fn(),
   checkOffWishlistPlaceAction: vi.fn(),
-  importIOverlanderPlaceAction: vi.fn(),
 }));
 
 vi.mock("@/components/admin/wishlist-location-autocomplete", () => ({

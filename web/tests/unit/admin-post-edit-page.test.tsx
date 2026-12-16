@@ -74,7 +74,6 @@ const POST = {
   locationLat: null,
   locationLng: null,
   locationZoom: null,
-  iovanderUrl: null,
   songTitle: null,
   songArtist: null,
   songUrl: null,

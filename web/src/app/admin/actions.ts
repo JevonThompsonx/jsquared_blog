@@ -171,7 +171,8 @@ function parseFormData(formData: FormData) {
     seriesTitle: formData.get("seriesTitle"),
     seriesOrder: formData.get("seriesOrder"),
     locationName: formData.get("locationName"),
-    iovanderUrl: formData.get("iovanderUrl"),
+    externalGalleryUrl: formData.get("externalGalleryUrl"),
+    externalGalleryLabel: formData.get("externalGalleryLabel"),
     songTitle: formData.get("songTitle"),
     songArtist: formData.get("songArtist"),
     songUrl: formData.get("songUrl"),
@@ -734,8 +735,10 @@ export async function createAdminPostAction(formData: FormData) {
       seriesId,
       seriesOrder: values.seriesOrder ?? null,
       featuredImageId: null,
-      externalGalleryUrl: null,
-      externalGalleryLabel: null,
+      externalGalleryUrl: values.externalGalleryUrl || null,
+      externalGalleryLabel: values.externalGalleryUrl
+        ? values.externalGalleryLabel || "Photo album"
+        : null,
       ...(caps.layoutType ? { layoutType: values.layoutType } : {}),
       ...(caps.locationName
         ? { locationName: values.locationName || null }
@@ -743,7 +746,6 @@ export async function createAdminPostAction(formData: FormData) {
       ...(caps.locationLat ? { locationLat: geo?.lat ?? null } : {}),
       ...(caps.locationLng ? { locationLng: geo?.lng ?? null } : {}),
       ...(caps.locationZoom ? { locationZoom: geo?.zoom ?? null } : {}),
-      ...(caps.iovanderUrl ? { iovanderUrl: values.iovanderUrl || null } : {}),
       ...(caps.songTitle ? { songTitle: songMetadata.songTitle } : {}),
       ...(caps.songArtist ? { songArtist: songMetadata.songArtist } : {}),
       ...(caps.songUrl ? { songUrl: songMetadata.songUrl } : {}),
@@ -884,9 +886,10 @@ export async function updateAdminPostAction(
         ...(caps.locationLat ? { locationLat: geo?.lat ?? null } : {}),
         ...(caps.locationLng ? { locationLng: geo?.lng ?? null } : {}),
         ...(caps.locationZoom ? { locationZoom: geo?.zoom ?? null } : {}),
-        ...(caps.iovanderUrl
-          ? { iovanderUrl: values.iovanderUrl || null }
-          : {}),
+        externalGalleryUrl: values.externalGalleryUrl || null,
+        externalGalleryLabel: values.externalGalleryUrl
+          ? values.externalGalleryLabel || "Photo album"
+          : null,
         ...(caps.songTitle ? { songTitle: songMetadata.songTitle } : {}),
         ...(caps.songArtist ? { songArtist: songMetadata.songArtist } : {}),
         ...(caps.songUrl ? { songUrl: songMetadata.songUrl } : {}),

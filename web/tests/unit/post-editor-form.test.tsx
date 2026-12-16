@@ -74,7 +74,8 @@ describe("PostEditorForm", () => {
     expect(details).toContain('name="songUrl"');
     expect(details).toContain('name="seriesTitle"');
     expect(details).toContain('name="locationName"');
-    expect(details).toContain('name="iovanderUrl"');
+    expect(details).toContain('name="externalGalleryUrl"');
+    expect(details).toContain('name="externalGalleryLabel"');
     expect(details).toContain("External Links");
     expect(details).toContain("+ Add link");
   });

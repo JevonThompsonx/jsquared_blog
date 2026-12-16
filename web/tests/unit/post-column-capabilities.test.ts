@@ -54,7 +54,6 @@ describe("post column capability detection", () => {
         { name: "location_lat" },
         { name: "location_lng" },
         { name: "location_zoom" },
-        { name: "ioverlander_url" },
         { name: "view_count" },
       ],
     });
@@ -71,7 +70,6 @@ describe("post column capability detection", () => {
       locationLat: true,
       locationLng: true,
       locationZoom: true,
-      iovanderUrl: true,
       songTitle: false,
       songArtist: false,
       songUrl: false,
@@ -94,7 +92,6 @@ describe("post column capability detection", () => {
       locationLat: false,
       locationLng: false,
       locationZoom: false,
-      iovanderUrl: false,
       songTitle: false,
       songArtist: false,
       songUrl: false,
@@ -110,7 +107,6 @@ describe("post column capability detection", () => {
         { name: "location_lat" },
         { name: "location_lng" },
         { name: "location_zoom" },
-        { name: "ioverlander_url" },
         { name: "view_count" },
       ],
     });
@@ -125,7 +121,6 @@ describe("post column capability detection", () => {
 
     expect(capturedSelection).not.toBeNull();
     expect(capturedSelection?.layoutType).toBe(posts.layoutType);
-    expect(capturedSelection?.iovanderUrl).toBe(posts.iovanderUrl);
     expect(capturedSelection?.viewCount).toBe(posts.viewCount);
     expect(capturedSelection?.songTitle).not.toBe(posts.songTitle);
     expect(capturedSelection?.songArtist).not.toBe(posts.songArtist);

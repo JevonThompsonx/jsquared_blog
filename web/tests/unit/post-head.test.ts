@@ -42,7 +42,6 @@ describe("post JSON-LD head", () => {
       locationLat: null,
       locationLng: null,
       locationZoom: null,
-      iovanderUrl: null,
       commentCount: 0,
       authorId: "author-1",
       readingTimeMinutes: 5,

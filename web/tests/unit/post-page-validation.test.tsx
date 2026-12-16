@@ -187,7 +187,6 @@ const publishedPost = {
   locationLat: null,
   locationLng: null,
   locationZoom: null,
-  iovanderUrl: null,
   song: null,
   viewCount: 0,
   commentCount: 0,

@@ -5,6 +5,7 @@ import type { Snapshot } from "./verify-schema";
 export interface MigrationEffects {
   tables: Map<string, string[]>;
   indexes: Map<string, { table: string; unique: boolean; columns: string[] }>;
+  droppedColumns: Map<string, string[]>;
   unverifiableStatements: number;
 }
 

@@ -12,35 +12,13 @@ import {
   type TravelPostOption,
 } from "@/server/dal/travel";
 
-import {
-  createWishlistPlaceAction,
-  importIOverlanderPlaceAction,
-} from "./actions";
+import { createWishlistPlaceAction } from "./actions";
 
-type WishlistSearchParams = Record<string, string | string[] | undefined>;
-
-function getSingleParam(
-  params: WishlistSearchParams,
-  key: string,
-): string | null {
-  const value = params[key];
-  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
-}
-
-export default async function AdminWishlistPage({
-  searchParams,
-}: {
-  searchParams?: Promise<WishlistSearchParams>;
-} = {}) {
+export default async function AdminWishlistPage() {
   const session = await requireAdminSession();
   if (session?.user?.role !== "admin") {
     redirect("/admin");
   }
-
-  const params = (await searchParams) ?? {};
-  const importName = getSingleParam(params, "importName") ?? "";
-  const importUrl = getSingleParam(params, "importUrl") ?? "";
-  const importError = getSingleParam(params, "importError");
 
   let places: AdminWishlistPlaceRecord[] = [];
   let wishlistLoadFailed = false;
@@ -100,49 +78,6 @@ export default async function AdminWishlistPage({
             </section>
           ) : (
             <div className="space-y-6">
-              <form
-                action={importIOverlanderPlaceAction}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
-                data-testid="admin-wishlist-import-form"
-              >
-                <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-                  Import from iOverlander
-                </h2>
-                <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                  Paste an iOverlander place URL to prefill the form below.
-                  Nothing is saved until you submit it.
-                </p>
-                {importError ? (
-                  <p
-                    className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700"
-                    role="alert"
-                  >
-                    {importError}
-                  </p>
-                ) : null}
-                <div className="mt-4 flex flex-wrap items-end gap-3">
-                  <label className="block min-w-0 flex-1 text-sm text-[var(--text-secondary)]">
-                    <span className="mb-1 block font-medium text-[var(--text-primary)]">
-                      iOverlander URL
-                    </span>
-                    <input
-                      className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[var(--input-text)]"
-                      defaultValue={importUrl}
-                      name="url"
-                      placeholder="https://www.ioverlander.com/places/..."
-                      required
-                      type="url"
-                    />
-                  </label>
-                  <button
-                    className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
-                    type="submit"
-                  >
-                    Prefill form
-                  </button>
-                </div>
-              </form>
-
               <section
                 className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 shadow-xl"
                 data-testid="admin-wishlist-form"
@@ -152,7 +87,6 @@ export default async function AdminWishlistPage({
                 </h2>
                 <WishlistPlaceForm
                   action={createWishlistPlaceAction}
-                  defaultName={importName}
                   mode="create"
                   multiPlaces={multiPlaces}
                 />

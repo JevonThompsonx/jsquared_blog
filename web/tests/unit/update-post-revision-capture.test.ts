@@ -109,7 +109,6 @@ vi.mock("@/server/dal/post-column-capabilities", () => ({
     locationLat: true,
     locationLng: true,
     locationZoom: true,
-    iovanderUrl: true,
     songTitle: true,
     songArtist: true,
     songUrl: true,
@@ -197,7 +196,8 @@ function buildFormData(overrides: Record<string, string> = {}): FormData {
   fd.set("seriesTitle", overrides.seriesTitle ?? "");
   fd.set("seriesOrder", overrides.seriesOrder ?? "");
   fd.set("locationName", overrides.locationName ?? "");
-  fd.set("iovanderUrl", overrides.iovanderUrl ?? "");
+  fd.set("externalGalleryUrl", overrides.externalGalleryUrl ?? "");
+  fd.set("externalGalleryLabel", overrides.externalGalleryLabel ?? "");
   fd.set("songTitle", overrides.songTitle ?? "");
   fd.set("songArtist", overrides.songArtist ?? "");
   fd.set("songUrl", overrides.songUrl ?? "");
@@ -533,6 +533,74 @@ describe("updateAdminPostAction — revision capture", () => {
     ).rejects.toThrow("Invalid request");
 
     expect(mockDb.transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-https album link before starting a transaction", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
+    cookiesMock.mockResolvedValue(makeCookieStore());
+    headersMock.mockResolvedValue(makeHeadersStore());
+
+    await expect(
+      createAdminPostAction(
+        buildFormData({
+          externalGalleryUrl: "http://immich.example.com/share/abc",
+        }),
+      ),
+    ).rejects.toThrow("Invalid request");
+
+    expect(mockDb.transaction).not.toHaveBeenCalled();
+  });
+
+  it("persists an Immich album link on create", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+    cookiesMock.mockResolvedValue(makeCookieStore());
+    headersMock.mockResolvedValue(makeHeadersStore());
+
+    await expect(
+      createAdminPostAction(
+        buildFormData({
+          externalGalleryLabel: "Tahoe 2026",
+          externalGalleryUrl: "https://immich.jsquaredadventures.com/share/abc",
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(mockInsertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalGalleryUrl: "https://immich.jsquaredadventures.com/share/abc",
+        externalGalleryLabel: "Tahoe 2026",
+      }),
+    );
+  });
+
+  it("persists an Immich album link on update", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(ADMIN_SESSION);
+    vi.mocked(redirect).mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+    mockFindFirst.mockResolvedValue(EXISTING_POST);
+    cookiesMock.mockResolvedValue(makeCookieStore());
+    headersMock.mockResolvedValue(makeHeadersStore());
+
+    await expect(
+      updateAdminPostAction(
+        "post-1",
+        buildFormData({
+          externalGalleryLabel: "Tahoe 2026",
+          externalGalleryUrl: "https://immich.jsquaredadventures.com/share/abc",
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(mockUpdateSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalGalleryUrl: "https://immich.jsquaredadventures.com/share/abc",
+        externalGalleryLabel: "Tahoe 2026",
+      }),
+    );
   });
 
   it("does not call createPostRevision when the post does not exist", async () => {

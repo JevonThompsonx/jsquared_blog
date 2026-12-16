@@ -15,6 +15,7 @@ import { ShareButtons } from "@/components/blog/share-buttons";
 import { PostGallery } from "@/components/blog/post-gallery";
 import { PostMapClient } from "@/components/blog/post-map-client";
 import { PostLinks } from "@/components/blog/post-links";
+import { PostAlbumLink } from "@/components/blog/post-album-link";
 import { PostTravelLinks } from "@/components/blog/post-travel-links";
 import { PostSongMetadata } from "@/components/blog/post-song-metadata";
 import { ProseContent } from "@/components/blog/prose-content";
@@ -345,15 +346,20 @@ export default async function PostPage({ params }: PostPageProps) {
             <div className="border-t border-[var(--border)] px-5 py-8 sm:px-10">
               <PostMapClient
                 apiKey={locationData.apiKey}
-                iovanderUrl={post.iovanderUrl}
                 lat={locationData.lat}
                 lng={locationData.lng}
                 locationName={locationData.locationName}
                 zoom={locationData.zoom}
               />
-              <PostLinks
-                iovanderUrl={post.iovanderUrl}
-                links={post.links ?? []}
+              <PostLinks links={post.links ?? []} />
+            </div>
+          ) : null}
+
+          {post.externalGalleryUrl ? (
+            <div className="border-t border-[var(--border)] px-5 py-8 sm:px-10">
+              <PostAlbumLink
+                label={post.externalGalleryLabel}
+                url={post.externalGalleryUrl}
               />
             </div>
           ) : null}

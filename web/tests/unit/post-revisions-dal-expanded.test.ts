@@ -101,10 +101,7 @@ function setupMocks({
   txCalls = [];
   mockExecute = vi.fn();
 
-  const rows: Array<{ name: string }> = [
-    { name: "ioverlander_url" },
-    { name: "view_count" },
-  ];
+  const rows: Array<{ name: string }> = [{ name: "view_count" }];
   if (withExpandedColumns) {
     rows.unshift(
       { name: "layout_type" },

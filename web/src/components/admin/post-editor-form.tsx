@@ -14,6 +14,7 @@ import { parseSpotifyEmbedUrl } from "@/lib/spotify";
 import { ComboboxInput } from "@/components/admin/combobox-input";
 import { LocationAutocomplete } from "@/components/admin/location-autocomplete";
 import { PostMediaManager } from "@/components/admin/post-media-manager";
+import { ImmichAlbumLink } from "@/components/admin/immich-album-link";
 import { PostRichTextEditor } from "@/components/admin/post-rich-text-editor";
 import { SeriesSelector } from "@/components/admin/series-selector";
 import { TagMultiSelect } from "@/components/admin/tag-multi-select";
@@ -740,22 +741,6 @@ export function PostEditorForm({
                       location.
                     </span>
                   </div>
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
-                      iOverlander link
-                    </span>
-                    <input
-                      className="mt-1 block w-full rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
-                      defaultValue={post?.iovanderUrl ?? ""}
-                      name="iovanderUrl"
-                      placeholder="https://www.ioverlander.com/places/..."
-                      type="url"
-                    />
-                    <span className="mt-1.5 block text-xs text-[var(--text-secondary)]">
-                      Optional link to the iOverlander camp or place entry for
-                      this location.
-                    </span>
-                  </label>
                 </div>
               </section>
 
@@ -764,8 +749,8 @@ export function PostEditorForm({
                   External Links
                 </p>
                 <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">
-                  Add external links for this post (e.g. iOverlander, AllTrails,
-                  booking pages). HTTPS only. Max 10 links.
+                  Add external links for this post (e.g. AllTrails, booking
+                  pages). HTTPS only. Max 10 links.
                 </p>
                 <div className="mt-5 space-y-3">
                   {links.map((link, index) => (
@@ -825,6 +810,11 @@ export function PostEditorForm({
                   ) : null}
                 </div>
               </section>
+
+              <ImmichAlbumLink
+                initialLabel={post?.externalGalleryLabel ?? ""}
+                initialUrl={post?.externalGalleryUrl ?? ""}
+              />
             </div>
           </details>
 

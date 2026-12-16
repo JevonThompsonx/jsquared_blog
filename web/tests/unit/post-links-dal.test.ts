@@ -87,8 +87,8 @@ describe("listLinksForPost", () => {
       {
         id: "link-1",
         postId: "post-abc",
-        label: "iOverlander",
-        url: "https://ioverlander.com/places/1",
+        label: "Example",
+        url: "https://example.com/place/1",
         sortOrder: 0,
         createdAt: now,
       },
@@ -108,8 +108,8 @@ describe("listLinksForPost", () => {
     expect(result[0]).toEqual({
       id: "link-1",
       postId: "post-abc",
-      label: "iOverlander",
-      url: "https://ioverlander.com/places/1",
+      label: "Example",
+      url: "https://example.com/place/1",
       sortOrder: 0,
       createdAt: now,
     });
@@ -173,8 +173,8 @@ describe("replaceLinksForPost", () => {
   it("runs a transaction that deletes then inserts links", async () => {
     await replaceLinksForPost("post-abc", [
       {
-        label: "iOverlander",
-        url: "https://ioverlander.com/places/1",
+        label: "Example",
+        url: "https://example.com/place/1",
         sortOrder: 0,
       },
       {
@@ -193,7 +193,7 @@ describe("replaceLinksForPost", () => {
       sortOrder: number;
     }>;
     expect(insertedValues).toHaveLength(2);
-    expect(insertedValues[0].label).toBe("iOverlander");
+    expect(insertedValues[0].label).toBe("Example");
     expect(insertedValues[1].url).toBe("https://alltrails.com/trail/2");
   });
 

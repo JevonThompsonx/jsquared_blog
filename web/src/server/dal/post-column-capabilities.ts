@@ -10,7 +10,6 @@ export type PostColumnCapabilities = {
   locationLat: boolean;
   locationLng: boolean;
   locationZoom: boolean;
-  iovanderUrl: boolean;
   songTitle: boolean;
   songArtist: boolean;
   songUrl: boolean;
@@ -25,7 +24,6 @@ const DEFAULT_POST_COLUMN_CAPABILITIES: PostColumnCapabilities = {
   locationLat: false,
   locationLng: false,
   locationZoom: false,
-  iovanderUrl: false,
   songTitle: false,
   songArtist: false,
   songUrl: false,
@@ -40,7 +38,6 @@ const POST_COLUMN_NAMES: Record<keyof PostColumnCapabilities, string> = {
   locationLat: "location_lat",
   locationLng: "location_lng",
   locationZoom: "location_zoom",
-  iovanderUrl: "ioverlander_url",
   songTitle: "song_title",
   songArtist: "song_artist",
   songUrl: "song_url",
@@ -76,7 +73,6 @@ export async function getPostColumnCapabilities(): Promise<PostColumnCapabilitie
           locationLat: availableColumns.has(POST_COLUMN_NAMES.locationLat),
           locationLng: availableColumns.has(POST_COLUMN_NAMES.locationLng),
           locationZoom: availableColumns.has(POST_COLUMN_NAMES.locationZoom),
-          iovanderUrl: availableColumns.has(POST_COLUMN_NAMES.iovanderUrl),
           songTitle: availableColumns.has(POST_COLUMN_NAMES.songTitle),
           songArtist: availableColumns.has(POST_COLUMN_NAMES.songArtist),
           songUrl: availableColumns.has(POST_COLUMN_NAMES.songUrl),

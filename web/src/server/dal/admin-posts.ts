@@ -73,7 +73,8 @@ export type AdminEditablePostRecord = AdminPostRecord & {
   locationLat: number | null;
   locationLng: number | null;
   locationZoom: number | null;
-  iovanderUrl: string | null;
+  externalGalleryUrl: string | null;
+  externalGalleryLabel: string | null;
   songTitle: string | null;
   songArtist: string | null;
   songUrl: string | null;
@@ -289,7 +290,8 @@ export async function getAdminEditablePostById(
       locationLat: caps.locationLat ? posts.locationLat : sql<null>`null`,
       locationLng: caps.locationLng ? posts.locationLng : sql<null>`null`,
       locationZoom: caps.locationZoom ? posts.locationZoom : sql<null>`null`,
-      iovanderUrl: caps.iovanderUrl ? posts.iovanderUrl : sql<null>`null`,
+      externalGalleryUrl: posts.externalGalleryUrl,
+      externalGalleryLabel: posts.externalGalleryLabel,
       songTitle: caps.songTitle ? posts.songTitle : sql<null>`null`,
       songArtist: caps.songArtist ? posts.songArtist : sql<null>`null`,
       songUrl: caps.songUrl ? posts.songUrl : sql<null>`null`,
@@ -352,7 +354,8 @@ export async function getAdminEditablePostById(
     locationLat: post.locationLat ?? null,
     locationLng: post.locationLng ?? null,
     locationZoom: post.locationZoom ?? null,
-    iovanderUrl: post.iovanderUrl ?? null,
+    externalGalleryUrl: post.externalGalleryUrl ?? null,
+    externalGalleryLabel: post.externalGalleryLabel ?? null,
     songTitle: post.songTitle ?? null,
     songArtist: post.songArtist ?? null,
     songUrl: post.songUrl ?? null,

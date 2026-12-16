@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { AuthorCard } from "@/components/blog/author-card";
 import { PostGallery } from "@/components/blog/post-gallery";
+import { PostAlbumLink } from "@/components/blog/post-album-link";
 import { PostMapClient } from "@/components/blog/post-map-client";
 import { PostSongMetadata } from "@/components/blog/post-song-metadata";
 import { ProseContent } from "@/components/blog/prose-content";
@@ -291,11 +292,19 @@ export default async function PreviewPage({
             <div className="border-t border-[var(--border)] px-5 py-8 sm:px-10">
               <PostMapClient
                 apiKey={NEXT_PUBLIC_STADIA_MAPS_API_KEY}
-                iovanderUrl={post.iovanderUrl}
                 lat={post.locationLat}
                 lng={post.locationLng}
                 locationName={post.locationName ?? ""}
                 zoom={post.locationZoom ?? 10}
+              />
+            </div>
+          ) : null}
+
+          {post.externalGalleryUrl ? (
+            <div className="border-t border-[var(--border)] px-5 py-8 sm:px-10">
+              <PostAlbumLink
+                label={post.externalGalleryLabel}
+                url={post.externalGalleryUrl}
               />
             </div>
           ) : null}

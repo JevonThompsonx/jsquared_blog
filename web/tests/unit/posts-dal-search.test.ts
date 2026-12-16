@@ -79,7 +79,6 @@ vi.mock("@/server/dal/post-column-capabilities", () => ({
     locationLat: true,
     locationLng: true,
     locationZoom: true,
-    iovanderUrl: true,
     songTitle: true,
     songArtist: true,
     songUrl: true,
