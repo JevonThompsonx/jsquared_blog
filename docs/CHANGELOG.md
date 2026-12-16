@@ -8,6 +8,12 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Test suite prune (2026-12-16)
+
+- **Removed** 15 unit test files that could not catch a real regression, after auditing all 240: exact duplicates (`account-saved-tab` vs the superset `saved-posts-tab`; the categories/tags/series redirect tests vs the table-driven `explore-redirects`), tautologies (E2E fixture constants asserted against their own literals, loading-skeleton CSS class names, static-page prose regexes), dead-deployment config parity (Vercel cron schedules, on a suspended rollback path), CI YAML string mirrors, dependency-version policy checks, and test-harness internals already covered by the effective Playwright config tests.
+- **Kept** the substantive suite: security boundaries (WorkOS host/allowlist/redirect validation, CSRF, admin trust), DAL and migration integrity, route status codes, sanitization, and component branch behaviour.
+- **Verified** `cd web && pnpm run test` → 229 files / 1,906 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings).
+
 ### Immich album share links auto-fill (2026-12-15)
 
 - **Changed** the Immich albums route to read album share links (`sharedLink.read` is granted on the key) and return a `shareUrl` for each album. Selecting an album in the post editor now fills its public share URL; password-protected or expired links are skipped.
