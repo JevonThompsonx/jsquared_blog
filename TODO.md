@@ -136,6 +136,12 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
       Verify: component + public render + action tests; typecheck.
       Evidence: `cd web && pnpm exec vitest run tests/unit/immich-album-link.test.tsx tests/unit/post-album-link.test.tsx tests/unit/update-post-revision-capture.test.ts tests/unit/immich-routes.test.ts` → 8 files / 64 passed. Stored in `posts.external_gallery_url` / `external_gallery_label` (no migration). The Immich key cannot read share keys (`/api/shared-links` → 403), so the owner pastes the album's public share URL; the editor reports when an album has none.
 
+- [x] **Q-23 · Auto-fill Immich album share links** · P2 · done · permissions granted 2026-12-15
+      Why: the owner granted the Immich key `sharedLink.read`, so the album editor can fill the public share URL instead of asking for it.
+      Scope: `web/src/lib/immich/client.ts`, the albums route, `immich-album-link.tsx`, tests.
+      Verify: share-link mapping test; albums route test; picker test.
+      Evidence: `GET /api/shared-links` now returns 200 (6 links, 4 album links). `cd web && pnpm exec vitest run tests/unit/immich-client.test.ts tests/unit/immich-routes.test.ts tests/unit/immich-album-link.test.tsx` → 3 files / 24 passed; full `pnpm run test` → 240 files / 1,928 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors.
+
 ### P3 - larger or lower urgency
 
 - [ ] **Q-17 · Empty-database e2e suite** · P3 · open · from 2026-12-15 template-alignment pass

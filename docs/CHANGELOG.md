@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Immich album share links auto-fill (2026-12-15)
+
+- **Changed** the Immich albums route to read album share links (`sharedLink.read` is granted on the key) and return a `shareUrl` for each album. Selecting an album in the post editor now fills its public share URL; password-protected or expired links are skipped.
+- **Verified** the share-link mapping test (album id → `/share/<key>`, individual/protected/expired links skipped), albums route tests (share URL merged; a share-link failure still returns albums), and the picker auto-fill test. `cd web && pnpm run test` → 240 files / 1,928 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings).
+
 ### Round 2 — theme persistence, iOverlander removal, Immich album links (2026-12-15)
 
 - **Fixed** theme persistence: `writeStorage()` in `web/src/components/theme/theme-provider.tsx` called itself recursively, so every localStorage write was swallowed by its own catch and `hasStoredThemePreference()` was always false. The saved DB theme was therefore re-applied on every load and could override the theme the reader had just chosen. `/account` no longer re-applies the saved DB theme over the theme already in effect; the global sync still restores it when there is no local preference.
