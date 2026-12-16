@@ -34,6 +34,10 @@ const immichSharedLinkSchema = z.object({
     .optional(),
 });
 
+const immichCreatedSharedLinkSchema = z.object({
+  key: z.string().trim().min(1),
+});
+
 const immichAssetSchema = z.object({
   id: z.string().trim().min(1),
   type: z.string(),
@@ -201,6 +205,33 @@ export async function listImmichAlbumShareUrls(
   }
 
   return urls;
+}
+
+/**
+ * Creates a public share link for one album and returns its public URL.
+ * Requires `sharedLink.create`. The link allows downloads but not uploads.
+ */
+export async function createImmichAlbumShareLink(
+  albumId: string,
+  options: ImmichClientOptions = {},
+): Promise<string> {
+  const created = await requestJson(
+    "/api/shared-links",
+    immichCreatedSharedLinkSchema,
+    options,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "ALBUM",
+        albumId,
+        allowUpload: false,
+      }),
+    },
+  );
+  const config = resolveConfig(options);
+
+  return `${config.baseUrl.replace(/\/+$/, "")}/share/${created.key}`;
 }
 
 export type ImmichAssetPage = {

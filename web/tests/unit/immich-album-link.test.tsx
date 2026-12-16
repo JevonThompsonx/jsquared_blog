@@ -106,6 +106,68 @@ describe("ImmichAlbumLink", () => {
     expect(container.textContent).toContain("found and filled in");
   });
 
+  it("creates a share link when the album has none", async () => {
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const target = String(input);
+        if (target === "/api/admin/immich/albums") {
+          return {
+            ok: true,
+            json: async () => ({
+              albums: [
+                {
+                  id: albumId,
+                  albumName: "Tahoe 2026",
+                  assetCount: 4,
+                  hasSharedLink: false,
+                  shareUrl: null,
+                },
+              ],
+            }),
+          };
+        }
+        if (target === `/api/admin/immich/albums/${albumId}/share-link`) {
+          expect(init?.method).toBe("POST");
+          return {
+            ok: true,
+            json: async () => ({
+              shareUrl: "https://immich.example.com/share/created",
+            }),
+          };
+        }
+        throw new Error(`unexpected fetch: ${target}`);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await act(async () =>
+      root.render(<ImmichAlbumLink initialLabel="" initialUrl="" />),
+    );
+    await flush();
+
+    const select = container.querySelector("select") as HTMLSelectElement;
+    await act(async () => {
+      select.value = albumId;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const create = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Create public share link",
+    );
+    expect(create).toBeDefined();
+    await act(async () => {
+      create!.click();
+    });
+    await flush();
+
+    const url = container.querySelector(
+      'input[name="externalGalleryUrl"]',
+    ) as HTMLInputElement;
+
+    expect(url.value).toBe("https://immich.example.com/share/created");
+    expect(container.textContent).toContain("found and filled in");
+  });
+
   it("warns when the album has no share link and clears everything on remove", async () => {
     stubAlbums(false);
 

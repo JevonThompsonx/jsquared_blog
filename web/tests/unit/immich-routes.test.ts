@@ -20,6 +20,7 @@ vi.mock("@/lib/immich/client", async (importOriginal) => {
     ...actual,
     listImmichAlbums: vi.fn(),
     listImmichAlbumShareUrls: vi.fn(),
+    createImmichAlbumShareLink: vi.fn(),
     searchImmichAssets: vi.fn(),
     fetchImmichAssetPreview: vi.fn(),
   };
@@ -30,12 +31,14 @@ vi.mock("@/lib/media/local-storage", () => ({
 }));
 
 import { GET as getAlbums } from "@/app/api/admin/immich/albums/route";
+import { POST as postShareLink } from "@/app/api/admin/immich/albums/[albumId]/share-link/route";
 import { GET as getAssets } from "@/app/api/admin/immich/assets/route";
 import { GET as getThumbnail } from "@/app/api/admin/immich/assets/[assetId]/thumbnail/route";
 import { POST as postImport } from "@/app/api/admin/immich/import/route";
 import { requireAdminSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
+  createImmichAlbumShareLink,
   fetchImmichAssetPreview,
   ImmichUnavailableError,
   listImmichAlbumShareUrls,
@@ -67,6 +70,10 @@ function thumbnailContext(id: string) {
   return { params: Promise.resolve({ assetId: id }) };
 }
 
+function shareLinkContext(id: string) {
+  return { params: Promise.resolve({ albumId: id }) };
+}
+
 describe("Immich admin routes", () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -87,6 +94,12 @@ describe("Immich admin routes", () => {
           method: "POST",
           body: JSON.stringify({ assetId }),
         }),
+      ),
+      await postShareLink(
+        request(`/api/admin/immich/albums/${albumId}/share-link`, {
+          method: "POST",
+        }),
+        shareLinkContext(albumId),
       ),
     ]) {
       expect(response.status).toBe(401);
@@ -159,6 +172,60 @@ describe("Immich admin routes", () => {
         },
       ],
     });
+  });
+
+  it("creates a share link for an album", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(adminSession);
+    vi.mocked(checkRateLimit).mockResolvedValue(allowedRateLimit);
+    vi.mocked(createImmichAlbumShareLink).mockResolvedValue(
+      "https://immich.example.test/share/new",
+    );
+
+    const response = await postShareLink(
+      request(`/api/admin/immich/albums/${albumId}/share-link`, {
+        method: "POST",
+      }),
+      shareLinkContext(albumId),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      shareUrl: "https://immich.example.test/share/new",
+    });
+    expect(vi.mocked(createImmichAlbumShareLink)).toHaveBeenCalledWith(albumId);
+  });
+
+  it("validates the album id before creating a share link", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(adminSession);
+    vi.mocked(checkRateLimit).mockResolvedValue(allowedRateLimit);
+
+    const response = await postShareLink(
+      request("/api/admin/immich/albums/not-a-uuid/share-link", {
+        method: "POST",
+      }),
+      shareLinkContext("not-a-uuid"),
+    );
+
+    expect(response.status).toBe(400);
+    expect(vi.mocked(createImmichAlbumShareLink)).not.toHaveBeenCalled();
+  });
+
+  it("maps an Immich failure when creating a share link", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(adminSession);
+    vi.mocked(checkRateLimit).mockResolvedValue(allowedRateLimit);
+    vi.mocked(createImmichAlbumShareLink).mockRejectedValue(
+      new ImmichUnavailableError("http", "Immich returned HTTP 403", 403),
+    );
+
+    const response = await postShareLink(
+      request(`/api/admin/immich/albums/${albumId}/share-link`, {
+        method: "POST",
+      }),
+      shareLinkContext(albumId),
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Immich is unavailable" });
   });
 
   it("maps an unconfigured Immich to 503", async () => {

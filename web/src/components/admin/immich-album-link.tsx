@@ -58,6 +58,7 @@ export function ImmichAlbumLink({
   const [label, setLabel] = useState(initialLabel);
   const [url, setUrl] = useState(initialUrl);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -92,6 +93,51 @@ export function ImmichAlbumLink({
   }, []);
 
   const selectedAlbum = albums.find((album) => album.id === albumId) ?? null;
+
+  async function createShareLink(): Promise<void> {
+    if (!selectedAlbum) return;
+
+    setIsCreatingLink(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/admin/immich/albums/${selectedAlbum.id}/share-link`,
+        { method: "POST" },
+      );
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setError(
+          isRecord(payload) && typeof payload.error === "string"
+            ? payload.error
+            : "Could not create a share link.",
+        );
+        return;
+      }
+
+      const shareUrl =
+        isRecord(payload) && typeof payload.shareUrl === "string"
+          ? payload.shareUrl
+          : null;
+      if (!shareUrl) {
+        setError("Immich returned an invalid response.");
+        return;
+      }
+
+      setUrl(shareUrl);
+      setAlbums((current) =>
+        current.map((album) =>
+          album.id === selectedAlbum.id
+            ? { ...album, hasSharedLink: true, shareUrl }
+            : album,
+        ),
+      );
+    } catch {
+      setError("Immich is unreachable.");
+    } finally {
+      setIsCreatingLink(false);
+    }
+  }
 
   return (
     <section>
@@ -143,10 +189,20 @@ export function ImmichAlbumLink({
         ) : null}
 
         {selectedAlbum && !selectedAlbum.hasSharedLink ? (
-          <p className="text-xs leading-6 text-[var(--text-secondary)]">
-            This album has no public share link yet. Create one in Immich, then
-            paste it below.
-          </p>
+          <div className="space-y-2">
+            <p className="text-xs leading-6 text-[var(--text-secondary)]">
+              This album has no public share link yet. Create one below, or in
+              Immich and paste it.
+            </p>
+            <button
+              className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-soft)] disabled:opacity-50"
+              disabled={isCreatingLink}
+              onClick={() => void createShareLink()}
+              type="button"
+            >
+              {isCreatingLink ? "Creating…" : "Create public share link"}
+            </button>
+          </div>
         ) : null}
 
         {selectedAlbum?.shareUrl ? (

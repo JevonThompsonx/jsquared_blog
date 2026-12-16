@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  createImmichAlbumShareLink,
   fetchImmichAssetPreview,
   listImmichAlbumShareUrls,
   listImmichAlbums,
@@ -106,6 +107,28 @@ describe("Immich client", () => {
     expect((init.headers as Record<string, string>)["x-api-key"]).toBe(
       config.apiKey,
     );
+  });
+
+  it("creates an album share link and returns its public URL", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ key: "new-share-key" }));
+
+    const shareUrl = await createImmichAlbumShareLink(albumId, {
+      config,
+      fetchImpl,
+    });
+
+    expect(shareUrl).toBe("https://immich.example.test/share/new-share-key");
+
+    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://immich.example.test/api/shared-links");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({
+      type: "ALBUM",
+      albumId,
+      allowUpload: false,
+    });
   });
 
   it("searches image assets in one album with a cursor", async () => {
