@@ -70,9 +70,10 @@ export function UserThemeSync() {
         return;
       }
 
+      const profile = json["profile"];
       const raw =
-        typeof json["themePreference"] === "string"
-          ? json["themePreference"]
+        isRecord(profile) && typeof profile["themePreference"] === "string"
+          ? profile["themePreference"]
           : null;
       if (!raw) return;
 

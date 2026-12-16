@@ -197,40 +197,6 @@ function AvatarDisplay({
 // Helpers
 // ---------------------------------------------------------------------------
 
-function isThemeMode(value: unknown): value is ThemeMode {
-  return value === "light" || value === "dark";
-}
-
-function isThemeLook(value: unknown): value is ThemeLook {
-  return value === "sage" || value === "lichen";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object";
-}
-
-function parseSavedTheme(raw: string): SavedTheme | null {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (isRecord(parsed)) {
-      const mode = parsed["mode"];
-      const lightLook = parsed["lightLook"];
-      const darkLook = parsed["darkLook"];
-
-      if (
-        isThemeMode(mode) &&
-        isThemeLook(lightLook) &&
-        isThemeLook(darkLook)
-      ) {
-        return { mode, lightLook, darkLook };
-      }
-    }
-  } catch {
-    // malformed
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
@@ -241,11 +207,10 @@ export function AccountSettings({
   initialTab?: "settings" | "saved";
 } = {}) {
   const router = useRouter();
-  const { mode, lightLook, darkLook, lookLabel, restorePreference } =
+  const { mode, lightLook, darkLook, lookLabel, clearPreference } =
     useNextTheme();
   const didInit = useRef(false);
   const mountedRef = useRef(true);
-  const restorePreferenceRef = useRef(restorePreference);
   const [activeTab, setActiveTab] = useState<"settings" | "saved">(initialTab);
 
   const { user, loading } = useAuth();
@@ -282,10 +247,6 @@ export function AccountSettings({
   }, []);
 
   useEffect(() => {
-    restorePreferenceRef.current = restorePreference;
-  }, [restorePreference]);
-
-  useEffect(() => {
     if (loading || user) return;
     const redirectTo =
       activeTab === "saved" ? "/account?tab=saved" : "/account";
@@ -312,16 +273,6 @@ export function AccountSettings({
         setProfile(loaded);
         setDisplayName(loaded.displayName);
         setAvatarUrl(loaded.avatarUrl ?? "");
-
-        if (loaded.themePreference) {
-          const saved = parseSavedTheme(loaded.themePreference);
-          if (saved)
-            restorePreferenceRef.current(
-              saved.mode,
-              saved.lightLook,
-              saved.darkLook,
-            );
-        }
       } catch {
         if (mountedRef.current)
           setLoadError("Failed to load profile. Please refresh.");
@@ -432,6 +383,19 @@ export function AccountSettings({
     const pref: SavedTheme = { mode, lightLook, darkLook };
     const ok = await patchProfile({ themePreference: JSON.stringify(pref) });
     if (ok) {
+      setThemeStatus("saved");
+      setTimeout(() => setThemeStatus("idle"), 3000);
+    } else {
+      setThemeStatus("error");
+    }
+  }
+
+  async function handleUseDeviceTheme() {
+    setThemeStatus("saving");
+    clearPreference();
+    const ok = await patchProfile({ themePreference: null });
+    if (ok) {
+      setProfile((prev) => (prev ? { ...prev, themePreference: null } : prev));
       setThemeStatus("saved");
       setTimeout(() => setThemeStatus("idle"), 3000);
     } else {
@@ -785,24 +749,37 @@ export function AccountSettings({
             </p>
             <p className="mb-5 text-sm text-[var(--text-secondary)]">
               Use the theme toggle in the header to change mode or look, then
-              save your preference here.
+              save your preference here. &ldquo;Use device appearance&rdquo;
+              clears the saved preference so the site follows your device again.
             </p>
-            <button
-              className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
-              disabled={themeStatus === "saving"}
-              onClick={() => void handleSaveTheme()}
-              type="button"
-            >
-              {themeStatus === "saving"
-                ? "Saving…"
-                : "Save current theme as preference"}
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                className={`rounded-lg bg-[var(--primary)] px-5 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+                disabled={themeStatus === "saving"}
+                onClick={() => void handleSaveTheme()}
+                type="button"
+              >
+                {themeStatus === "saving"
+                  ? "Saving…"
+                  : "Save current theme as preference"}
+              </button>
+              {profile?.themePreference ? (
+                <button
+                  className={`rounded-lg border border-[var(--border)] px-5 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-soft)] disabled:opacity-50 ${FOCUS_RING}`}
+                  disabled={themeStatus === "saving"}
+                  onClick={() => void handleUseDeviceTheme()}
+                  type="button"
+                >
+                  Use device appearance
+                </button>
+              ) : null}
+            </div>
             {themeStatus === "saved" ? (
               <p
                 className="mt-3 text-sm text-[var(--color-success-text)]"
                 role="status"
               >
-                Theme preference saved.
+                Theme preference updated.
               </p>
             ) : null}
             {themeStatus === "error" ? (

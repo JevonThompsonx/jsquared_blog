@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PostDate } from "@/components/blog/post-date";
 import {
+  hasStoredThemePreference,
   NextThemeProvider,
   useNextTheme,
 } from "@/components/theme/theme-provider";
@@ -14,6 +15,7 @@ import {
   DARK_LOOK_STORAGE_KEY,
   LIGHT_LOOK_STORAGE_KEY,
   MODE_STORAGE_KEY,
+  THEME_COOKIE,
 } from "@/lib/theme";
 
 function createMemoryStorage(): Storage {
@@ -65,6 +67,29 @@ function ThemeProbe() {
   const { mode, look, lightLook, darkLook } = useNextTheme();
   return (
     <span data-testid="probe">{`${mode}|${look}|${lightLook}|${darkLook}`}</span>
+  );
+}
+
+function ThemeToggleProbe() {
+  const { mode, toggleMode } = useNextTheme();
+  return (
+    <button onClick={toggleMode} type="button">
+      {mode}
+    </button>
+  );
+}
+
+function ThemeControlProbe() {
+  const { clearPreference, mode, toggleMode } = useNextTheme();
+  return (
+    <>
+      <button onClick={toggleMode} type="button">
+        {mode}
+      </button>
+      <button onClick={clearPreference} type="button">
+        clear
+      </button>
+    </>
   );
 }
 
@@ -124,6 +149,65 @@ describe("NextThemeProvider", () => {
     blockLocalStorage();
 
     expect(renderThemeProvider()).toBe("light|sage|sage|lichen");
+  });
+
+  it("persists a toggled mode to localStorage and the theme cookie", () => {
+    stubMatchMedia(false);
+    document.cookie = `${THEME_COOKIE}=; max-age=0; path=/`;
+
+    act(() => {
+      root.render(
+        <NextThemeProvider>
+          <ThemeToggleProbe />
+        </NextThemeProvider>,
+      );
+    });
+
+    const button = container.querySelector("button");
+    expect(button?.textContent).toBe("light");
+
+    act(() => {
+      button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(button?.textContent).toBe("dark");
+    expect(window.localStorage.getItem(MODE_STORAGE_KEY)).toBe("dark");
+    expect(document.cookie).toContain(THEME_COOKIE);
+  });
+
+  it("clears a saved preference and follows the system again", () => {
+    stubMatchMedia(true); // system dark
+    document.cookie = `${THEME_COOKIE}=; max-age=0; path=/`;
+    window.localStorage.setItem(MODE_STORAGE_KEY, "light");
+
+    act(() => {
+      root.render(
+        <NextThemeProvider>
+          <ThemeControlProbe />
+        </NextThemeProvider>,
+      );
+    });
+
+    const [toggle, clear] = container.querySelectorAll("button");
+    expect(toggle.textContent).toBe("light");
+
+    act(() => {
+      clear.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(toggle.textContent).toBe("dark");
+    expect(window.localStorage.getItem(MODE_STORAGE_KEY)).toBeNull();
+    expect(document.cookie).not.toContain(THEME_COOKIE);
+  });
+
+  it("treats a valid theme cookie as a stored preference", () => {
+    document.cookie = `${THEME_COOKIE}=${encodeURIComponent(
+      JSON.stringify({ mode: "dark", lightLook: "sage", darkLook: "lichen" }),
+    )}; path=/`;
+
+    expect(hasStoredThemePreference()).toBe(true);
+
+    document.cookie = `${THEME_COOKIE}=; max-age=0; path=/`;
   });
 
   it("renders the saved cookie theme on the server with a nonced preset stylesheet", () => {

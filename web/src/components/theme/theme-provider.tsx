@@ -49,6 +49,8 @@ type ThemeContextValue = {
     lightLook: ThemeLook,
     darkLook: ThemeLook,
   ) => void;
+  /** Drop the saved preference and follow the device appearance again. */
+  clearPreference: () => void;
 };
 
 type ThemeVariables = CSSProperties & Record<`--${string}`, string>;
@@ -70,7 +72,7 @@ function readStorage(key: string): string | null {
 
 function writeStorage(key: string, value: string): void {
   try {
-    writeStorage(key, value);
+    window.localStorage.setItem(key, value);
   } catch {
     // Blocked or full storage must never break rendering or the toggle.
   }
@@ -97,6 +99,22 @@ function writeThemeCookie(
   }
 }
 
+function removeStorage(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Blocked storage is already treated as no preference.
+  }
+}
+
+function clearThemeCookie(): void {
+  try {
+    document.cookie = `${THEME_COOKIE}=; max-age=0; path=/; SameSite=Lax`;
+  } catch {
+    // Cookies can be blocked; the in-memory state still applies.
+  }
+}
+
 function getSystemMode(): ThemeMode {
   if (
     typeof window === "undefined" ||
@@ -119,10 +137,13 @@ function subscribeToSystemMode(onChange: () => void): () => void {
   return () => query.removeEventListener("change", onChange);
 }
 
-/** Returns true if localStorage already has a saved theme mode — used by UserThemeSync. */
+/** Returns true if a valid theme choice is stored in localStorage or the cookie. */
 export function hasStoredThemePreference(): boolean {
   if (typeof window === "undefined") return false;
-  return Boolean(readStorage(MODE_STORAGE_KEY));
+  return (
+    isThemeMode(readStorage(MODE_STORAGE_KEY)) ||
+    isThemeMode(readThemeCookie().mode)
+  );
 }
 
 const LOOK_ORDER: ThemeLook[] = ["sage", "lichen"];
@@ -495,6 +516,7 @@ export function NextThemeProvider({
   const [modeState, setModeState] = useState<ThemeMode | null>(null);
   const [lightLookState, setLightLookState] = useState<ThemeLook | null>(null);
   const [darkLookState, setDarkLookState] = useState<ThemeLook | null>(null);
+  const [followSystem, setFollowSystem] = useState(false);
 
   const initialMode = initialPreference?.mode ?? "light";
   const initialLightLook = initialPreference?.lightLook ?? "sage";
@@ -519,18 +541,24 @@ export function NextThemeProvider({
 
   const mode = !hydrated
     ? initialMode
-    : (modeState ?? savedPreference.mode ?? systemMode);
+    : followSystem
+      ? systemMode
+      : (modeState ?? savedPreference.mode ?? systemMode);
   const lightLook = !hydrated
     ? initialLightLook
-    : (lightLookState ?? savedPreference.lightLook ?? "sage");
+    : (lightLookState ??
+      (followSystem ? "sage" : savedPreference.lightLook) ??
+      "sage");
   const darkLook = !hydrated
     ? initialDarkLook
-    : (darkLookState ?? savedPreference.darkLook ?? "lichen");
+    : (darkLookState ??
+      (followSystem ? "lichen" : savedPreference.darkLook) ??
+      "lichen");
 
   const look = mode === "light" ? lightLook : darkLook;
   const hasExplicitPreference = !hydrated
     ? Boolean(initialPreference?.mode)
-    : Boolean(modeState ?? savedPreference.mode);
+    : Boolean(modeState ?? (followSystem ? null : savedPreference.mode));
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -550,6 +578,7 @@ export function NextThemeProvider({
         swatches: LOOK_SWATCHES[value],
       })),
       setMode: (nextMode) => {
+        setFollowSystem(false);
         setModeState(nextMode);
         writeStorage(MODE_STORAGE_KEY, nextMode);
         writeThemeCookie(nextMode, lightLook, darkLook);
@@ -568,6 +597,7 @@ export function NextThemeProvider({
       },
       toggleMode: () => {
         const nextMode = mode === "light" ? "dark" : "light";
+        setFollowSystem(false);
         setModeState(nextMode);
         writeStorage(MODE_STORAGE_KEY, nextMode);
         writeThemeCookie(nextMode, lightLook, darkLook);
@@ -587,6 +617,7 @@ export function NextThemeProvider({
         writeThemeCookie(mode, lightLook, nextLook);
       },
       restorePreference: (nextMode, nextLightLook, nextDarkLook) => {
+        setFollowSystem(false);
         setModeState(nextMode);
         setLightLookState(nextLightLook);
         setDarkLookState(nextDarkLook);
@@ -594,6 +625,16 @@ export function NextThemeProvider({
         writeStorage(LIGHT_LOOK_STORAGE_KEY, nextLightLook);
         writeStorage(DARK_LOOK_STORAGE_KEY, nextDarkLook);
         writeThemeCookie(nextMode, nextLightLook, nextDarkLook);
+      },
+      clearPreference: () => {
+        setFollowSystem(true);
+        setModeState(null);
+        setLightLookState(null);
+        setDarkLookState(null);
+        removeStorage(MODE_STORAGE_KEY);
+        removeStorage(LIGHT_LOOK_STORAGE_KEY);
+        removeStorage(DARK_LOOK_STORAGE_KEY);
+        clearThemeCookie();
       },
     }),
     [darkLook, lightLook, look, mode],
