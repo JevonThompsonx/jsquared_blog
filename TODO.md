@@ -61,6 +61,12 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
       Verify: unit test with `publishedAt != createdAt`, and a description that cuts on a word boundary.
       Evidence: committed on `main` (merge `daa19ca`, deployed as release `20261215T181255`) the visible dates now come from `getPostDates()` on the post page (both `<time>` sites plus Open Graph), home card (3 layouts + "new" badge), world map pins/list, preview page, series page and sitemap; JSON-LD head, RSS and post metadata use the same helper; post metadata and JSON-LD descriptions use `buildMetaDescription()`. RED captured first: post page date + word-boundary description failed, and home-card/map-date assertions failed against the old source. `cd web && pnpm run test` → 240 files / 1,930 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings). `pnpm run format:check` still flags only the pre-existing `drizzle/meta/0000_snapshot.json`.
 
+- [x] **Q-20 · Theme choice persists across page loads** · P1 · done · reported 2026-12-15
+      Why: `writeStorage()` recursed into itself, so localStorage never saved a theme; `hasStoredThemePreference()` stayed false and the saved DB theme overrode the reader's current choice on every load. `/account` also re-applied the DB theme over the live one, so the settings page could show "Light" after the reader had switched to dark.
+      Scope: `web/src/components/theme/theme-provider.tsx`, `web/src/app/account/account-settings.tsx`, `web/tests/unit/theme-provider.test.tsx`.
+      Verify: a toggle test proving localStorage and the cookie both change; the full unit suite.
+      Evidence: RED first (`expected null to be 'dark'`), then `cd web && pnpm exec vitest run tests/unit/theme-provider.test.tsx` → 6 passed. Final full suite 240 files / 1,925 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors.
+
 ### P2 - standards, tests, and SEO
 
 - [ ] **T3.2a · Consent banner implementation** · P2 · open · decision 2026-12-15
@@ -117,6 +123,18 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
       Why: T8.7 is approved, but bookmarks are still a flat unlabeled list.
       Scope: migration (`post_bookmarks.collection` + `(user_id, collection)` index), DAL, `GET /api/bookmarks?collection=`, `PATCH /api/posts/[postId]/bookmark`, `/bookmarks` chips and inline label editing, tests. One label per bookmark, 40-char cap, case-insensitive grouping, labeling only on `/bookmarks`, server-side filtering.
       Verify: the plan's DAL/route/page tests; `pnpm run test` and `pnpm exec tsc --noEmit`.
+
+- [x] **Q-21 · Remove the iOverlander integration** · P2 · done · requested 2026-12-15
+      Why: the owner does not want iOverlander links publicized ("blowing the spot"), but still wants the map.
+      Scope: migration `0030_drop_ioverlander_url`, wishlist import action/form, `web/src/lib/ioverlander.ts`, editor field, post/world map and post links props, DAL/queries/types, tests, `web/scripts/reconcile-migration-ledger.mjs`.
+      Verify: no `ioverlander` reference in `web/src` or `web/tests`; maps still render; full unit suite; typecheck.
+      Evidence: `grep -rni ioverlander web/src web/tests` → no matches (only historical docs and old drizzle snapshots remain). `cd web && pnpm run test` → 240 files / 1,925 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors. Migration 0030 generated from the schema; the ledger reconciler now verifies DROP COLUMN. The one stored non-iOverlander URL (captainandstoker.com) was dropped with the column and is recoverable from the pre-migration backup.
+
+- [x] **Q-22 · Immich album links on posts** · P2 · done · requested 2026-12-15
+      Why: the owner wants to attach a shareable Immich album link to a post in addition to the existing photo picker.
+      Scope: `web/src/components/admin/immich-album-link.tsx`, `web/src/components/blog/post-album-link.tsx`, post editor, post/preview pages, albums route `hasSharedLink`, DAL/queries/types, form schema and admin actions, tests.
+      Verify: component + public render + action tests; typecheck.
+      Evidence: `cd web && pnpm exec vitest run tests/unit/immich-album-link.test.tsx tests/unit/post-album-link.test.tsx tests/unit/update-post-revision-capture.test.ts tests/unit/immich-routes.test.ts` → 8 files / 64 passed. Stored in `posts.external_gallery_url` / `external_gallery_label` (no migration). The Immich key cannot read share keys (`/api/shared-links` → 403), so the owner pastes the album's public share URL; the editor reports when an album has none.
 
 ### P3 - larger or lower urgency
 

@@ -1,11 +1,11 @@
 # ADR: AdventureLog travel integration
 
-| | |
-|---|---|
-| Status | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green locally (unit/type/lint green; e2e 68 passed / 1 skipped, only remote hosted AuthKit smoke skipped; T4.10 complete). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` and deployed in release `20261215T055901` (commit `f74fdc6`). |
-| Date | 2026-12-14 |
-| Scope | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak |
-| External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time |
+|                  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status           | Accepted; implemented Phases 1–7 (2–3 completed by the owner), Phase 8 docs/gates green locally (unit/type/lint green; e2e 68 passed / 1 skipped, only remote hosted AuthKit smoke skipped; T4.10 complete). Automated sync deliberately not scheduled. Phase 7 deployed to production in release `20261214T204313` (merge commit `1d8715a`); the in-blog planner deployed in `20261214T233837` (merge commit `cf33c6e`). The continuation admin cleanup and public site trim are deployed in release `20261215T033939` (merge commit `59dd59d`); e2e verification merged as `3ff91ae` and the authenticated follow-up as `7affcd5`, both pushed to `origin/main` and deployed in release `20261215T055901` (commit `f74fdc6`). |
+| Date             | 2026-12-14                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Scope            | `jsquared_blog` + a self-hosted AdventureLog instance on templetonbak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| External project | [`seanmorley15/AdventureLog`](https://github.com/seanmorley15/AdventureLog), GPL-3.0, v0.14.0 "Abisko" at investigation time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Context
 
@@ -30,21 +30,21 @@ integrate through its API only. Do not copy its GPL-3.0 frontend code into the
 blog, and do not merge its PostgreSQL/PostGIS database with the blog's
 SQLite/libSQL database.
 
-| Area | Decision |
-|---|---|
-| Host | templetonbak, Docker Compose: AdventureLog AIO container + PostGIS, media on a local Docker volume |
-| Address | `travel.jsquaredadventures.com` through the existing `templetonbak` Cloudflare Tunnel |
-| Access | Try WorkOS Connect as OIDC identity provider; fallback invite-only AdventureLog local accounts |
-| Users | Owner plus invited travel companions (editors/viewers) |
-| Visibility | Admin-only at launch; public trip pages only after the workflow is proven |
-| Blog admin | Travel entry plus a read-only widget: upcoming trips, countdown, checklist progress |
-| Public pages | Native Next.js trip pages rendered from the API (`/trips/[slug]`), not iframes; the `/travel` index was removed by owner decision (2026-12-14) |
-| Wishlist | Two-way sync with field-level ownership; run by a scheduled T3 automation |
-| PWA | Two installs accepted: the blog PWA plus AdventureLog's own PWA |
-| Offline | Read-only trip data in the blog PWA (IndexedDB cache, not the HTTP cache) |
-| AI | AdventureLog MCP server wired into OpenCode and T3 |
-| Media | Immich for photos (link integration in AdventureLog, plus a blog admin picker that copies chosen previews into local media); AdventureLog local volume for uploads/attachments |
-| Backups | Existing blog backup target: Postgres dump + media archive, restic-snapshotted |
+| Area         | Decision                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Host         | templetonbak, Docker Compose: AdventureLog AIO container + PostGIS, media on a local Docker volume                                                                             |
+| Address      | `travel.jsquaredadventures.com` through the existing `templetonbak` Cloudflare Tunnel                                                                                          |
+| Access       | Try WorkOS Connect as OIDC identity provider; fallback invite-only AdventureLog local accounts                                                                                 |
+| Users        | Owner plus invited travel companions (editors/viewers)                                                                                                                         |
+| Visibility   | Admin-only at launch; public trip pages only after the workflow is proven                                                                                                      |
+| Blog admin   | Travel entry plus a read-only widget: upcoming trips, countdown, checklist progress                                                                                            |
+| Public pages | Native Next.js trip pages rendered from the API (`/trips/[slug]`), not iframes; the `/travel` index was removed by owner decision (2026-12-14)                                 |
+| Wishlist     | Two-way sync with field-level ownership; run by a scheduled T3 automation                                                                                                      |
+| PWA          | Two installs accepted: the blog PWA plus AdventureLog's own PWA                                                                                                                |
+| Offline      | Read-only trip data in the blog PWA (IndexedDB cache, not the HTTP cache)                                                                                                      |
+| AI           | AdventureLog MCP server wired into OpenCode and T3                                                                                                                             |
+| Media        | Immich for photos (link integration in AdventureLog, plus a blog admin picker that copies chosen previews into local media); AdventureLog local volume for uploads/attachments |
+| Backups      | Existing blog backup target: Postgres dump + media archive, restic-snapshotted                                                                                                 |
 
 ## Architecture
 
@@ -121,16 +121,23 @@ and never receive the key. The key needs only `album.read`, `asset.read` and
 `asset.view`; a dedicated blog key is preferred over reusing AdventureLog's.
 Deployed in release `20261215T065027` (commit `378a926`).
 
+The album list also backs an album-link attachment in the post editor
+(Advanced → Immich album, 2026-12-15), stored in `posts.external_gallery_url` /
+`external_gallery_label` and rendered as a pill link on the post. The API key
+cannot read share keys (`GET /api/shared-links` returns 403), so the owner
+pastes the album's public share URL; the album list reports `hasSharedLink` so
+the editor can warn when no public link exists yet.
+
 ### D5. Data ownership and the wishlist sync contract
 
 The two systems hold different truths. The sync is field-level:
 
-| Field | Owner |
-|---|---|
-| `visited`, `visitedYear` | AdventureLog (derived from visits; year from the latest visit) |
-| `locationLat`, `locationLng` | AdventureLog (the location point) |
-| `name`, `locationName`, `description` | Wishlist (blog presentation) |
-| `isPublic`, `detailSlug`, `detailLevel`, `imageUrl`, `isPinned`, `sortOrder`, `externalUrl` | Wishlist |
+| Field                                                                                       | Owner                                                          |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `visited`, `visitedYear`                                                                    | AdventureLog (derived from visits; year from the latest visit) |
+| `locationLat`, `locationLng`                                                                | AdventureLog (the location point)                              |
+| `name`, `locationName`, `description`                                                       | Wishlist (blog presentation)                                   |
+| `isPublic`, `detailSlug`, `detailLevel`, `imageUrl`, `isPinned`, `sortOrder`, `externalUrl` | Wishlist                                                       |
 
 Rules:
 
@@ -225,15 +232,15 @@ Keep the MCP endpoint off the public internet.
 
 ## Alternatives considered
 
-| Alternative | Why rejected |
-|---|---|
-| Rebuild the travel UI inside the blog | Months of work to match an existing mature app; the integration is cheaper and reversible |
+| Alternative                                             | Why rejected                                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rebuild the travel UI inside the blog                   | Months of work to match an existing mature app; the integration is cheaper and reversible                                                  |
 | Host AdventureLog under a blog subpath for a single PWA | SvelteKit base path is not a verified supported configuration, the AIO nginx serves root, and the root service worker scope would conflict |
-| Embed AdventureLog pages in an iframe | Weak SEO and offline story, third-party cookie behavior, CSP `frame-src` changes; native pages are better for a blog |
-| Merge databases or copy models into Drizzle | Two runtimes with incompatible databases; creates a fork of someone else's schema |
-| Copy AdventureLog's frontend code | GPL-3.0 would apply to the copied files; an independent API client stays clean |
-| Cloudflare Access as the only gate | The owner chose WorkOS SSO first; Access remains an optional belt-and-braces outer gate |
-| Store media in R2 | The owner has Immich and chose it for photos; uploads stay local for simplicity |
+| Embed AdventureLog pages in an iframe                   | Weak SEO and offline story, third-party cookie behavior, CSP `frame-src` changes; native pages are better for a blog                       |
+| Merge databases or copy models into Drizzle             | Two runtimes with incompatible databases; creates a fork of someone else's schema                                                          |
+| Copy AdventureLog's frontend code                       | GPL-3.0 would apply to the copied files; an independent API client stays clean                                                             |
+| Cloudflare Access as the only gate                      | The owner chose WorkOS SSO first; Access remains an optional belt-and-braces outer gate                                                    |
+| Store media in R2                                       | The owner has Immich and chose it for photos; uploads stay local for simplicity                                                            |
 
 ## Security and privacy
 
@@ -250,31 +257,31 @@ Keep the MCP endpoint off the public internet.
 
 ## Implementation phases
 
-| Phase | Work | Acceptance criteria | Estimate |
-|---|---|---|---|
-| 1 | Deploy the stack, tunnel route, DNS, backups | Login works; a trip with days/stops persists across a container restart; backup restores into scratch | 2–3 h |
-| 2 | WorkOS OIDC attempt, fallback accounts | Owner and one companion can sign in | 1–2 h |
-| 3 | Immich linking, MCP container, OpenCode + T3 registration | Assistant creates a trip day through MCP; a photo links | 1–2 h |
-| 4 | Admin travel widget and links | Widget shows real data and degrades when AdventureLog is down; unit tests pass | 3–4 h |
-| 5 | Native trip pages, publish allowlist, post linking | Admin-only page renders; a published trip is public; a post shows its linked trip | 4–6 h |
-| 6 | Wishlist two-way sync automation | Dry run shows the diff; edits converge; no duplicates after two runs | 4–6 h |
-| 7 | Offline read cache | Trip days, notes, checklists, lodging/transport readable with the network off, with staleness shown | 4–8 h |
-| 8 | Docs, runbook, full gates | `pnpm run test`, `tsc --noEmit`, `lint` pass; INDEX/AGENTS/CHANGELOG updated | 2–3 h |
+| Phase | Work                                                      | Acceptance criteria                                                                                   | Estimate |
+| ----- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------- |
+| 1     | Deploy the stack, tunnel route, DNS, backups              | Login works; a trip with days/stops persists across a container restart; backup restores into scratch | 2–3 h    |
+| 2     | WorkOS OIDC attempt, fallback accounts                    | Owner and one companion can sign in                                                                   | 1–2 h    |
+| 3     | Immich linking, MCP container, OpenCode + T3 registration | Assistant creates a trip day through MCP; a photo links                                               | 1–2 h    |
+| 4     | Admin travel widget and links                             | Widget shows real data and degrades when AdventureLog is down; unit tests pass                        | 3–4 h    |
+| 5     | Native trip pages, publish allowlist, post linking        | Admin-only page renders; a published trip is public; a post shows its linked trip                     | 4–6 h    |
+| 6     | Wishlist two-way sync automation                          | Dry run shows the diff; edits converge; no duplicates after two runs                                  | 4–6 h    |
+| 7     | Offline read cache                                        | Trip days, notes, checklists, lodging/transport readable with the network off, with staleness shown   | 4–8 h    |
+| 8     | Docs, runbook, full gates                                 | `pnpm run test`, `tsc --noEmit`, `lint` pass; INDEX/AGENTS/CHANGELOG updated                          | 2–3 h    |
 
 Estimates are rough and exclude waiting on upstream or deployment surprises.
 
 ### Implementation status (2026-12-14)
 
-| Phase | Status |
-|---|---|
-| 1 | PASS - stack, tunnel, backups, restore rehearsal |
-| 2 | PASS - WorkOS OIDC configured; owner signed in |
-| 3 | PARTIAL - MCP done and registered in OpenCode; Immich saved but photo linking not exercised; T3 registration optional |
-| 4 | PASS - widget, publish controls, post-link picker |
-| 5 | PASS - allowlist pages and post cards |
-| 6 | PASS - core, migration 0029, manual runner applied and converged; no automation by decision |
-| 7 | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached. Deployed in release `20261214T204313` (commit `1d8715a`). |
-| 8 | PASS (local) - docs updated; unit/type/lint gates green (235 files / 1,891 tests); e2e 68 passed / 1 skipped (only hosted AuthKit remote smoke skipped); T4.10 admin editor spec added and passing; hosted AuthKit smoke needs remote HTTPS |
+| Phase | Status                                                                                                                                                                                                                                                                                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | PASS - stack, tunnel, backups, restore rehearsal                                                                                                                                                                                                                                      |
+| 2     | PASS - WorkOS OIDC configured; owner signed in                                                                                                                                                                                                                                        |
+| 3     | PARTIAL - MCP done and registered in OpenCode; Immich saved but photo linking not exercised; T3 registration optional                                                                                                                                                                 |
+| 4     | PASS - widget, publish controls, post-link picker                                                                                                                                                                                                                                     |
+| 5     | PASS - allowlist pages and post cards                                                                                                                                                                                                                                                 |
+| 6     | PASS - core, migration 0029, manual runner applied and converged; no automation by decision                                                                                                                                                                                           |
+| 7     | PASS - IndexedDB read cache (days/stops, notes/checklists, lodging/transport, fetchedAt), precached offline shell, offline staleness banner, online refresh, cache cleared on sign-out; trip/travel HTML never HTTP-cached. Deployed in release `20261214T204313` (commit `1d8715a`). |
+| 8     | PASS (local) - docs updated; unit/type/lint gates green (235 files / 1,891 tests); e2e 68 passed / 1 skipped (only hosted AuthKit remote smoke skipped); T4.10 admin editor spec added and passing; hosted AuthKit smoke needs remote HTTPS                                           |
 
 ### In-blog planner (2026-12-14)
 
@@ -319,17 +326,17 @@ Integration worth is assessed in
 
 ## Verification gates (before or during implementation)
 
-| Item | Status |
-|---|---|
-| WorkOS Connect can act as AdventureLog's OIDC provider | UNKNOWN — verify in WorkOS dashboard first |
-| Immich integration semantics (link vs upload) and credentials | UNKNOWN — verify against the running instance |
-| templetonbak RAM/disk headroom for the stack | UNKNOWN — measure before deploy |
-| Exact allauth OIDC callback path for the social application | UNKNOWN — read from the AdventureLog admin/provider guide |
-| AdventureLog API key creation in v0.14 | PROVEN (documented in `documentation/docs/configuration/api_keys.md`) |
-| REST API covers collections, days, itinerary, lodging, transport, checklists | PROVEN (routers in `backend/server/adventures/urls.py`) |
-| PWA manifest and service worker exist upstream | PROVEN (`frontend/static/manifest.json`, `frontend/src/service-worker/indes.ts`) |
-| MCP server image and env | PROVEN (documented in `documentation/docs/configuration/mcp_server.md`) |
-| No app webhooks; sync must poll | PROVEN (only Stripe billing has a webhook) |
+| Item                                                                         | Status                                                                           |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| WorkOS Connect can act as AdventureLog's OIDC provider                       | UNKNOWN — verify in WorkOS dashboard first                                       |
+| Immich integration semantics (link vs upload) and credentials                | UNKNOWN — verify against the running instance                                    |
+| templetonbak RAM/disk headroom for the stack                                 | UNKNOWN — measure before deploy                                                  |
+| Exact allauth OIDC callback path for the social application                  | UNKNOWN — read from the AdventureLog admin/provider guide                        |
+| AdventureLog API key creation in v0.14                                       | PROVEN (documented in `documentation/docs/configuration/api_keys.md`)            |
+| REST API covers collections, days, itinerary, lodging, transport, checklists | PROVEN (routers in `backend/server/adventures/urls.py`)                          |
+| PWA manifest and service worker exist upstream                               | PROVEN (`frontend/static/manifest.json`, `frontend/src/service-worker/indes.ts`) |
+| MCP server image and env                                                     | PROVEN (documented in `documentation/docs/configuration/mcp_server.md`)          |
+| No app webhooks; sync must poll                                              | PROVEN (only Stripe billing has a webhook)                                       |
 
 ## Open questions (non-blocking)
 

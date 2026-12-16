@@ -8,6 +8,15 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Round 2 — theme persistence, iOverlander removal, Immich album links (2026-12-15)
+
+- **Fixed** theme persistence: `writeStorage()` in `web/src/components/theme/theme-provider.tsx` called itself recursively, so every localStorage write was swallowed by its own catch and `hasStoredThemePreference()` was always false. The saved DB theme was therefore re-applied on every load and could override the theme the reader had just chosen. `/account` no longer re-applies the saved DB theme over the theme already in effect; the global sync still restores it when there is no local preference.
+- **Removed** the iOverlander integration: dropped `posts.ioverlander_url` (migration `0030_drop_ioverlander_url`), the wishlist iOverlander import action and form, `web/src/lib/ioverlander.ts`, the editor's iOverlander field, and the iOverlander links on the post map, world map and post links. MapLibre/OSM maps and generic `post_links` external links are unchanged.
+- **Changed** migration-ledger reconciliation (`web/scripts/reconcile-migration-ledger.mjs`) to verify `ALTER TABLE ... DROP COLUMN` effects instead of counting them as unverifiable DML.
+- **Added** Immich album links to posts: Advanced → Immich album in the post editor selects an album from the existing admin albums route, sets a button label and the album's public share URL, stored in the already-present `posts.external_gallery_url` / `external_gallery_label` columns (no migration). `PostAlbumLink` renders it as a pill on the post and preview pages.
+- **Changed** the Immich albums route to surface `hasSharedLink`. The configured key cannot read share keys (`GET /api/shared-links` → 403), so the owner pastes the public share link; the editor warns when an album has none.
+- **Verified** theme regression RED first (`expected null to be 'dark'`), then the final full suite `cd web && pnpm run test` → 240 files / 1,925 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings). One stored non-iOverlander link (`captainandstoker.com` on "First Adventure") was dropped with the column and is recoverable from the pre-migration backup.
+
 ### Owner decisions recorded (2026-12-15)
 
 - **Decided** the consent banner scope (T3.2): theme essential, view counting dropped, all client Sentry gated, click-to-load facade always works, localStorage-only consent record, 6-month expiry, three categories.
