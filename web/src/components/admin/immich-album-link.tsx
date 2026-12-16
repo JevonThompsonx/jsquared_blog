@@ -7,6 +7,7 @@ type ImmichAlbum = {
   albumName: string;
   assetCount: number;
   hasSharedLink: boolean;
+  shareUrl: string | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,6 +34,7 @@ function parseAlbums(value: unknown): ImmichAlbum[] | null {
         albumName: entry.albumName,
         assetCount: typeof entry.assetCount === "number" ? entry.assetCount : 0,
         hasSharedLink: entry.hasSharedLink === true,
+        shareUrl: typeof entry.shareUrl === "string" ? entry.shareUrl : null,
       },
     ];
   });
@@ -40,9 +42,9 @@ function parseAlbums(value: unknown): ImmichAlbum[] | null {
 
 /**
  * Attaches one Immich album link to a post. The album list comes from the same
- * admin route as the photo picker. The Immich API key cannot read share keys,
- * so the public link is pasted by the owner; the album select supplies the
- * label and tells them whether a shared link already exists.
+ * admin route as the photo picker. Selecting an album fills its public share
+ * URL when the Immich key can read share links (`sharedLink.read`); otherwise
+ * the owner pastes the link.
  */
 export function ImmichAlbumLink({
   initialLabel = "",
@@ -115,6 +117,7 @@ export function ImmichAlbumLink({
               setAlbumId(nextId);
               if (album) {
                 setLabel(album.albumName);
+                setUrl(album.shareUrl ?? "");
               }
             }}
             value={albumId}
@@ -143,6 +146,20 @@ export function ImmichAlbumLink({
           <p className="text-xs leading-6 text-[var(--text-secondary)]">
             This album has no public share link yet. Create one in Immich, then
             paste it below.
+          </p>
+        ) : null}
+
+        {selectedAlbum?.shareUrl ? (
+          <p className="text-xs leading-6 text-[var(--text-secondary)]">
+            Public share link found and filled in. You can replace it with
+            another link.
+          </p>
+        ) : null}
+
+        {selectedAlbum?.hasSharedLink && !selectedAlbum.shareUrl ? (
+          <p className="text-xs leading-6 text-[var(--text-secondary)]">
+            This album has a share link, but it could not be read. Paste it
+            below.
           </p>
         ) : null}
 

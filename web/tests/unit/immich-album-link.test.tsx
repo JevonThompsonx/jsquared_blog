@@ -16,7 +16,7 @@ async function flush(): Promise<void> {
   });
 }
 
-function stubAlbums(hasSharedLink: boolean) {
+function stubAlbums(hasSharedLink: boolean, shareUrl: string | null = null) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({
@@ -28,6 +28,7 @@ function stubAlbums(hasSharedLink: boolean) {
             albumName: "Tahoe 2026",
             assetCount: 4,
             hasSharedLink,
+            shareUrl,
           },
         ],
       }),
@@ -81,6 +82,28 @@ describe("ImmichAlbumLink", () => {
     expect(url.type).toBe("url");
     expect(url.value).toBe("");
     expect(container.textContent).not.toContain("no public share link");
+  });
+
+  it("auto-fills the public share URL when Immich provides one", async () => {
+    stubAlbums(true, "https://immich.example.com/share/found");
+
+    await act(async () =>
+      root.render(<ImmichAlbumLink initialLabel="" initialUrl="" />),
+    );
+    await flush();
+
+    const select = container.querySelector("select") as HTMLSelectElement;
+    await act(async () => {
+      select.value = albumId;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const url = container.querySelector(
+      'input[name="externalGalleryUrl"]',
+    ) as HTMLInputElement;
+
+    expect(url.value).toBe("https://immich.example.com/share/found");
+    expect(container.textContent).toContain("found and filled in");
   });
 
   it("warns when the album has no share link and clears everything on remove", async () => {

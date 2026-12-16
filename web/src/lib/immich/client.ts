@@ -18,8 +18,20 @@ const immichAlbumSchema = z.object({
   id: z.string().trim().min(1),
   albumName: z.string(),
   assetCount: z.number().int().nonnegative().default(0),
-  /** Whether a public shared link exists; its key is not readable with this key. */
+  /** Whether Immich reports at least one public shared link for the album. */
   hasSharedLink: z.boolean().default(false),
+});
+
+const immichSharedLinkSchema = z.object({
+  key: z.string().trim().min(1),
+  type: z.string(),
+  password: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
+  album: z
+    .object({ id: z.string().trim().min(1) })
+    .passthrough()
+    .nullable()
+    .optional(),
 });
 
 const immichAssetSchema = z.object({
@@ -162,6 +174,33 @@ export async function listImmichAlbums(
   options: ImmichClientOptions = {},
 ): Promise<ImmichAlbum[]> {
   return requestJson("/api/albums", z.array(immichAlbumSchema), options);
+}
+
+/**
+ * Public share URLs keyed by album id. Requires `sharedLink.read`.
+ * Password-protected or expired links are skipped: they cannot be shared with
+ * readers as-is. Albums without a usable link are absent from the map.
+ */
+export async function listImmichAlbumShareUrls(
+  options: ImmichClientOptions = {},
+): Promise<Map<string, string>> {
+  const links = await requestJson(
+    "/api/shared-links",
+    z.array(immichSharedLinkSchema),
+    options,
+  );
+  const config = resolveConfig(options);
+  const baseUrl = config.baseUrl.replace(/\/+$/, "");
+  const now = Date.now();
+  const urls = new Map<string, string>();
+
+  for (const link of links) {
+    if (link.type !== "ALBUM" || !link.album || link.password) continue;
+    if (link.expiresAt && Date.parse(link.expiresAt) <= now) continue;
+    urls.set(link.album.id, `${baseUrl}/share/${link.key}`);
+  }
+
+  return urls;
 }
 
 export type ImmichAssetPage = {

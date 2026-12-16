@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   fetchImmichAssetPreview,
+  listImmichAlbumShareUrls,
   listImmichAlbums,
   searchImmichAssets,
 } from "@/lib/immich/client";
@@ -53,6 +54,55 @@ describe("Immich client", () => {
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://immich.example.test/api/albums");
     expect(String(url)).not.toContain(config.apiKey);
+    expect((init.headers as Record<string, string>)["x-api-key"]).toBe(
+      config.apiKey,
+    );
+  });
+
+  it("maps album share links to public URLs and skips unusable links", async () => {
+    const otherAlbumId = "33333333-3333-4333-8333-333333333333";
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse([
+        {
+          key: "album-key",
+          type: "ALBUM",
+          album: { id: albumId },
+          password: null,
+          expiresAt: null,
+        },
+        {
+          key: "protected",
+          type: "ALBUM",
+          album: { id: otherAlbumId },
+          password: "hashed-password",
+          expiresAt: null,
+        },
+        {
+          key: "expired",
+          type: "ALBUM",
+          album: { id: otherAlbumId },
+          password: null,
+          expiresAt: "2020-01-01T00:00:00.000Z",
+        },
+        {
+          key: "individual",
+          type: "INDIVIDUAL",
+          album: null,
+          password: null,
+          expiresAt: null,
+        },
+      ]),
+    );
+
+    const urls = await listImmichAlbumShareUrls({ config, fetchImpl });
+
+    expect(urls.get(albumId)).toBe(
+      "https://immich.example.test/share/album-key",
+    );
+    expect(urls.has(otherAlbumId)).toBe(false);
+    expect(urls.size).toBe(1);
+    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://immich.example.test/api/shared-links");
     expect((init.headers as Record<string, string>)["x-api-key"]).toBe(
       config.apiKey,
     );

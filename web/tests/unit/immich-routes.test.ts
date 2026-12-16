@@ -19,6 +19,7 @@ vi.mock("@/lib/immich/client", async (importOriginal) => {
   return {
     ...actual,
     listImmichAlbums: vi.fn(),
+    listImmichAlbumShareUrls: vi.fn(),
     searchImmichAssets: vi.fn(),
     fetchImmichAssetPreview: vi.fn(),
   };
@@ -37,6 +38,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import {
   fetchImmichAssetPreview,
   ImmichUnavailableError,
+  listImmichAlbumShareUrls,
   listImmichAlbums,
   searchImmichAssets,
 } from "@/lib/immich/client";
@@ -92,6 +94,7 @@ describe("Immich admin routes", () => {
     }
 
     expect(vi.mocked(listImmichAlbums)).not.toHaveBeenCalled();
+    expect(vi.mocked(listImmichAlbumShareUrls)).not.toHaveBeenCalled();
     expect(vi.mocked(fetchImmichAssetPreview)).not.toHaveBeenCalled();
     expect(vi.mocked(saveLocalImage)).not.toHaveBeenCalled();
   });
@@ -107,6 +110,9 @@ describe("Immich admin routes", () => {
         hasSharedLink: true,
       },
     ]);
+    vi.mocked(listImmichAlbumShareUrls).mockResolvedValue(
+      new Map([[albumId, "https://immich.example.test/share/abc"]]),
+    );
 
     const response = await getAlbums(request("/api/admin/immich/albums"));
 
@@ -118,6 +124,38 @@ describe("Immich admin routes", () => {
           albumName: "Year 2026",
           assetCount: 2,
           hasSharedLink: true,
+          shareUrl: "https://immich.example.test/share/abc",
+        },
+      ],
+    });
+  });
+
+  it("returns albums when share links cannot be read", async () => {
+    vi.mocked(requireAdminSession).mockResolvedValue(adminSession);
+    vi.mocked(checkRateLimit).mockResolvedValue(allowedRateLimit);
+    vi.mocked(listImmichAlbums).mockResolvedValue([
+      {
+        id: albumId,
+        albumName: "Year 2026",
+        assetCount: 2,
+        hasSharedLink: true,
+      },
+    ]);
+    vi.mocked(listImmichAlbumShareUrls).mockRejectedValue(
+      new ImmichUnavailableError("http", "Immich returned HTTP 403", 403),
+    );
+
+    const response = await getAlbums(request("/api/admin/immich/albums"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      albums: [
+        {
+          id: albumId,
+          albumName: "Year 2026",
+          assetCount: 2,
+          hasSharedLink: true,
+          shareUrl: null,
         },
       ],
     });
@@ -127,6 +165,9 @@ describe("Immich admin routes", () => {
     vi.mocked(requireAdminSession).mockResolvedValue(adminSession);
     vi.mocked(checkRateLimit).mockResolvedValue(allowedRateLimit);
     vi.mocked(listImmichAlbums).mockRejectedValue(
+      new ImmichUnavailableError("unconfigured", "Immich is not configured"),
+    );
+    vi.mocked(listImmichAlbumShareUrls).mockRejectedValue(
       new ImmichUnavailableError("unconfigured", "Immich is not configured"),
     );
 
