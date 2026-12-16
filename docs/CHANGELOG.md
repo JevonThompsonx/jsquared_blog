@@ -11,7 +11,8 @@
 ### Immich album share links auto-fill (2026-12-15)
 
 - **Changed** the Immich albums route to read album share links (`sharedLink.read` is granted on the key) and return a `shareUrl` for each album. Selecting an album in the post editor now fills its public share URL; password-protected or expired links are skipped.
-- **Verified** the share-link mapping test (album id → `/share/<key>`, individual/protected/expired links skipped), albums route tests (share URL merged; a share-link failure still returns albums), and the picker auto-fill test. `cd web && pnpm run test` → 240 files / 1,928 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings).
+- **Added** `POST /api/admin/immich/albums/<albumId>/share-link` (admin-only, UUID-validated, 10 requests/min) and a "Create public share link" button in the editor. It creates an album link in Immich (`sharedLink.create`), allows downloads but not uploads, and fills the returned URL.
+- **Verified** the share-link mapping and create tests, albums route tests (share URL merged; share-link read failure still returns albums; create auth/validation/failure), and picker auto-fill and create tests. `cd web && pnpm run test` → 240 files / 1,934 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings).
 
 ### Round 2 — theme persistence, iOverlander removal, Immich album links (2026-12-15)
 

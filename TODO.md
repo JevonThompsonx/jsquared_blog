@@ -142,6 +142,12 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
       Verify: share-link mapping test; albums route test; picker test.
       Evidence: `GET /api/shared-links` now returns 200 (6 links, 4 album links). `cd web && pnpm exec vitest run tests/unit/immich-client.test.ts tests/unit/immich-routes.test.ts tests/unit/immich-album-link.test.tsx` → 3 files / 24 passed; full `pnpm run test` → 240 files / 1,928 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors.
 
+- [x] **Q-24 · Create Immich album share links from the editor** · P2 · done · requested 2026-12-15
+      Why: the owner wants the blog to create a share link when an album has none, instead of switching to Immich.
+      Scope: `createImmichAlbumShareLink` in `web/src/lib/immich/client.ts`, `POST /api/admin/immich/albums/[albumId]/share-link`, the create button in `immich-album-link.tsx`, tests.
+      Verify: client POST body/URL test; route auth, UUID, success and failure tests; picker create test.
+      Evidence: the key has `sharedLink.create` (an empty POST returns 400 validation, not 403). `cd web && pnpm exec vitest run tests/unit/immich-client.test.ts tests/unit/immich-routes.test.ts tests/unit/immich-album-link.test.tsx` → 3 files / 29 passed; full `pnpm run test` → 240 files / 1,934 tests passed; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors.
+
 ### P3 - larger or lower urgency
 
 - [ ] **Q-17 · Empty-database e2e suite** · P3 · open · from 2026-12-15 template-alignment pass

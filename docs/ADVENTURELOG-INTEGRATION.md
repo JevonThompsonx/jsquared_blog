@@ -118,16 +118,18 @@ featured/gallery/inline images and wishlist image fields. It uses
 `IMMICH_URL` + `IMMICH_API_KEY` (server-only, optional) and copies the chosen
 1920px preview into local media as WebP, so published pages never call Immich
 and never receive the key. The key needs `album.read`, `asset.read`,
-`asset.view` and, for album links, `sharedLink.read`; a dedicated blog key is
-preferred over reusing AdventureLog's. Deployed in release `20261215T065027`
-(commit `378a926`).
+`asset.view` and, for album links, `sharedLink.read`; `sharedLink.create` lets
+the editor create a missing album link. A dedicated blog key is preferred over
+reusing AdventureLog's. Deployed in release `20261215T065027` (commit
+`378a926`).
 
 The album list also backs an album-link attachment in the post editor
 (Advanced → Immich album, 2026-12-15), stored in `posts.external_gallery_url` /
 `external_gallery_label` and rendered as a pill link on the post. The albums
 route reads the album's public share link when the key allows it
-(`sharedLink.read`) and the editor fills it in on selection; password-protected
-or expired links are skipped, and `hasSharedLink` lets the editor warn when no
+(`sharedLink.read`) and the editor fills it in on selection; when an album has no
+link, the editor can create one (`sharedLink.create`). Password-protected or
+expired links are skipped, and `hasSharedLink` lets the editor warn when no
 public link exists yet.
 
 ### D5. Data ownership and the wishlist sync contract
