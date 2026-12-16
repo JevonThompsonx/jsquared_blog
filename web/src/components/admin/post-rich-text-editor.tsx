@@ -82,7 +82,7 @@ function MenuButton({
   return (
     <button
       aria-pressed={active}
-      className={`flex items-center justify-center rounded-md px-2.5 py-1.5 text-sm font-semibold transition-colors min-h-[2.5rem] min-w-[2.5rem] ${
+      className={`flex items-center justify-center rounded-md px-2 py-1 text-xs font-semibold transition-colors min-h-[2rem] min-w-[2rem] sm:text-sm ${
         active
           ? "bg-[var(--accent-soft)] text-[var(--accent)]"
           : "bg-[var(--card-bg)] text-[var(--text-primary)] hover:bg-[var(--accent-soft)]"
@@ -439,13 +439,14 @@ function EditorMenuBar({
       <div ref={sentinelRef} className="h-0 w-full" aria-hidden="true" />
       <div
         ref={toolbarRef}
-        className={`sticky z-20 border-b border-[var(--border)] bg-[var(--surface)] p-3 backdrop-blur-[12px] transition-[border-radius,box-shadow] ${
-          isStuck ? "rounded-none shadow-[var(--shadow)]" : "rounded-t-2xl"
+        className={`sticky top-2 z-30 bg-[var(--surface)] p-1.5 backdrop-blur-[12px] transition-[border-radius,box-shadow] sm:p-2 ${
+          isStuck
+            ? "rounded-xl border border-[var(--border)] shadow-[var(--shadow)]"
+            : "rounded-t-2xl border-b border-[var(--border)]"
         }`}
-        style={{ top: "calc(6rem + var(--admin-actions-height, 0px))" }}
       >
-        {/* Horizontally scrollable button row for mobile */}
-        <div className="flex items-center gap-1.5 overflow-x-auto [-webkit-overflow-scrolling:touch] sm:flex-wrap sm:gap-2 sm:overflow-x-visible">
+        {/* Horizontally scrollable on mobile, wrapping on larger screens */}
+        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto [-webkit-overflow-scrolling:touch] sm:flex-wrap sm:gap-1.5 sm:overflow-x-visible">
           {/* Group: Paragraph, H2, H3, H4 */}
           <MenuButton
             active={!editor.isActive("heading")}
