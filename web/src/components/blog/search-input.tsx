@@ -140,6 +140,7 @@ export function SearchInput({
   return (
     <div className={`space-y-6 ${className}`}>
       <form
+        action="/search"
         className="relative group mx-auto max-w-2xl"
         onSubmit={handleSubmit}
       >
@@ -150,6 +151,7 @@ export function SearchInput({
           autoFocus={autoFocus}
           className="search-input w-full rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] py-3.5 pl-5 pr-12 text-base shadow-sm transition-all focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10"
           id={inputId}
+          name="q"
           onChange={handleChange}
           placeholder={placeholder}
           type="search"
@@ -172,7 +174,7 @@ export function SearchInput({
 
       {showSuggestions && suggestions.length > 0 && (
         <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--text-secondary)] opacity-70">
+          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--text-secondary)]">
             Try searching for
           </p>
           <div className="flex flex-wrap justify-center gap-2.5">

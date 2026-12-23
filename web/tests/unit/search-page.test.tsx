@@ -34,10 +34,12 @@ vi.mock("@/components/blog/search-input", () => ({
     initialValue,
     placeholder,
     showSuggestions,
+    suggestions = [],
   }: {
     initialValue?: string;
     placeholder?: string;
     showSuggestions?: boolean;
+    suggestions?: string[];
   }) =>
     createElement(
       "div",
@@ -46,6 +48,7 @@ vi.mock("@/components/blog/search-input", () => ({
         "data-value": initialValue ?? "",
         "data-placeholder": placeholder ?? "",
         "data-suggestions": String(Boolean(showSuggestions)),
+        "data-terms": suggestions.join("|"),
       },
       "Search input shell",
     ),
@@ -55,7 +58,16 @@ vi.mock("@/server/queries/posts", () => ({
   listPublishedPosts: vi.fn(),
 }));
 
+vi.mock("@/server/dal/taxonomy-browse", () => ({
+  listAllCategoriesForBrowse: vi.fn(async () => []),
+  listAllTagsForBrowse: vi.fn(async () => []),
+}));
+
 import SearchPage, { dynamic } from "@/app/(blog)/search/page";
+import {
+  listAllCategoriesForBrowse,
+  listAllTagsForBrowse,
+} from "@/server/dal/taxonomy-browse";
 import { listPublishedPosts } from "@/server/queries/posts";
 
 const samplePost = {
@@ -96,7 +108,7 @@ describe("SearchPage", () => {
     expect(markup).toContain("Search adventures");
     expect(markup).toContain('data-testid="search-input"');
     expect(markup).toContain('data-value=""');
-    expect(markup).toContain('data-placeholder="Search stories… (⌘K)"');
+    expect(markup).toContain('data-placeholder="Search stories…"');
     expect(markup).toContain('data-suggestions="true"');
     expect(markup).toContain('data-testid="filtered-feed"');
     expect(markup).toContain('data-search=""');
@@ -113,6 +125,33 @@ describe("SearchPage", () => {
     expect(markup).toContain("Results for “Sierra”");
     expect(markup).toContain('data-value="Sierra"');
     expect(markup).toContain('data-search="Sierra"');
+  });
+
+  it("suggests only terms that lead to a published story", async () => {
+    const term = (name: string, postCount: number) => ({
+      id: name,
+      name,
+      slug: name.toLowerCase(),
+      description: null,
+      postCount,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    });
+    vi.mocked(listPublishedPosts).mockResolvedValue([samplePost]);
+    vi.mocked(listAllCategoriesForBrowse).mockResolvedValueOnce([
+      term("Van Life", 1),
+      term("Biking", 0),
+    ]);
+    vi.mocked(listAllTagsForBrowse).mockResolvedValueOnce([
+      term("Local", 3),
+      term("Luxury", 0),
+    ]);
+
+    const markup = renderToStaticMarkup(
+      await SearchPage({ searchParams: Promise.resolve({}) }),
+    );
+
+    expect(markup).toContain('data-terms="Local|Van Life"');
   });
 
   it("trims whitespace-only q params to an empty query and shows the start-search empty state", async () => {
@@ -139,7 +178,7 @@ describe("SearchPage", () => {
     expect(listPublishedPosts).toHaveBeenCalledWith(20, 0, "NowhereVille");
     expect(markup).toContain("No results for “NowhereVille”");
     expect(markup).toContain(
-      "Try a place name, a season, or a road-trip keyword",
+      "Try a place name, a category, or a broader keyword",
     );
   });
 });

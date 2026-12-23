@@ -18,7 +18,7 @@ vi.mock("@/server/dal/series", () => ({
 }));
 
 vi.mock("@/server/dal/profiles", () => ({
-  listPublicAuthorProfileIds: vi.fn(),
+  listPublishedAuthorProfileIds: vi.fn(),
 }));
 
 vi.mock("@/server/dal/travel", () => ({
@@ -33,7 +33,7 @@ import sitemap from "@/app/sitemap";
 import { listAdminCategories } from "@/server/dal/admin-posts";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";
 import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
-import { listPublicAuthorProfileIds } from "@/server/dal/profiles";
+import { listPublishedAuthorProfileIds } from "@/server/dal/profiles";
 import { listPublishedTrips } from "@/server/dal/travel";
 import { listPublishedPosts } from "@/server/queries/posts";
 import { listPublicWishlistDetailSlugs } from "@/server/queries/wishlist";
@@ -69,7 +69,7 @@ function emptyTaxonomy() {
   vi.mocked(listAdminCategories).mockResolvedValue([]);
   vi.mocked(listAllTagsWithCounts).mockResolvedValue([]);
   vi.mocked(listAllSeries).mockResolvedValue([]);
-  vi.mocked(listPublicAuthorProfileIds).mockResolvedValue([]);
+  vi.mocked(listPublishedAuthorProfileIds).mockResolvedValue([]);
   vi.mocked(listPublishedTrips).mockResolvedValue([]);
   vi.mocked(listPublicWishlistDetailSlugs).mockResolvedValue([]);
 }
@@ -115,7 +115,7 @@ describe("sitemap", () => {
   it("includes author, public wishlist detail, and published trip URLs", async () => {
     vi.mocked(listPublishedPosts).mockResolvedValue([]);
     emptyTaxonomy();
-    vi.mocked(listPublicAuthorProfileIds).mockResolvedValue([
+    vi.mocked(listPublishedAuthorProfileIds).mockResolvedValue([
       { userId: "user-1", updatedAt: new Date("2026-04-02T00:00:00.000Z") },
     ]);
     vi.mocked(listPublicWishlistDetailSlugs).mockResolvedValue([
@@ -184,6 +184,7 @@ describe("sitemap", () => {
         title: "Pacific Crest Trail",
         slug: "pct",
         description: null,
+        postCount: 2,
       },
     ]);
     vi.mocked(listPublishedPostsInSeries).mockResolvedValue([]);
@@ -244,7 +245,13 @@ describe("sitemap", () => {
       },
     ]);
     vi.mocked(listAllSeries).mockResolvedValue([
-      { id: "series-1", title: "PCT", slug: "pct", description: null },
+      {
+        id: "series-1",
+        title: "PCT",
+        slug: "pct",
+        description: null,
+        postCount: 1,
+      },
       { id: "series-2", title: "Empty", slug: "empty", description: null },
     ]);
     vi.mocked(listPublishedPostsInSeries).mockImplementation(
@@ -281,15 +288,14 @@ describe("sitemap", () => {
     expect(
       byUrl.get("https://jsquaredadventures.com/series/pct")?.lastModified,
     ).toEqual(new Date("2026-02-01T12:00:00.000Z"));
-    expect(
-      byUrl.get("https://jsquaredadventures.com/category/gear")?.lastModified,
-    ).toBeUndefined();
-    expect(
-      byUrl.get("https://jsquaredadventures.com/tag/empty")?.lastModified,
-    ).toBeUndefined();
-    expect(
-      byUrl.get("https://jsquaredadventures.com/series/empty")?.lastModified,
-    ).toBeUndefined();
+    // Archives without a published story are left out entirely.
+    expect(byUrl.has("https://jsquaredadventures.com/category/gear")).toBe(
+      false,
+    );
+    expect(byUrl.has("https://jsquaredadventures.com/tag/empty")).toBe(false);
+    expect(byUrl.has("https://jsquaredadventures.com/series/empty")).toBe(
+      false,
+    );
     expect(
       byUrl.get("https://jsquaredadventures.com/about")?.lastModified,
     ).toBeUndefined();

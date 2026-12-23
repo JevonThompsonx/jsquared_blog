@@ -5,7 +5,7 @@ import { PostSongMetadata } from "@/components/blog/post-song-metadata";
 
 describe("PostSongMetadata", () => {
   describe("Spotify track URL", () => {
-    it("renders an embedded Spotify iframe for a track URL", () => {
+    it("offers a load button instead of an iframe for a track URL", () => {
       const markup = renderToStaticMarkup(
         <PostSongMetadata
           song={{
@@ -16,16 +16,15 @@ describe("PostSongMetadata", () => {
         />,
       );
 
-      expect(markup).toContain("<iframe");
+      // Nothing is requested from Spotify until the reader loads the player.
+      expect(markup).not.toContain("<iframe");
+      expect(markup).toContain("Load Spotify player");
       expect(markup).toContain(
-        "open.spotify.com/embed/track/4bHsxqR3GMjc5K5kKkXmBl",
+        'href="https://open.spotify.com/track/4bHsxqR3GMjc5K5kKkXmBl"',
       );
-      expect(markup).toContain('title="Holocene by Bon Iver on Spotify"');
-      // Should NOT render the old text-link fallback
-      expect(markup).not.toContain('rel="noopener noreferrer"');
     });
 
-    it("renders an embedded Spotify iframe for a playlist URL", () => {
+    it("offers a load button instead of an iframe for a playlist URL", () => {
       const markup = renderToStaticMarkup(
         <PostSongMetadata
           song={{
@@ -36,10 +35,8 @@ describe("PostSongMetadata", () => {
         />,
       );
 
-      expect(markup).toContain("<iframe");
-      expect(markup).toContain(
-        "open.spotify.com/embed/playlist/37i9dQZF1DX4WYpdgoIcn6",
-      );
+      expect(markup).not.toContain("<iframe");
+      expect(markup).toContain("Load Spotify player");
     });
 
     it("uses the compact 152px height for tracks and larger 352px for playlists", () => {
@@ -62,8 +59,8 @@ describe("PostSongMetadata", () => {
         />,
       );
 
-      expect(trackMarkup).toContain('height="152"');
-      expect(playlistMarkup).toContain('height="352"');
+      expect(trackMarkup).toContain("min-height:152px");
+      expect(playlistMarkup).toContain("min-height:352px");
     });
 
     it("renders a Spotify embed when the URL is present even without title or artist fields", () => {
@@ -77,8 +74,7 @@ describe("PostSongMetadata", () => {
         />,
       );
 
-      expect(markup).toContain("<iframe");
-      expect(markup).toContain("Spotify player");
+      expect(markup).toContain("Load Spotify player");
     });
   });
 

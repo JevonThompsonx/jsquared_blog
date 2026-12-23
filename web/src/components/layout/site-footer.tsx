@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PrivacyChoicesButton } from "@/components/consent/privacy-choices-button";
 import { NewsletterSignupForm } from "@/components/blog/newsletter-signup-form";
 
 type FooterLink = {
@@ -147,6 +148,9 @@ export function SiteFooter() {
                   <FooterLinkItem link={link} />
                 </li>
               ))}
+              <li>
+                <PrivacyChoicesButton className={footerLinkClass} />
+              </li>
             </ul>
           </div>
         </div>

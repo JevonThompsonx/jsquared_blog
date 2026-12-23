@@ -185,7 +185,7 @@ export default function AboutPage() {
             <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-lg">
               <div className="relative h-56 w-full">
                 <Image
-                  src="/images/tiddies.webp"
+                  src="/images/jessica.webp"
                   alt="Jessica"
                   fill
                   className="object-cover rounded-t-2xl"

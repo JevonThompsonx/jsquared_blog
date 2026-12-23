@@ -5,17 +5,11 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/blog/page-hero";
 import { TaxonomyCard } from "@/components/blog/taxonomy-card";
 import { absoluteUrl } from "@/lib/seo";
-import {
-  listAllSeries,
-  listPublishedPostsInSeries,
-  type SeriesRecord,
-} from "@/server/dal/series";
+import { listAllSeries } from "@/server/dal/series";
 import {
   listAllCategoriesForBrowse,
   listAllTagsForBrowse,
 } from "@/server/dal/taxonomy-browse";
-
-type SeriesWithCount = SeriesRecord & { postCount: number };
 
 export const metadata: Metadata = {
   title: "Explore",
@@ -24,24 +18,20 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteUrl("/explore") },
 };
 
-async function attachPostCounts(
-  seriesList: SeriesRecord[],
-): Promise<SeriesWithCount[]> {
-  return Promise.all(
-    seriesList.map(async (series) => {
-      const posts = await listPublishedPostsInSeries(series.id);
-      return { ...series, postCount: posts.length };
-    }),
-  );
+/** Readers only see archives that lead to at least one published story. */
+function withStories<T extends { postCount?: number }>(items: T[]): T[] {
+  return items.filter((item) => (item.postCount ?? 0) > 0);
 }
 
 export default async function ExplorePage() {
-  const [categories, tags, rawSeries] = await Promise.all([
+  const [allCategories, allTags, allSeries] = await Promise.all([
     listAllCategoriesForBrowse(),
     listAllTagsForBrowse(),
     listAllSeries(),
   ]);
-  const seriesList = await attachPostCounts(rawSeries);
+  const categories = withStories(allCategories);
+  const tags = withStories(allTags);
+  const seriesList = withStories(allSeries);
 
   return (
     <main
@@ -69,8 +59,7 @@ export default async function ExplorePage() {
               ·
             </span>
             <span className="text-[var(--text-secondary)]">
-              {seriesList.length}{" "}
-              {seriesList.length === 1 ? "series" : "series"}
+              {seriesList.length} series
             </span>
           </>
         }
@@ -193,7 +182,7 @@ export default async function ExplorePage() {
                 key={series.id}
                 kind="series"
                 name={series.title}
-                postCount={series.postCount}
+                postCount={series.postCount ?? 0}
                 slug={series.slug}
               />
             ))}

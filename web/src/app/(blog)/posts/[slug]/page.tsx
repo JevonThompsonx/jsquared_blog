@@ -20,7 +20,6 @@ import { PostTravelLinks } from "@/components/blog/post-travel-links";
 import { PostSongMetadata } from "@/components/blog/post-song-metadata";
 import { ProseContent } from "@/components/blog/prose-content";
 import { ReadingProgressBar } from "@/components/blog/reading-progress-bar";
-import { PostViewTracker } from "@/components/blog/post-view-tracker";
 import {
   htmlToPlainText,
   processHeadings,
@@ -213,7 +212,6 @@ export default async function PostPage({ params }: PostPageProps) {
       tabIndex={-1}
     >
       <PostHead params={params} />
-      <PostViewTracker postId={post.id} />
 
       <ReadingProgressBar />
       <div className="container mx-auto mt-4 max-w-4xl px-4 sm:mt-6 sm:px-6 lg:px-8">
@@ -298,8 +296,6 @@ export default async function PostPage({ params }: PostPageProps) {
               />
               <span className="text-[var(--border)]">·</span>
               <span>{readingTime} min read</span>
-              <span className="text-[var(--border)]">·</span>
-              <span>{post.viewCount ?? 0} views</span>
             </div>
 
             {/* Title */}
@@ -352,6 +348,10 @@ export default async function PostPage({ params }: PostPageProps) {
                 zoom={locationData.zoom}
               />
               <PostLinks links={post.links ?? []} />
+            </div>
+          ) : post.links && post.links.length > 0 ? (
+            <div className="border-t border-[var(--border)] px-5 pb-8 pt-2 sm:px-10">
+              <PostLinks links={post.links} />
             </div>
           ) : null}
 

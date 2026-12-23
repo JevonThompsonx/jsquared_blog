@@ -1,17 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { Lora } from "next/font/google";
 import { cookies, headers } from "next/headers";
-import Script from "next/script";
-import { preconnect } from "react-dom";
 
 import { parseThemeCookie, THEME_COOKIE } from "@/lib/theme";
 
+import { ConsentBanner } from "@/components/consent/consent-banner";
+import { PlausibleAnalytics } from "@/components/consent/plausible-analytics";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { AppProviders } from "@/components/providers/app-providers";
 import { ServiceWorkerRegistry } from "@/components/pwa-registry";
 import { BackToTop } from "@/components/ui/back-to-top";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
-import { ResourceHints } from "@/components/seo/resource-hints";
 
 import "./globals.css";
 
@@ -85,11 +84,6 @@ export default async function RootLayout({
     cookieStore.get(THEME_COOKIE)?.value,
   );
 
-  // Warm the image CDN connection before the hero/card images are discovered.
-  // Self-hosted media is served from this origin, so no third-party preconnect
-  // is needed once legacy Cloudinary URLs are migrated.
-  preconnect("https://jsquaredadventures.com", { crossOrigin: "anonymous" });
-
   return (
     <html lang="en" className={lora.variable} data-scroll-behavior="smooth">
       <body className="antialiased">
@@ -104,20 +98,16 @@ export default async function RootLayout({
         </AppProviders>
         <SiteFooter />
         <SiteJsonLd />
-        <ResourceHints />
         <BackToTop />
+        <ConsentBanner />
         <ServiceWorkerRegistry />
         {process.env.NODE_ENV === "production" ? (
-          <Script
-            data-api="https://plausible.io/api/event"
-            data-domain={
+          <PlausibleAnalytics
+            domain={
               process.env.NEXT_PUBLIC_SITE_URL
                 ? new URL(process.env.NEXT_PUBLIC_SITE_URL).hostname
                 : "jsquaredadventures.com"
             }
-            defer
-            src="https://plausible.io/js/script.js"
-            strategy="afterInteractive"
           />
         ) : null}
       </body>

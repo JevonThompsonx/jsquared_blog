@@ -247,8 +247,6 @@ export default async function PreviewPage({
               />
               <span className="text-[var(--border)]">·</span>
               <span>{readingTime} min read</span>
-              <span className="text-[var(--border)]">·</span>
-              <span>{post.viewCount ?? 0} views</span>
             </div>
 
             <h1 className="mt-3 text-balance text-3xl font-bold leading-[1.1] tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">

@@ -185,7 +185,7 @@ function AvatarDisplay({
         ...style,
         fontSize: size * 0.35,
         fontWeight: 700,
-        color: "white",
+        color: "var(--on-primary)",
       }}
     >
       {initials}

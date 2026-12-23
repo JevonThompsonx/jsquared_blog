@@ -41,4 +41,26 @@ describe("HomePostCard", () => {
     expect(markup).toContain("Summer 2026");
     expect(markup).not.toContain("Winter 2026");
   });
+
+  it.each(["hover", "split-horizontal", "split-vertical"] as const)(
+    "renders a local fallback for a %s post without a photo",
+    (layoutType) => {
+      const markup = renderToStaticMarkup(
+        <HomePostCard post={makePost({ imageUrl: null, layoutType })} />,
+      );
+
+      expect(markup).toContain("card-image-fallback");
+      expect(markup).not.toContain("<img");
+      expect(markup).not.toContain("placehold.co");
+    },
+  );
+
+  it("links an uncategorised post to the explore page, not a dead archive", () => {
+    const markup = renderToStaticMarkup(
+      <HomePostCard post={makePost({ category: null, categorySlug: null })} />,
+    );
+
+    expect(markup).toContain('href="/explore"');
+    expect(markup).not.toContain("/category/general");
+  });
 });

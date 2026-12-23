@@ -246,8 +246,18 @@ code or raw tokens. Revoke the session and delete the fixture after smoke.
 
 Set `E2E_POST_SLUG` to a published post slug for content-gate tests. Capture an
 optional WorkOS admin fixture with `pnpm run e2e:capture-workos-state`; it writes
-`playwright/.auth/admin.json` plus origin metadata. No public password fixture or
-`seed:e2e` command remains.
+`playwright/.auth/admin.json` plus origin metadata. No public password fixture
+remains.
+
+`pnpm run seed:e2e` fills an empty, migrated SQLite file with public fixtures. It
+refuses remote databases and any database that already has users:
+
+```bash
+cd web
+export TURSO_DATABASE_URL=file:/tmp/e2e.db
+export NEXT_PUBLIC_STADIA_MAPS_API_KEY=dummy
+pnpm run db:migrate:node && pnpm run seed:e2e && pnpm run test:e2e
+```
 
 ### Wishlist Places
 

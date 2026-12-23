@@ -231,7 +231,7 @@ export function SiteHeader() {
               key={`desktop-search:${pathname}:${currentSearch}`}
               name="q"
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search stories… (⌘K)"
+              placeholder="Search stories…"
               ref={searchInputRef}
               type="search"
             />

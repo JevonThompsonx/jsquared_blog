@@ -8,6 +8,23 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Site audit: what it promises against what it does (2026-12-23)
+
+- **Fixed** link styling site-wide: an unlayered `a { color: inherit }` rule overrode every Tailwind text colour and hover underline on links.
+- **Fixed** post cards without a photo. The fallback pointed at `placehold.co`, which `next/image` rejects, so the homepage crashed in development. Cards now show a local gradient. Uncategorised posts link to Explore instead of a missing archive.
+- **Fixed** the map worker, which was MapLibre 6.19.0 running against a newer library. It is now the 6.22.0 file, and a test keeps the two in step.
+- **Fixed** search results that stayed hidden without JavaScript, and made the page's search form work without it. The map and search `loading.tsx` skeletons caused it and are gone.
+- **Fixed** dark-mode contrast (404, error and avatars), undersized date buttons, a clipped search placeholder, and Enter keys in the admin editor that fired while composing Japanese, Chinese or Korean text.
+- **Added** the consent banner (T3.2a). Analytics, browser error reports, maps and media load only with permission or a click. The site no longer opens connections to Stadia and Cloudinary on every page.
+- **Added** each author's stories to their page, place names to search, and outside links to posts without a map.
+- **Changed** Explore, the sitemap and search suggestions to show only categories, tags, series and authors with published stories. Empty archives are `noindex`.
+- **Changed** `/privacy` to match reality: removed false Cloudflare Access claims, and disclosed YouTube, Vimeo and the Cloudflare Web Analytics beacon.
+- **Removed** view counting (owner decision 2026-12-15): endpoint, tracker, cookies and displays. The `view_count` column stays.
+- **Security** merged the grouped dependency update (GitHub PR #96) and overrode `domutils`. `pnpm audit --prod` went from 2 high and 7 moderate to 0 high and 3 moderate, all through `@sentry/nextjs`. Releases younger than seven days were held back (`next`, `eslint-config-next`, `@next/bundle-analyzer`, `@cloudflare/vite-plugin`).
+- **Added** `pnpm run seed:e2e` and `public-pages-quality.spec.ts` (axe in both themes, no sideways scroll at 320, 768 and 1280 px, no third party before consent, reading without JavaScript).
+- **Added** `.mwgrc`, which opts this repository out of telemetry from Google's Modern Web Guidance tool. That tool's guides informed this pass.
+- **Verified** `pnpm run test` → 229 files / 1,915 tests; `pnpm run test:e2e` → 61 passed, 16 skipped (admin fixture needed); `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `pnpm run build:node` succeeds.
+
 ### Test suite prune (2026-12-16)
 
 - **Removed** 15 unit test files that could not catch a real regression, after auditing all 240: exact duplicates (`account-saved-tab` vs the superset `saved-posts-tab`; the categories/tags/series redirect tests vs the table-driven `explore-redirects`), tautologies (E2E fixture constants asserted against their own literals, loading-skeleton CSS class names, static-page prose regexes), dead-deployment config parity (Vercel cron schedules, on a suspended rollback path), CI YAML string mirrors, dependency-version policy checks, and test-harness internals already covered by the effective Playwright config tests.

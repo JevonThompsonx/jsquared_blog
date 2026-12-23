@@ -17,7 +17,7 @@ import {
   parsePageParam,
   POSTS_PER_PAGE,
 } from "@/lib/pagination";
-import { buildAlternates } from "@/lib/seo";
+import { buildAlternates, NOINDEX_EMPTY_ARCHIVE } from "@/lib/seo";
 import { getCategoryFeedHref, getCategoryHref, slugify } from "@/lib/utils";
 import { getCategoryNameBySlug } from "@/server/dal/categories";
 import { countPublishedPostsByCategory } from "@/server/dal/posts";
@@ -71,8 +71,11 @@ export async function generateMetadata({
     notFound();
   }
 
+  const postCount = await countPublishedPostsByCategory(label);
+
   return {
     title: displayName,
+    ...(postCount === 0 ? { robots: NOINDEX_EMPTY_ARCHIVE } : {}),
     description: `Explore all ${displayName} adventures on J²Adventures.`,
     alternates: buildAlternates(
       getFeedPageHref(getCategoryHref(label), page),

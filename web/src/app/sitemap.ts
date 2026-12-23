@@ -10,7 +10,7 @@ import {
 } from "@/lib/utils";
 import { listAdminCategories } from "@/server/dal/admin-posts";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";
-import { listPublicAuthorProfileIds } from "@/server/dal/profiles";
+import { listPublishedAuthorProfileIds } from "@/server/dal/profiles";
 import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
 import { listPublishedTrips } from "@/server/dal/travel";
 import { listPublishedPosts } from "@/server/queries/posts";
@@ -109,7 +109,7 @@ async function getSeriesLastModified(seriesId: string): Promise<Date | null> {
 
 async function listAuthorEntries(): Promise<MetadataRoute.Sitemap> {
   try {
-    const authors = await listPublicAuthorProfileIds();
+    const authors = await listPublishedAuthorProfileIds();
     return authors.map((author) => ({
       url: `${SITE_URL}/author/${encodeURIComponent(author.userId)}`,
       lastModified: toDate(author.updatedAt) ?? undefined,
@@ -159,10 +159,6 @@ async function listTripEntries(): Promise<MetadataRoute.Sitemap> {
     return [];
   }
 }
-
-// One sitemap file may hold up to 50k URLs; this blog is far below that, so a
-// single call returns every published post instead of the old 100-post cap.
-const SITEMAP_POST_LIMIT = 50_000;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await listPostsForSitemap();
@@ -233,29 +229,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       listAllSeries(),
     ]);
 
-    const categoryEntries: MetadataRoute.Sitemap = categories.map(
-      (category) => ({
+    // Only archives with at least one published post are worth crawling: an
+    // empty archive is a thin page and is marked noindex.
+    const categoryEntries: MetadataRoute.Sitemap = categories
+      .filter((category) => categoryLastModified.has(category.name))
+      .map((category) => ({
         url: `${SITE_URL}${getCategoryHref(category.slug)}`,
         lastModified: categoryLastModified.get(category.name),
         changeFrequency: "weekly",
         priority: 0.6,
-      }),
-    );
+      }));
 
-    const tagEntries: MetadataRoute.Sitemap = tags.map((tag) => ({
-      url: `${SITE_URL}${getTagHref(tag.slug)}`,
-      lastModified: tagLastModified.get(tag.slug),
-      changeFrequency: "weekly",
-      priority: 0.5,
-    }));
+    const tagEntries: MetadataRoute.Sitemap = tags
+      .filter((tag) => tagLastModified.has(tag.slug))
+      .map((tag) => ({
+        url: `${SITE_URL}${getTagHref(tag.slug)}`,
+        lastModified: tagLastModified.get(tag.slug),
+        changeFrequency: "weekly",
+        priority: 0.5,
+      }));
 
     const seriesEntries: MetadataRoute.Sitemap = await Promise.all(
-      allSeries.map(async (series) => ({
-        url: `${SITE_URL}${getSeriesHref(series.slug)}`,
-        lastModified: (await getSeriesLastModified(series.id)) ?? undefined,
-        changeFrequency: "monthly",
-        priority: 0.5,
-      })),
+      allSeries
+        .filter((series) => (series.postCount ?? 0) > 0)
+        .map(async (series) => ({
+          url: `${SITE_URL}${getSeriesHref(series.slug)}`,
+          lastModified: (await getSeriesLastModified(series.id)) ?? undefined,
+          changeFrequency: "monthly" as const,
+          priority: 0.5,
+        })),
     );
 
     taxonomyEntries = [...categoryEntries, ...tagEntries, ...seriesEntries];

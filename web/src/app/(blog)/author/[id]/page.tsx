@@ -9,9 +9,12 @@ import {
   countCommentsByUserId,
   listCommentsByUserId,
 } from "@/server/dal/comments";
+import { listPublishedPostsByAuthorId } from "@/server/dal/posts";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
+import { PostDate } from "@/components/blog/post-date";
 import { getInitials } from "@/lib/display-utils";
 import { absoluteUrl } from "@/lib/seo";
+import { getPostDates } from "@/lib/post-dates";
 import { getPostHref } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
@@ -62,6 +65,8 @@ const AVATAR_PRESETS: AvatarPreset[] = [
     path: "M12 3v2M12 19v2M3 12H1M23 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
   },
 ];
+
+const MAX_AUTHOR_STORIES = 20;
 
 const authorParamsSchema = z.object({
   id: z
@@ -135,7 +140,7 @@ function ProfileAvatar({
         background: "var(--primary)",
         fontSize: size * 0.35,
         fontWeight: 700,
-        color: "white",
+        color: "var(--on-primary)",
       }}
     >
       {initials}
@@ -165,10 +170,16 @@ export async function generateMetadata({
     notFound();
   }
 
+  const authoredPosts = await listPublishedPostsByAuthorId(id, 1);
+
   return {
     title: profile.displayName,
     description:
       profile.bio ?? `${profile.displayName}'s activity on J²Adventures.`,
+    // Reader profiles stay reachable from comments but out of search engines.
+    ...(authoredPosts.length === 0
+      ? { robots: { index: false, follow: true } }
+      : {}),
     alternates: {
       canonical: absoluteUrl(`/author/${encodeURIComponent(profile.userId)}`),
     },
@@ -210,9 +221,10 @@ export default async function AuthorProfilePage({
 
   const { id } = paramsParse.data;
 
-  const [profile, recentComments, totalComments, totalLikes] =
+  const [profile, stories, recentComments, totalComments, totalLikes] =
     await Promise.all([
       getPublicAuthorProfileById(id),
+      listPublishedPostsByAuthorId(id, MAX_AUTHOR_STORIES),
       listCommentsByUserId(id, 20),
       countCommentsByUserId(id),
       countCommentLikesByUserId(id),
@@ -279,6 +291,49 @@ export default async function AuthorProfilePage({
             </div>
           </div>
         </section>
+
+        {stories.length > 0 ? (
+          <section aria-labelledby="author-stories-heading" className="mt-8">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+              Stories
+            </p>
+            <h2
+              className="mt-1 text-xl font-bold text-[var(--text-primary)]"
+              id="author-stories-heading"
+            >
+              Written by {profile.displayName}
+            </h2>
+            <ul className="mt-4 flex flex-col gap-3">
+              {stories.map((story) => (
+                <li
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 shadow-sm"
+                  key={story.id}
+                >
+                  <Link
+                    className="text-base font-bold text-[var(--accent)] hover:underline"
+                    href={getPostHref(story)}
+                  >
+                    {story.title}
+                  </Link>
+                  {story.excerpt ? (
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {story.excerpt}
+                    </p>
+                  ) : null}
+                  <PostDate
+                    className="mt-2 block text-xs text-[var(--text-secondary)]"
+                    dateString={
+                      getPostDates({
+                        createdAt: story.createdAt.toISOString(),
+                        publishedAt: story.publishedAt?.toISOString() ?? null,
+                      }).published
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {/* Activity feed */}
         <section className="mt-8">

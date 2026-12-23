@@ -12,7 +12,6 @@ type CdnImageProps = Omit<ImageProps, "loader">;
 const OPTIMIZABLE_HOSTS = [
   "res.cloudinary.com",
   "cloudinary.com",
-  "placehold.co",
   "images.unsplash.com",
   "imagedelivery.net",
   "supabase.co",

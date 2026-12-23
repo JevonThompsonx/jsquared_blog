@@ -209,7 +209,6 @@ wishlist_places --1:1--> posts (linkedPostId)
 | POST   | `/api/posts/[postId]/comments`   | WorkOS session (required) | Add comment or reply                  |
 | GET    | `/api/posts/[postId]/bookmark`   | WorkOS session (optional) | Check bookmark status                 |
 | POST   | `/api/posts/[postId]/bookmark`   | WorkOS session            | Toggle bookmark                       |
-| POST   | `/api/posts/[postId]/view`       | None                      | Increment view count (cookie-deduped) |
 | POST   | `/api/comments/[commentId]/like` | WorkOS session            | Like a comment                        |
 | DELETE | `/api/comments/[commentId]`      | WorkOS session            | Delete own comment                    |
 | GET    | `/api/bookmarks`                 | WorkOS session            | List user's bookmarks                 |

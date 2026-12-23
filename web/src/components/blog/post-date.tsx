@@ -67,7 +67,7 @@ export function PostDate({
 
   return (
     <button
-      className={`cursor-pointer rounded-sm transition-colors hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${className ?? ""}`}
+      className={`min-h-6 cursor-pointer rounded-sm transition-colors hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${className ?? ""}`}
       onClick={toggle}
       title={
         format === "relative"

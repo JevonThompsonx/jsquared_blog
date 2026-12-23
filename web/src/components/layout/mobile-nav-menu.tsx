@@ -80,7 +80,7 @@ export function MobileNavMenu({
                 key={`mobile-search:${pathname}:${currentSearch}`}
                 name="q"
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search stories… (⌘K)"
+                placeholder="Search stories…"
                 type="search"
               />
               <button

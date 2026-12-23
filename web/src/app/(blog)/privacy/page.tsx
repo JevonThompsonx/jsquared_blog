@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PrivacyChoicesButton } from "@/components/consent/privacy-choices-button";
 import { SITE_URL } from "@/lib/utils";
 
 const CONTACT_EMAIL = "blog@jsquaredadventures.com";
-const EFFECTIVE_DATE = "December 14, 2026";
+const EFFECTIVE_DATE = "December 23, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -26,27 +27,6 @@ const cookies: ReadonlyArray<{
     purpose: "Remembers your light/dark theme preference.",
     lifetime: "1 year",
     essential: "Preference",
-  },
-  {
-    name: "j2-viewer-id",
-    purpose:
-      "Random, pseudonymous identifier used to avoid counting the same reader twice in a post's view count.",
-    lifetime: "8 hours",
-    essential: "Anonymous analytics",
-  },
-  {
-    name: "j2-viewed-post-*",
-    purpose:
-      "Marks that this browser has already counted a view for a specific post.",
-    lifetime: "8 hours",
-    essential: "Anonymous analytics",
-  },
-  {
-    name: "CF_AppSession",
-    purpose:
-      "Cloudflare Access session. Only set after an allowlisted admin signs in to /admin; public readers never receive it.",
-    lifetime: "24 hours",
-    essential: "Admin sign-in",
   },
   {
     name: "wos-session",
@@ -80,11 +60,11 @@ const cookies: ReadonlyArray<{
 const thirdParties: ReadonlyArray<{ name: string; role: string }> = [
   {
     name: "Cloudflare",
-    role: "TLS, DNS, Tunnel, bot/WAF protection, and the Access gate on /admin.",
+    role: "TLS, DNS, Tunnel, bot/WAF protection, and Cloudflare Web Analytics: a cookieless page-performance beacon that Cloudflare adds to pages.",
   },
   {
     name: "Self-hosted database (our server)",
-    role: "SQLite database for posts, comments, bookmarks, profiles, and view counts. It runs on infrastructure we control and is not shared with a third party.",
+    role: "SQLite database for posts, comments, bookmarks, and profiles. It runs on infrastructure we control and is not shared with a third party.",
   },
   {
     name: "WorkOS AuthKit",
@@ -112,19 +92,23 @@ const thirdParties: ReadonlyArray<{ name: string; role: string }> = [
   },
   {
     name: "Sentry",
-    role: "Error monitoring. Configured with sendDefaultPii=false; replays mask all text, inputs, and media.",
+    role: "Browser error monitoring, only if you allow it. Configured with sendDefaultPii=false; replays mask all text, inputs, and media.",
   },
   {
     name: "Plausible Analytics",
-    role: "Cookieless, aggregate page analytics loaded from plausible.io. It does not set cookies or build a cross-site profile.",
+    role: "Cookieless, aggregate page analytics loaded from plausible.io, only if you allow it. It does not set cookies or build a cross-site profile.",
   },
   {
     name: "Stadia Maps and OpenStreetMap",
-    role: "Map tiles and place search. These services receive the map viewport and your IP address when you open a map.",
+    role: "Map tiles and place search. They receive the map viewport and your IP address when you press Load map, or automatically if you allow maps and media.",
   },
   {
     name: "Spotify",
-    role: "Only on posts with a song block. The embed loads from open.spotify.com and may set Spotify's own cookies.",
+    role: "Only on posts with a song block, after you load the player or allow maps and media. The embed comes from open.spotify.com and may set Spotify's own cookies.",
+  },
+  {
+    name: "YouTube and Vimeo",
+    role: "Only on posts with a video, after you load the video or allow maps and media. Players come from youtube-nocookie.com and player.vimeo.com.",
   },
 ];
 
@@ -164,12 +148,14 @@ export default function PrivacyPage() {
               Analytics
             </h2>
             <p className="mt-3">
-              We use <strong>Plausible Analytics</strong> to understand which
-              stories people read. It is cookieless, does not fingerprint your
-              device, and does not track you across other websites. The script
-              loads directly from <code>plausible.io</code>, and the aggregate
-              numbers live in Plausible&apos;s dashboard. We do not use Google
-              Analytics, advertising pixels, or retargeting tags.
+              If you allow it, we use <strong>Plausible Analytics</strong> to
+              understand which stories people read. It is cookieless, does not
+              fingerprint your device, and does not track you across other
+              websites. The script loads from <code>plausible.io</code> only
+              after you agree. Cloudflare, which delivers this site, also adds
+              its own cookieless performance beacon. We do not count views per
+              reader, and we do not use Google Analytics, advertising pixels, or
+              retargeting tags.
             </p>
           </section>
 
@@ -181,10 +167,16 @@ export default function PrivacyPage() {
               Cookies we set
             </h2>
             <p className="mt-3">
-              We keep cookies to the minimum needed for preferences, anonymous
-              view deduplication, and admin sign-in. There is no advertising or
-              cross-site tracking cookie, so there is no consent banner to
-              click.
+              We keep cookies to the minimum needed for your theme choice and
+              sign-in. There is no advertising or cross-site tracking cookie.
+              Analytics, browser error reports, and automatic maps and media
+              stay off until you allow them.
+            </p>
+            <p className="mt-3">
+              Your answer is stored only in this browser, in localStorage under{" "}
+              <code>j2_consent</code>, and we ask again after six months.{" "}
+              <PrivacyChoicesButton className="font-semibold text-[var(--accent)] underline" />{" "}
+              reopens the settings at any time.
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
@@ -226,9 +218,6 @@ export default function PrivacyPage() {
             <p className="mt-4 text-sm">
               Reader sign-in uses an HttpOnly session cookie set by our own
               server. JavaScript cannot read it; clearing cookies signs you out.
-              The view tracker also writes a
-              <code> j2-viewed-post:&lt;id&gt; </code> marker to sessionStorage
-              for the current tab so a single read is counted once.
             </p>
             <h3 className="mt-8 text-lg font-bold text-[var(--text-primary)]">
               What we do not use
@@ -353,8 +342,8 @@ export default function PrivacyPage() {
               Security and retention
             </h2>
             <p className="mt-3">
-              Traffic is served over HTTPS with HSTS. Admin pages sit behind
-              Cloudflare Access and are limited to the site owners. Rate-limit
+              Traffic is served over HTTPS with HSTS. Admin pages require a
+              recent sign-in and are limited to the site owners. Rate-limit
               records store a hashed request identifier for a short window
               rather than a raw IP address. Error reports are configured not to
               include request bodies, headers, cookies, or session-replay text.

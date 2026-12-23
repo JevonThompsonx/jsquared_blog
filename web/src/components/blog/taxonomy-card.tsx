@@ -109,11 +109,7 @@ export function TaxonomyCard({
           <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-secondary)]">
             {description}
           </p>
-        ) : (
-          <p className="text-sm italic text-[var(--text-secondary)]/70">
-            No description yet.
-          </p>
-        )}
+        ) : null}
       </Link>
     </li>
   );

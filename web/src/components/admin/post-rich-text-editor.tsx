@@ -23,6 +23,7 @@ import {
   type TiptapImageAltWarning,
 } from "@/lib/content";
 import { ThoughtsBlock } from "@/lib/tiptap/thoughts-block";
+import { isPlainEnter } from "@/lib/keyboard";
 
 type EditorUploadResponse = {
   error?: string;
@@ -716,7 +717,7 @@ function EditorMenuBar({
               className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] sm:min-w-[14rem]"
               onChange={(event) => setLinkDraft(event.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") applyLink();
+                if (isPlainEnter(e.nativeEvent)) applyLink();
               }}
               placeholder="https://example.com"
               value={linkDraft}
@@ -756,7 +757,7 @@ function EditorMenuBar({
                 className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)]"
                 onChange={(e) => setImageDraftAlt(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") insertImage();
+                  if (isPlainEnter(e.nativeEvent)) insertImage();
                 }}
                 placeholder="Alt text (optional)"
                 value={imageDraftAlt}

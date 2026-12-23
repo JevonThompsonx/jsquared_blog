@@ -209,6 +209,9 @@ export async function searchPublishedPostRecords(
     sql`LOWER(COALESCE(${posts.contentPlainText}, '')) LIKE LOWER(${pattern}) ESCAPE '\\'`,
     sql`LOWER(${categories.name}) LIKE LOWER(${pattern}) ESCAPE '\\'`,
     sql`LOWER(${tags.name}) LIKE LOWER(${pattern}) ESCAPE '\\'`,
+    capabilities.locationName
+      ? sql`LOWER(COALESCE(${posts.locationName}, '')) LIKE LOWER(${pattern}) ESCAPE '\\'`
+      : undefined,
   );
 
   return db
@@ -576,19 +579,34 @@ export async function getAnyPostRecordById(
   return rows[0] ?? null;
 }
 
-export async function incrementPostViewCount(postId: string): Promise<void> {
-  if (!(await hasPostViewCountColumn())) {
-    return;
-  }
+export type AuthoredPostRecord = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  publishedAt: Date | null;
+  createdAt: Date;
+};
 
+export async function listPublishedPostsByAuthorId(
+  authorId: string,
+  limit: number,
+): Promise<AuthoredPostRecord[]> {
   const db = getDb();
 
-  await db
-    .update(posts)
-    .set({
-      viewCount: sql`${posts.viewCount} + 1`,
+  return db
+    .select({
+      id: posts.id,
+      title: posts.title,
+      slug: posts.slug,
+      excerpt: posts.excerpt,
+      publishedAt: posts.publishedAt,
+      createdAt: posts.createdAt,
     })
-    .where(and(eq(posts.id, postId), eq(posts.status, "published")));
+    .from(posts)
+    .where(and(eq(posts.authorId, authorId), eq(posts.status, "published")))
+    .orderBy(desc(posts.publishedAt), desc(posts.createdAt))
+    .limit(limit);
 }
 
 export async function listImagesForPost(

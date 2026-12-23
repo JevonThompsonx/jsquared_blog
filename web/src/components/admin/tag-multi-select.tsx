@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { isPlainEnter } from "@/lib/keyboard";
 
 type TagOption = { id: string; name: string; slug: string };
 
@@ -84,7 +85,7 @@ export function TagMultiSelect({
           className="min-w-0 flex-1 rounded-md border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)] shadow-sm focus:border-[var(--primary)] focus:ring focus:ring-[var(--primary)] focus:ring-opacity-50"
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
+            if (isPlainEnter(e.nativeEvent) || e.key === ",") {
               e.preventDefault();
               commitInput();
             }

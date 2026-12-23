@@ -457,7 +457,6 @@ export function AdminDashboard({
                 { label: "Title A-Z", value: "title-asc" },
                 { label: "Recently updated", value: "updated-desc" },
                 { label: "Recently published", value: "published-desc" },
-                { label: "Most viewed", value: "views-desc" },
               ]}
               className="w-full lg:w-[170px] xl:w-[180px]"
             />
@@ -668,7 +667,6 @@ export function AdminDashboard({
                                 )}
                               </span>
                             ) : null}
-                            <span>{post.viewCount} views</span>
                             <span>{post.commentCount} comments</span>
                             <span>{post.bookmarkCount} bookmarks</span>
                           </div>

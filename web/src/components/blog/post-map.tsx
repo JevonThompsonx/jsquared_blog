@@ -9,7 +9,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // blob: worker. This prevents Next.js from transforming the worker code in a way
 // that breaks variable references (ReferenceError: b is not defined) in production.
 // Keep public/maplibre-worker.js in sync with the installed maplibre-gl version
-// (currently v6.19.0; copy dist/maplibre-gl-worker.mjs from the package).
+// (tests/unit/maplibre-worker.test.ts fails when the two differ).
 setWorkerUrl("/maplibre-worker.js");
 
 export type PostMapProps = {

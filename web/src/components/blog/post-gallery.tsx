@@ -404,7 +404,7 @@ export function PostGallery({
               className="lightbox-img-enter flex max-h-full flex-col items-center"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="relative h-[calc(100vh-12rem)] w-[min(92vw,1400px)]">
+              <div className="relative h-[calc(100dvh-12rem)] w-[min(92vw,1400px)]">
                 <NextImage
                   alt={active.altText ?? postTitle}
                   className="rounded-xl object-contain shadow-2xl"

@@ -19,3 +19,6 @@ overrides:
   prosemirror-view: ">=1.42.3"
   # fflate DoS advisory: satori 0.33.5 pins 0.7.3; patched in 0.7.5.
   fflate: ">=0.7.5 <0.8.0"
+  # GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and related domutils DoS
+  # advisories: htmlparser2 12 (via sanitize-html) resolves 4.0.2.
+  domutils: ">=4.1.0 <5"

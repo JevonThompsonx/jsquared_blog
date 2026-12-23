@@ -12,6 +12,10 @@ vi.mock("@/server/dal/profiles", () => ({
   getPublicAuthorProfileById: vi.fn(),
 }));
 
+vi.mock("@/server/dal/posts", () => ({
+  listPublishedPostsByAuthorId: vi.fn(async () => []),
+}));
+
 vi.mock("@/server/dal/comments", () => ({
   countCommentLikesByUserId: vi.fn(),
   countCommentsByUserId: vi.fn(),

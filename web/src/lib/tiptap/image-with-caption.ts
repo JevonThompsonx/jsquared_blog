@@ -1,4 +1,5 @@
 import Image from "@tiptap/extension-image";
+import { isPlainEnter } from "@/lib/keyboard";
 
 export const IMAGE_NODE_NAME = "image";
 
@@ -132,7 +133,7 @@ export const ImageWithCaption = Image.extend({
         // Keep editor shortcuts (Backspace deleting the node, etc.) away from
         // typing inside the caption.
         event.stopPropagation();
-        if (event.key === "Enter") {
+        if (isPlainEnter(event)) {
           event.preventDefault();
           caption.blur();
         } else if (event.key === "Escape") {
@@ -143,7 +144,7 @@ export const ImageWithCaption = Image.extend({
       for (const input of [alt.input, title.input]) {
         input.addEventListener("keydown", (event) => {
           event.stopPropagation();
-          if (event.key === "Enter") {
+          if (isPlainEnter(event)) {
             event.preventDefault();
             input.blur();
           }

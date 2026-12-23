@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { PostDate } from "@/components/blog/post-date";
 import { getPostDates } from "@/lib/post-dates";
-import { buildAlternates } from "@/lib/seo";
+import { buildAlternates, NOINDEX_EMPTY_ARCHIVE } from "@/lib/seo";
 import {
   getSeriesBySlug,
   listPublishedPostsInSeries,
@@ -42,8 +42,11 @@ export async function generateMetadata({
 
   if (!s) notFound();
 
+  const seriesPosts = await listPublishedPostsInSeries(s.id);
+
   return {
     title: s.title,
+    ...(seriesPosts.length === 0 ? { robots: NOINDEX_EMPTY_ARCHIVE } : {}),
     description: s.description ?? `All posts in the ${s.title} series.`,
     alternates: buildAlternates(getSeriesHref(s.slug)),
   };

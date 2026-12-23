@@ -7,9 +7,38 @@ import { z } from "zod";
 import { FilteredFeed } from "@/components/blog/filtered-feed";
 import { PageHero } from "@/components/blog/page-hero";
 import { SearchInput } from "@/components/blog/search-input";
+import {
+  listAllCategoriesForBrowse,
+  listAllTagsForBrowse,
+} from "@/server/dal/taxonomy-browse";
 import { listPublishedPosts } from "@/server/queries/posts";
 
-const SEARCH_SUGGESTIONS = ["Sierra", "Winter", "Oregon", "Road trip"];
+const MAX_SUGGESTIONS = 4;
+
+/**
+ * Suggest only terms that match a published story, most-used first. A fixed
+ * list sent readers to empty results.
+ */
+async function listSearchSuggestions(): Promise<string[]> {
+  try {
+    const [categories, tags] = await Promise.all([
+      listAllCategoriesForBrowse(),
+      listAllTagsForBrowse(),
+    ]);
+    const names = [...categories, ...tags]
+      .filter((term) => term.postCount > 0)
+      .sort((a, b) => b.postCount - a.postCount)
+      .map((term) => term.name);
+
+    return [...new Set(names)].slice(0, MAX_SUGGESTIONS);
+  } catch (error) {
+    console.error(
+      "[search] Failed to load suggestions:",
+      (error as Error).message,
+    );
+    return [];
+  }
+}
 
 const searchParamsSchema = z.object({
   q: z.string().trim().max(200).optional(),
@@ -22,7 +51,7 @@ type SearchPageProps = {
 export const metadata: Metadata = {
   title: "Search",
   description:
-    "Search every adventure on J²Adventures by place, season, tag, or keyword.",
+    "Search every adventure on J²Adventures by place, category, tag, or keyword.",
   robots: { index: false, follow: true },
 };
 
@@ -35,6 +64,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const posts = await listPublishedPosts(20, 0, query);
   const hasMatches = posts.length > 0;
   const trimmedQueryForDisplay = rawQuery.trim();
+  const showSuggestions = !query || !hasMatches;
+  const suggestions = showSuggestions ? await listSearchSuggestions() : [];
 
   return (
     <main
@@ -48,8 +79,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           query
             ? hasMatches
               ? "Refine the phrase below or jump into a nearby trail of stories."
-              : "Try a place name, a season, or a road-trip keyword to widen the trail."
-            : "Look for a place, season, tag, or keyword to find your next adventure."
+              : "Try a place name, a category, or a broader keyword to widen the trail."
+            : "Look for a place, category, tag, or keyword to find your next adventure."
         }
         eyebrow="Search"
         title={
@@ -63,9 +94,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         <div className="mt-6">
           <SearchInput
             initialValue={trimmedQueryForDisplay}
-            placeholder="Search stories… (⌘K)"
-            showSuggestions={!query || !hasMatches}
-            suggestions={SEARCH_SUGGESTIONS}
+            placeholder="Search stories…"
+            showSuggestions={showSuggestions}
+            suggestions={suggestions}
           />
         </div>
 
@@ -84,14 +115,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       {query ? (
         <FilteredFeed
           apiParams={{ search: query }}
-          emptyDescription="Try a place name, a season, or a road-trip keyword to widen the trail."
-          emptyTitle={`No results for “${trimmedQueryForDisplay}”.`}
+          emptyDescription="Try a place name, a category, or a broader keyword to widen the trail."
+          emptyTitle="Nothing matched your search"
           initialPosts={posts}
         />
       ) : (
         <FilteredFeed
           apiParams={{}}
-          emptyDescription="Search for a place, season, tag, or keyword to see matching stories."
+          emptyDescription="Search for a place, category, tag, or keyword to see matching stories."
           emptyTitle="Start with a search above."
           initialPosts={posts}
         />

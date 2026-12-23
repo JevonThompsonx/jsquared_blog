@@ -1,8 +1,8 @@
 import "server-only";
 
-import { asc, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 
-import { profiles, users } from "@/drizzle/schema";
+import { posts, profiles, users } from "@/drizzle/schema";
 import { getDb } from "@/lib/db";
 
 export type ProfileRecord = {
@@ -64,23 +64,6 @@ export async function getPublicAuthorProfileById(
   return rows[0] ?? null;
 }
 
-export type SitemapAuthorProfile = {
-  userId: string;
-  updatedAt: Date;
-};
-
-export async function listPublicAuthorProfilesForSitemap(): Promise<
-  SitemapAuthorProfile[]
-> {
-  const db = getDb();
-  const rows = await db
-    .select({ userId: profiles.userId, updatedAt: profiles.updatedAt })
-    .from(profiles)
-    .innerJoin(users, eq(users.id, profiles.userId))
-    .orderBy(asc(profiles.userId));
-  return rows;
-}
-
 export async function updateProfileFields(
   userId: string,
   fields: ProfileUpdateFields,
@@ -106,14 +89,19 @@ export type PublicAuthorSitemapRecord = {
   updatedAt: Date;
 };
 
-export async function listPublicAuthorProfileIds(): Promise<
+/**
+ * Profiles of people who wrote a published post. Reader accounts are excluded:
+ * signing up to comment must not publish a profile to search engines.
+ */
+export async function listPublishedAuthorProfileIds(): Promise<
   PublicAuthorSitemapRecord[]
 > {
   const db = getDb();
   const rows = await db
-    .select({ userId: profiles.userId, updatedAt: profiles.updatedAt })
+    .selectDistinct({ userId: profiles.userId, updatedAt: profiles.updatedAt })
     .from(profiles)
-    .innerJoin(users, eq(users.id, profiles.userId))
+    .innerJoin(posts, eq(posts.authorId, profiles.userId))
+    .where(eq(posts.status, "published"))
     .orderBy(desc(profiles.updatedAt));
 
   return rows;

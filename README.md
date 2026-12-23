@@ -363,7 +363,6 @@ GET  /api/posts/[postId]/comments # List comments
 POST /api/posts/[postId]/comments # Add comment or reply (public auth)
 GET  /api/posts/[postId]/bookmark # Bookmark status
 POST /api/posts/[postId]/bookmark # Toggle bookmark
-POST /api/posts/[postId]/view     # Increment deduped view count
 POST /api/comments/[commentId]/like
 DELETE /api/comments/[commentId]
 GET  /api/bookmarks

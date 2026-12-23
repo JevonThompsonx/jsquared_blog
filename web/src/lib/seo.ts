@@ -129,3 +129,6 @@ export function getDefaultOgImage(): OgImage {
     alt: "J²Adventures — travel stories from the road",
   };
 }
+
+/** Archives without a published story stay reachable but out of search. */
+export const NOINDEX_EMPTY_ARCHIVE = { index: false, follow: true } as const;

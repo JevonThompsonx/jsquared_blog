@@ -995,3 +995,48 @@ For traceability, here's which branch discovered each pattern:
 **Solution:** Default local E2E and fixture capture to `http://127.0.0.1:3100`. Keep fixture and Playwright defaults on the same host because `wos-session` is host-scoped. Use production for full hosted-auth round trips; the approved local callback remains port 3000.
 
 **Verified:** Targeted Playwright auth tests passed on managed Next at `127.0.0.1:3100`.
+
+---
+
+### [Styling] An unlayered CSS rule beats every Tailwind utility
+
+**Discovered in:** Site audit, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** Links ignored `text-*` and `hover:underline` classes across the whole site.
+
+**Gotcha:** Tailwind 4 puts utilities in a cascade layer. Unlayered rules win over layered ones regardless of specificity, so a plain `a { color: inherit }` in `globals.css` disabled them all.
+
+**Solution:** Put element defaults in `@layer base`. `tests/unit/globals-link-layer.test.ts` guards the link rule.
+
+**Verified:** The guard test and the axe spec pass in both themes.
+
+---
+
+### [Next.js] `loading.tsx` hides the page from readers without JavaScript
+
+**Discovered in:** Site audit, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** `/search?q=…` showed only a skeleton with JavaScript off, although the results were in the HTML.
+
+**Gotcha:** `loading.tsx` adds a Suspense boundary. The server streams the real content in a hidden element, and an inline script moves it into place.
+
+**Solution:** Do not add `loading.tsx` to public reading routes. The SQLite queries are local and fast.
+
+**Verified:** The `without JavaScript` block in `public-pages-quality.spec.ts` failed before the file was deleted and passes after.
+
+---
+
+### [Maps] The MapLibre worker is a copy and must match the library
+
+**Discovered in:** Site audit, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** `public/maplibre-worker.js` stayed at 6.19.0 while the installed library moved on.
+
+**Gotcha:** The strict CSP needs a same-origin worker file, and dependency updates do not touch files in `public/`.
+
+**Solution:** After each `maplibre-gl` update, copy the matching worker from `node_modules/maplibre-gl/dist/`. `tests/unit/maplibre-worker.test.ts` fails when the two differ.
+
+**Verified:** The file is byte-identical to the worker in `maplibre-gl` 6.22.0.

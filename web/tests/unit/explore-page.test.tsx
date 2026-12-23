@@ -21,11 +21,10 @@ vi.mock("@/server/dal/taxonomy-browse", () => ({
 
 vi.mock("@/server/dal/series", () => ({
   listAllSeries: vi.fn(),
-  listPublishedPostsInSeries: vi.fn(),
 }));
 
 import ExplorePage, { dynamic, metadata } from "@/app/(blog)/explore/page";
-import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
+import { listAllSeries } from "@/server/dal/series";
 import {
   listAllCategoriesForBrowse,
   listAllTagsForBrowse,
@@ -70,6 +69,7 @@ const sampleSeries = [
     title: "Pacific Northwest",
     slug: "pacific-northwest",
     description: "A rainy-road-trip run.",
+    postCount: 2,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-02-01T00:00:00.000Z"),
   },
@@ -92,10 +92,6 @@ describe("ExplorePage", () => {
     vi.mocked(listAllCategoriesForBrowse).mockResolvedValue(sampleCategories);
     vi.mocked(listAllTagsForBrowse).mockResolvedValue(sampleTags);
     vi.mocked(listAllSeries).mockResolvedValue(sampleSeries as never);
-    vi.mocked(listPublishedPostsInSeries).mockResolvedValue([
-      {} as never,
-      {} as never,
-    ]);
 
     const markup = renderToStaticMarkup(await ExplorePage());
 
@@ -114,7 +110,29 @@ describe("ExplorePage", () => {
     expect(markup).toContain("Backpacking");
     expect(markup).toContain("Pacific Northwest");
     expect(markup).toContain("2 adventures");
-    expect(markup).toContain("No description yet.");
+    expect(markup).not.toContain("No description yet.");
+  });
+
+  it("hides archives that have no published stories", async () => {
+    vi.mocked(listAllCategoriesForBrowse).mockResolvedValue([
+      sampleCategories[0],
+      { ...sampleCategories[1], postCount: 0 },
+    ]);
+    vi.mocked(listAllTagsForBrowse).mockResolvedValue([
+      { ...sampleTags[0], postCount: 0 },
+    ]);
+    vi.mocked(listAllSeries).mockResolvedValue([
+      { ...sampleSeries[0], postCount: 0 },
+    ]);
+
+    const markup = renderToStaticMarkup(await ExplorePage());
+
+    expect(markup).toContain('data-category-slug="hiking"');
+    expect(markup).not.toContain('data-category-slug="van-life"');
+    expect(markup).not.toContain('data-tag-slug="backpacking"');
+    expect(markup).not.toContain('data-series-slug="pacific-northwest"');
+    expect(markup).toContain("1 category");
+    expect(markup).toContain("0 tags");
   });
 
   it("renders empty states for every merged index", async () => {

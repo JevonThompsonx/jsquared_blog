@@ -13,6 +13,7 @@ vi.mock("@/components/blog/world-map", () => ({
   WorldMap: () => null,
 }));
 
+import { resetConsentStoreForTests, saveConsent } from "@/lib/consent-store";
 import { WorldMapClient } from "@/components/blog/world-map-client";
 
 const props = {
@@ -75,6 +76,8 @@ describe("WorldMapClient", () => {
   });
 
   afterEach(async () => {
+    window.localStorage.clear();
+    resetConsentStoreForTests();
     await act(async () => {
       root.unmount();
     });
@@ -106,8 +109,17 @@ describe("WorldMapClient", () => {
     expect(container.querySelector('[data-testid="world-map"]')).not.toBeNull();
   });
 
-  it("loads the map once it scrolls into view on pointer devices", async () => {
+  it("does not contact the map host on scroll without consent", async () => {
     stubPointer(false);
+    await render();
+
+    expect(container.querySelector('[data-testid="world-map"]')).toBeNull();
+    expect(MockIntersectionObserver.instances).toHaveLength(0);
+  });
+
+  it("loads the map on scroll once maps and media are allowed", async () => {
+    stubPointer(false);
+    saveConsent({ analytics: false, errorMonitoring: false, embeds: true });
     await render();
 
     expect(container.querySelector('[data-testid="world-map"]')).toBeNull();

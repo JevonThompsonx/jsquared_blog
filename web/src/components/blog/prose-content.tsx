@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import { enhanceProseImagesHtml } from "@/lib/cloudinary/transform";
+import { useConsent } from "@/lib/consent-store";
+import { gateVideoEmbedsHtml } from "@/lib/video-embed-gate";
 
 type Props = {
   html: string;
@@ -23,7 +25,37 @@ type Props = {
  */
 export function ProseContent({ html, className }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const enhancedHtml = useMemo(() => enhanceProseImagesHtml(html), [html]);
+  const embedsAllowed = useConsent("embeds");
+  // Videos are swapped for a load button before the HTML reaches the browser,
+  // so no request goes to YouTube or Vimeo until the reader agrees.
+  const enhancedHtml = useMemo(() => {
+    const withImages = enhanceProseImagesHtml(html);
+    return embedsAllowed ? withImages : gateVideoEmbedsHtml(withImages);
+  }, [embedsAllowed, html]);
+
+  useEffect(() => {
+    const div = ref.current;
+    if (!div) return;
+
+    function handleLoadVideo(event: MouseEvent) {
+      const button = (event.target as HTMLElement).closest<HTMLElement>(
+        "button[data-video-src]",
+      );
+      const src = button?.dataset.videoSrc;
+      if (!button || !src) return;
+
+      const frame = document.createElement("iframe");
+      frame.src = src;
+      frame.title = "Embedded video";
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      button.closest(".video-gate")?.replaceWith(frame);
+      frame.focus();
+    }
+
+    div.addEventListener("click", handleLoadVideo);
+    return () => div.removeEventListener("click", handleLoadVideo);
+  }, []);
 
   useEffect(() => {
     const div = ref.current;

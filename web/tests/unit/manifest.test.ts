@@ -41,13 +41,21 @@ describe("PWA manifest", () => {
   });
 
   it("only declares screenshots that actually ship (no 404s)", () => {
-    // Screenshots are optional; when present every entry must resolve to a
+    expect(m.screenshots?.length).toBeGreaterThan(0);
+    // Every entry must resolve to a
     // real file under public/ or browsers log 404s and the PWA audit fails.
     for (const shot of m.screenshots ?? []) {
       expect(shot.src).toBeTruthy();
       expect(shot.sizes).toBeTruthy();
       const relative = shot.src.replace(/^\//, "");
       expect(existsSync(join(process.cwd(), "public", relative))).toBe(true);
+    }
+  });
+
+  it("declares a maskable icon and only icons that ship", () => {
+    expect(m.icons?.some((icon) => icon.purpose === "maskable")).toBe(true);
+    for (const icon of m.icons ?? []) {
+      expect(existsSync(join(process.cwd(), "public", icon.src))).toBe(true);
     }
   });
 

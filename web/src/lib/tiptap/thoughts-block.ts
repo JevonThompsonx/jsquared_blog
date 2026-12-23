@@ -6,6 +6,7 @@ import {
   normalizeThoughtsBlockSummary,
   THOUGHTS_BLOCK_NODE_NAME,
 } from "@/lib/tiptap/thoughts-block-shared";
+import { isPlainEnter } from "@/lib/keyboard";
 
 export {
   createThoughtsBlockNode,
@@ -125,7 +126,7 @@ export const ThoughtsBlock = Node.create({
 
       summary.addEventListener("blur", commitSummary);
       summary.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
+        if (isPlainEnter(event)) {
           event.preventDefault();
           summary.blur();
         }

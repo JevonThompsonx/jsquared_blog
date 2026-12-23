@@ -157,7 +157,7 @@ describe("SiteHeader", () => {
     expect(container.querySelector('a[href="/categories"]')).toBeNull();
   });
 
-  it("renders the search form with /search action, q param name, and Cmd+K placeholder", async () => {
+  it("renders the search form with /search action, q param name, and placeholder", async () => {
     useAdminSessionMock.mockReturnValue({ session: null, loading: false });
 
     await renderHeader();
@@ -166,7 +166,7 @@ describe("SiteHeader", () => {
     expect(form).not.toBeNull();
     const input = form?.querySelector('input[name="q"]');
     expect(input).not.toBeNull();
-    expect(input?.getAttribute("placeholder")).toBe("Search stories… (⌘K)");
+    expect(input?.getAttribute("placeholder")).toBe("Search stories…");
   });
 
   it("navigates to /search?q=... when the search form is submitted", async () => {

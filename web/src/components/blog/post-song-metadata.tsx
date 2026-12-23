@@ -1,5 +1,6 @@
 import type { BlogSongMetadata } from "@/types/blog";
 
+import { EmbedFrame } from "@/components/consent/embed-frame";
 import { getSpotifyEmbedHeight, parseSpotifyEmbedUrl } from "@/lib/spotify";
 
 function isRenderableSong(
@@ -44,14 +45,21 @@ export function PostSongMetadata({ song }: { song: BlogSongMetadata | null }) {
             </p>
           </div>
         ) : null}
-        <iframe
+        <EmbedFrame
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          className="w-full rounded-xl"
           height={getSpotifyEmbedHeight(spotifyEmbed.kind)}
-          loading="lazy"
+          provider="Spotify"
           src={spotifyEmbed.embedUrl}
           title={songLabel}
         />
+        <a
+          className="mt-3 inline-block text-sm font-semibold text-[var(--accent)] hover:underline"
+          href={song.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Open in Spotify
+        </a>
       </section>
     );
   }

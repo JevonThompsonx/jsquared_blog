@@ -115,7 +115,6 @@ src/app/
 - `GET /api/posts/[postId]/comments`
 - `POST /api/posts/[postId]/comments` — WorkOS session
 - `GET/POST /api/posts/[postId]/bookmark` — WorkOS session
-- `POST /api/posts/[postId]/view` — cookie-deduped view count
 - `POST /api/comments/[commentId]/like` — WorkOS session
 - `DELETE /api/comments/[commentId]` — WorkOS session
 - `GET /api/bookmarks` — WorkOS session

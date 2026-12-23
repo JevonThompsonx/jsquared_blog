@@ -4,7 +4,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "J²Adventures",
     short_name: "J²Adventures",
-    description: "A travel blog for our adventures.",
+    description:
+      "Travel stories, maps, and photo-led field notes from the places we wander.",
     lang: "en",
     start_url: "/",
     display: "standalone",
@@ -34,8 +35,28 @@ export default function manifest(): MetadataRoute.Manifest {
         type: "image/svg+xml",
         purpose: "any",
       },
+      {
+        src: "/icon-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
-    // Screenshots are omitted until real captures ship: entries pointing at
-    // missing files produce 404s and PWA console errors.
+    screenshots: [
+      {
+        src: "/screenshots/home-desktop.png",
+        sizes: "1280x720",
+        type: "image/png",
+        form_factor: "wide",
+        label: "J²Adventures homepage",
+      },
+      {
+        src: "/screenshots/home-mobile.png",
+        sizes: "390x844",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "J²Adventures homepage on a phone",
+      },
+    ],
   };
 }

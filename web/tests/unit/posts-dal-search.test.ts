@@ -178,8 +178,8 @@ describe("searchPublishedPostRecords", () => {
       args: Array<{ kind: string }>;
     };
     expect(searchClause.kind).toBe("or");
-    // 5 search conditions: title, excerpt, contentPlainText, categories.name, tags.name
-    expect(searchClause.args).toHaveLength(5);
+    // title, excerpt, contentPlainText, categories.name, tags.name, locationName
+    expect(searchClause.args).toHaveLength(6);
   });
 
   it("encodes the query as a case-insensitive LIKE pattern with wildcards", async () => {

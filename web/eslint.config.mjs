@@ -6,6 +6,7 @@ const config = [
     ignores: [
       ".next/**",
       "coverage/**",
+      "public/maplibre-worker.js",
       ".cloudflare/**",
       "dist/**",
       ".vinext/**",

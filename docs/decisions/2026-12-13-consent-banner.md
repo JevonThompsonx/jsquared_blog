@@ -1,6 +1,6 @@
 # Decision memo: consent banner (T3.2)
 
-Status: approved 2026-12-15 (owner answered all seven questions)
+Status: approved 2026-12-15 (owner answered all seven questions); implemented 2026-12-23
 Date: 2026-12-13
 Author: remediation loop (drafted for the owner; not accepted)
 

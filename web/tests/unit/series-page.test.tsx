@@ -62,10 +62,14 @@ describe("SeriesPage", () => {
 
   it("keeps the route dynamic and builds series metadata", async () => {
     vi.mocked(getSeriesBySlug).mockResolvedValue(seriesRecord);
+    vi.mocked(listPublishedPostsInSeries).mockResolvedValue([]);
 
     const metadata = await generateMetadata({
       params: Promise.resolve({ slug: "pacific-northwest" }),
     });
+
+    // An empty series stays out of search engines.
+    expect(metadata.robots).toEqual({ index: false, follow: true });
 
     expect(dynamic).toBe("force-dynamic");
     expect(metadata.title).toBe("Pacific Northwest");

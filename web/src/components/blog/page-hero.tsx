@@ -63,22 +63,3 @@ export function PageHero({
     </div>
   );
 }
-
-/** Skeleton that mirrors PageHero's geometry for route-level loading states. */
-export function PageHeroSkeleton({ children }: { children?: ReactNode }) {
-  return (
-    <div
-      className="border-b border-[var(--border)]"
-      style={{ background: "var(--card-bg)" }}
-    >
-      <div className="container mx-auto max-w-5xl px-4 pb-10 pt-28 sm:px-6 sm:pb-14 lg:px-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-4 w-20 rounded-full bg-[var(--accent-soft)]" />
-          <div className="h-10 w-64 rounded-lg bg-[var(--accent-soft)]" />
-          <div className="h-4 w-96 max-w-full rounded-full bg-[var(--accent-soft)]" />
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}

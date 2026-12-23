@@ -24,6 +24,10 @@ vi.mock("@/server/dal/profiles", () => ({
   getPublicAuthorProfileById: vi.fn(),
 }));
 
+vi.mock("@/server/dal/posts", () => ({
+  listPublishedPostsByAuthorId: vi.fn(async () => []),
+}));
+
 vi.mock("@/server/dal/comments", () => ({
   countCommentLikesByUserId: vi.fn(),
   countCommentsByUserId: vi.fn(),
@@ -38,6 +42,7 @@ import {
   countCommentsByUserId,
   listCommentsByUserId,
 } from "@/server/dal/comments";
+import { listPublishedPostsByAuthorId } from "@/server/dal/posts";
 import { getPublicAuthorProfileById } from "@/server/dal/profiles";
 import { notFound } from "next/navigation";
 
@@ -47,6 +52,15 @@ const publicProfile = {
   avatarUrl: null,
   bio: "Backpacking every chance I get.",
   memberSince: new Date("2023-06-01T00:00:00.000Z"),
+};
+
+const story = {
+  id: "post-1",
+  title: "Ridge Day",
+  slug: "ridge-day",
+  excerpt: "Up before dawn.",
+  publishedAt: new Date("2026-02-02T00:00:00.000Z"),
+  createdAt: new Date("2026-01-02T00:00:00.000Z"),
 };
 
 describe("AuthorProfilePage", () => {
@@ -71,6 +85,34 @@ describe("AuthorProfilePage", () => {
     expect(metadata.alternates?.canonical).toBe(
       "https://jsquaredadventures.com/author/user-1",
     );
+  });
+
+  it("keeps reader profiles out of search but indexes post authors", async () => {
+    vi.mocked(getPublicAuthorProfileById).mockResolvedValue(publicProfile);
+    const params = Promise.resolve({ id: "user-1" });
+
+    expect((await generateMetadata({ params })).robots).toEqual({
+      index: false,
+      follow: true,
+    });
+
+    vi.mocked(listPublishedPostsByAuthorId).mockResolvedValueOnce([story]);
+    expect((await generateMetadata({ params })).robots).toBeUndefined();
+  });
+
+  it("lists the stories the author wrote", async () => {
+    vi.mocked(getPublicAuthorProfileById).mockResolvedValue(publicProfile);
+    vi.mocked(listPublishedPostsByAuthorId).mockResolvedValueOnce([story]);
+    vi.mocked(listCommentsByUserId).mockResolvedValue([]);
+    vi.mocked(countCommentsByUserId).mockResolvedValue(0);
+    vi.mocked(countCommentLikesByUserId).mockResolvedValue(0);
+
+    const markup = renderToStaticMarkup(
+      await AuthorProfilePage({ params: Promise.resolve({ id: "user-1" }) }),
+    );
+
+    expect(markup).toContain("Written by Avery Trail");
+    expect(markup).toContain('href="/posts/ridge-day"');
   });
 
   it("renders the empty activity state when the author has no visible comments", async () => {

@@ -199,6 +199,10 @@ test.describe("public pages smoke tests", () => {
       ),
     ).toBeVisible();
 
+    // The map stays off until the reader asks for it.
+    const loadMap = page.getByRole("button", { name: /load .*map/i });
+    if (await loadMap.count()) await loadMap.click();
+
     const mapRegion = page.getByTestId("world-map").first();
     const mapUnavailable = page.getByText(/Map unavailable/i).first();
 

@@ -69,10 +69,11 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
 
 ### P2 - standards, tests, and SEO
 
-- [ ] **T3.2a · Consent banner implementation** · P2 · open · decision 2026-12-15
+- [x] **T3.2a · Consent banner implementation** · P2 · done · decision 2026-12-15
       Why: T3.2 is decided, but the site still loads Plausible, client Sentry, map tiles and embeds without consent, and view counting still sets cookies.
       Scope: `web/src/lib/consent.ts`, `web/src/components/consent/`, gate Plausible/Sentry/maps/iframe embeds, remove view counting, update `/privacy` and `/cookies`, tests. Answers: theme essential; drop view counting; gate all client Sentry; click-to-load facade always works; localStorage only; 6-month expiry; three categories.
       Verify: consent-store, banner and gating unit tests; a browser check that no optional request fires before consent; `pnpm run test` and `pnpm run test:e2e`.
+      Evidence: 2026-12-23. `web/src/lib/consent.ts`, `consent-store.ts` and `web/src/components/consent/` hold the record, the banner and the "Privacy choices" button. Plausible and Sentry start only with consent; maps, Spotify, YouTube and Vimeo load on a click or with the `embeds` choice. The view endpoint, tracker and cookies are gone, and so are the site-wide preconnects to Stadia and Cloudinary. `/cookies` already redirects to `/privacy`. `public-pages-quality.spec.ts` checks that no optional host is contacted before consent. `pnpm run test` → 229 files / 1,915 tests passed; `pnpm run test:e2e` → 61 passed, 16 skipped (admin fixture needed). The Cloudflare beacon is outside the repository, see C-02.
 
 - [x] **Q-07 · Self-canonical paginated feeds** · P2 · done · from 2026-12-15 template-alignment pass
       Why: category and tag metadata call `buildAlternates()` with the base path only (`category/[category]/page.tsx:72`, `tag/[slug]/page.tsx:63`) while `FeedPagination` emits `?page=N` links, so page 2+ canonicalizes to page 1.
@@ -80,15 +81,17 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
       Verify: a metadata test asserting page 2's canonical keeps `?page=2` (or the path-based equivalent), with `rel="prev"`/`rel="next"` intact.
       Evidence: committed on `main` (merge `daa19ca`, deployed as release `20261215T181255`) both `generateMetadata` functions now read `searchParams.page` via `parsePageParam` and build the canonical with `getFeedPageHref()` - the same helper `FeedPagination` uses for its `rel="prev"`/`rel="next"` links - while the RSS alternate stays on the base feed. RED first: both new tests got the base canonical for page 2. `cd web && pnpm exec vitest run tests/unit/category-page.test.tsx tests/unit/tag-page.test.tsx` → 12 passed; full `pnpm run test` → 240 files / 1,932 tests passed; `pnpm exec tsc --noEmit` clean; Prettier clean on the four files.
 
-- [ ] **Q-08 · axe on every public page, and skeleton semantics** · P2 · open · from 2026-12-15 template-alignment pass
+- [x] **Q-08 · axe on every public page, and skeleton semantics** · P2 · done · from 2026-12-15 template-alignment pass
       Why: `@axe-core/playwright` runs only on home, category and login (`web/tests/e2e/smoke.spec.ts:359-390`). Map and search loading skeletons are unmarked animated divs.
       Scope: e2e a11y spec, `map/loading.tsx`, `search/loading.tsx`.
       Verify: axe covers post, about, explore, map, wishlist, series index/detail, tag, search and 404 with the `wcag22aa` tag; skeletons are `aria-hidden` and their regions `aria-busy`; `pnpm run test:e2e` passes.
+      Evidence: 2026-12-23. `web/tests/e2e/public-pages-quality.spec.ts` runs axe on these pages in light and dark mode (the series index now lives on `/explore`). It found white text on pale buttons in dark mode, a faint search label and undersized date buttons; all are fixed. The two `loading.tsx` files were deleted instead of annotated, because streaming hid those pages from readers without JavaScript. `pnpm run test:e2e` → 61 passed, 16 skipped.
 
-- [ ] **Q-09 · No-JS reading pass** · P2 · open · from 2026-12-15 template-alignment pass
+- [x] **Q-09 · No-JS reading pass** · P2 · done · from 2026-12-15 template-alignment pass
       Why: none of the 19 e2e specs disables JavaScript. Reading is server-rendered, so this is a regression guard.
       Scope: a Playwright project with `javaScriptEnabled: false`.
       Verify: home, one post, about, search results and the login notice all render readable content; no blank page.
+      Evidence: 2026-12-23. The `without JavaScript` block in `public-pages-quality.spec.ts` covers all five plus a submitted search. It failed first on search results (see Q-08) and passes now. `pnpm run test:e2e` → 61 passed, 16 skipped.
 
 - [ ] **Q-10 · Slim root providers (re-measure first)** · P2 · open · from `MODERNIZATION_TODO.md`
       Why: after T6.5, re-check what still ships to anonymous readers. Act only on measured weight, not on the old note.
@@ -155,9 +158,10 @@ The ready-to-paste loop prompt lives in [`docs/AGENT-LOOP-PROMPT.md`](docs/AGENT
       Scope: `playwright.empty.config.ts` plus a migrated empty SQLite file.
       Verify: home, explore, search, wishlist, map and a post 404 render intentionally.
 
-- [ ] **Q-18 · PWA manifest truth pass** · P3 · open · from 2026-12-15 template-alignment pass
+- [x] **Q-18 · PWA manifest truth pass** · P3 · done · from 2026-12-15 template-alignment pass
       Why: T7.6 is marked done with screenshots and a maskable icon, but `web/src/app/manifest.ts` declares neither, even though `public/screenshots/home-*.png` exist.
       Verify: declare the existing screenshots plus a maskable icon (or supersede T7.6 with a correction); `manifest.test.ts` checks every declared asset exists.
+      Evidence: 2026-12-23. The manifest declares the screenshots and a maskable icon, and `manifest.test.ts` covers them. `pnpm run test` → 229 files / 1,915 tests passed.
 
 - [x] **Q-19 · Delete superseded remote branches** · P3 · done · from `MODERNIZATION_TODO.md`
       Why: needs explicit authorization before deleting anything on the remote.
@@ -174,6 +178,12 @@ These are not agent work until the owner answers. The loop must skip them and re
 - [ ] **T3.4 · Data export and account deletion manual e2e** · owner · from `docs/AUDIT-TODO.md`
       The routes and DAL tests are done. The owner needs to click through `/account` once in a signed-in browser and confirm.
       Note: owner said they would click through on 2026-12-15; awaiting the result.
+- [ ] **C-01 · Clean up test content in production** · owner · from the 2026-12-23 site audit
+      Test data is public: wishlist places "Testing multi", "Tetsing sdfsdf" and "Testing"; the tag "elllo"; tag descriptions starting "E2E tag description" and "Testing luxury tag"; and five invented series from the old development seed. Empty archives are now hidden from Explore and the sitemap and marked `noindex`, but the rows still exist.
+      Question for the owner: may an agent delete these rows after a backup, or will you do it in `/admin`?
+- [ ] **C-02 · Cloudflare Web Analytics beacon** · owner · from the 2026-12-23 site audit
+      Cloudflare injects its analytics script on every page, before consent. The repository cannot remove it. `/privacy` now discloses it.
+      Question for the owner: turn off automatic setup in the Cloudflare dashboard, or keep it as disclosed?
 - [x] **T8.7 · Bookmark collections** · done · from `docs/AUDIT-TODO.md`
       Five questions are in `docs/decisions/2026-12-13-bookmark-collections-plan.md` (option B vs C; one vs several labels; cap and case; label at bookmark time; server-side filtering).
       Evidence: owner approved option B, one label, the proposed label policy, labeling only on `/bookmarks`, and server-side filtering on 2026-12-15; recorded in the plan. Implementation is T8.7a.

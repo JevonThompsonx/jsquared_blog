@@ -3,6 +3,7 @@
 import nextDynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
+import { useConsent } from "@/lib/consent-store";
 import { WorldMap as WorldMapType } from "@/components/blog/world-map";
 
 type WorldMapProps = ComponentProps<typeof WorldMapType>;
@@ -23,16 +24,17 @@ const WorldMap = nextDynamic(
 );
 
 /**
- * Loads MapLibre only when it is worth it: on touch devices after an explicit
- * tap (so map initialization never competes with hydration on a phone), and on
- * pointer devices once the map is scrolled into view.
+ * Loads MapLibre and the Stadia tiles after an explicit click. Readers who
+ * allowed maps and media get it as soon as it scrolls into view, except on
+ * touch devices, where initialization must not compete with hydration.
  */
 export function WorldMapClient(props: WorldMapProps) {
+  const mapsAllowed = useConsent("embeds");
   const [shouldLoad, setShouldLoad] = useState(false);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (shouldLoad) return;
+    if (shouldLoad || !mapsAllowed) return;
 
     // Touch devices wait for the button below.
     if (window.matchMedia("(pointer: coarse)").matches) return;
@@ -54,7 +56,7 @@ export function WorldMapClient(props: WorldMapProps) {
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [shouldLoad]);
+  }, [mapsAllowed, shouldLoad]);
 
   if (shouldLoad) {
     return <WorldMap {...props} />;
@@ -66,8 +68,8 @@ export function WorldMapClient(props: WorldMapProps) {
       ref={placeholderRef}
     >
       <p className="max-w-sm text-sm leading-6 text-[var(--text-secondary)]">
-        The interactive map loads a map library, so it is kept off until you
-        need it.
+        The interactive map comes from Stadia Maps, which receives your IP
+        address when it loads.
       </p>
       <button
         className="rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-[var(--on-primary)] transition-colors hover:bg-[var(--primary-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"

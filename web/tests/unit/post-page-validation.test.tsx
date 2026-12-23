@@ -91,11 +91,6 @@ vi.mock("@/components/blog/reading-progress-bar", () => ({
     createElement("div", { "data-testid": "reading-progress-bar" }, "Progress"),
 }));
 
-vi.mock("@/components/blog/post-view-tracker", () => ({
-  PostViewTracker: () =>
-    createElement("div", { "data-testid": "post-view-tracker" }, "Tracker"),
-}));
-
 vi.mock("@/components/layout/site-header", () => ({
   SiteHeader: () =>
     createElement("div", { "data-testid": "site-header" }, "Header"),

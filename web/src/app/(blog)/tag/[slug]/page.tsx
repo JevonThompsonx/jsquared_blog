@@ -16,7 +16,7 @@ import {
   parsePageParam,
   POSTS_PER_PAGE,
 } from "@/lib/pagination";
-import { buildAlternates } from "@/lib/seo";
+import { buildAlternates, NOINDEX_EMPTY_ARCHIVE } from "@/lib/seo";
 import { getTagFeedHref, getTagHref } from "@/lib/utils";
 import { countPublishedPostsByTagSlug, getTagBySlug } from "@/server/dal/posts";
 import { listPublishedPostsByTagSlug } from "@/server/queries/posts";
@@ -62,9 +62,12 @@ export async function generateMetadata({
     tag.description ??
     `Explore all adventures tagged "${tag.name}" on J²Adventures.`;
 
+  const postCount = await countPublishedPostsByTagSlug(tag.slug);
+
   return {
     title: tag.name,
     description,
+    ...(postCount === 0 ? { robots: NOINDEX_EMPTY_ARCHIVE } : {}),
     alternates: buildAlternates(
       getFeedPageHref(getTagHref(tag.slug), page),
       getTagFeedHref(tag.slug),
