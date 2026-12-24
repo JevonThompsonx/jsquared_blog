@@ -11,7 +11,7 @@
 ### Generated content cleanup and sitemap fix (2026-12-23)
 
 - **Removed** through migration `0032_remove_generated_content` (deployed as `b5a8c33`): the seeded wishlist places, the seeded categories no post uses, and five unused tags with generated descriptions. "Van Life" and "Local" keep their names and lose their generated descriptions.
-- **Fixed** the wishlist part of that cleanup with migration `0033_remove_original_wishlist_seed`: production still had the seed ids used before 2026-12-14, so 0032 missed the sample places. Takes effect on the next deploy.
+- **Fixed** the wishlist part of that cleanup with migration `0033_remove_original_wishlist_seed`: production still had the seed ids used before 2026-12-14, so 0032 missed the sample places. Deployed as `a0a1217` and checked on the live site.
 - **Fixed** the sitemap, which listed two test fixture posts after release `ea75151`. It was prerendered on the build machine, where a cached test database query was reused. It is now generated per request.
 - **Verified** `pnpm run test` → 231 files / 1,926 tests; `pnpm run test:e2e` → 61 passed, 16 skipped (admin fixture needed); `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `pnpm run build:node` succeeds and marks `/sitemap.xml` dynamic.
 
