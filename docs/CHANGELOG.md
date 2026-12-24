@@ -10,7 +10,7 @@
 
 ### Test content cleanup and major dependency updates (2026-12-23)
 
-- **Removed** public test content through migration `0031_remove_test_content`: five test wishlist places, the tag "elllo", two test tag descriptions and five invented series. Rows that real content uses are skipped. It takes effect on the next deploy.
+- **Removed** public test content through migration `0031_remove_test_content`: five test wishlist places, the tag "elllo", two test tag descriptions and five invented series. Rows that real content uses are skipped. Deployed and checked on the live site the same day.
 - **Added** a guard so the development seed scripts accept only a local SQLite file outside `/srv`.
 - **Changed** `@sentry/nextjs` to 11.27.0 (PR #94), `emoji-picker-react` to 5.2.1 and `dotenv` to 18.0.10.
 - **Security** Sentry 11 collects user info, cookies, headers, bodies and database values by default. `web/src/lib/sentry-privacy.ts` switches every category off, and the build fails if Sentry adds one. `pnpm audit --prod` now reports 1 low advisory (GHSA-3924-r96c-gp9w).

@@ -178,10 +178,9 @@ These are not agent work until the owner answers. The loop must skip them and re
 - [ ] **T3.4 · Data export and account deletion manual e2e** · owner · from `docs/AUDIT-TODO.md`
       The routes and DAL tests are done. The owner needs to click through `/account` once in a signed-in browser and confirm.
       Note: owner said they would click through on 2026-12-15; awaiting the result.
-- [ ] **C-01 · Clean up test content in production** · blocked · from the 2026-12-23 site audit
+- [x] **C-01 · Clean up test content in production** · done · from the 2026-12-23 site audit
       The owner approved the cleanup on 2026-12-23. Migration `0031_remove_test_content` deletes the test wishlist places, the tag "elllo" and five invented series, and clears two test tag descriptions. It skips rows that real content uses. `web/tests/unit/remove-test-content-migration.test.ts` covers it, and the seed scripts now refuse the production database.
-      Blocked on: the next deploy, which needs the owner's `sudo`. The deploy backs up the database first.
-      Verify after the deploy: `/wishlist` shows no "Testing" entries, and `/wishlist/washington-we-go`, `/tag/elllo` and `/series/europe-by-rail` return 404.
+      Evidence: the owner deployed on 2026-12-23. On the live site `/wishlist` has no test entries, and `/wishlist/washington-we-go`, `/tag/elllo` and the five `/series/` pages return 404. `/api/health` reports ok, and `/tag/adventure` and `/tag/luxury` show no test descriptions.
 - [ ] **C-03 · Sample wishlist places** · owner · from the 2026-12-23 site audit
       "Banff road trip reset" and "Dolomites hut-to-hut week" are public on `/wishlist`. Their text comes from `web/src/lib/wishlist/seed-data.ts`, but they read like real plans, so they were kept.
       Question for the owner: are these real plans, or should they be deleted too?
