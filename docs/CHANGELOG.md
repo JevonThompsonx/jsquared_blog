@@ -10,7 +10,7 @@
 
 ### Test account cleanup (2026-12-23)
 
-- **Removed** through migration `0034_remove_test_accounts` (takes effect on the next deploy): the accounts `wishlist-seed-admin`, `e2e-admin-author` and `e2e-commenter`, left by old seed and e2e scripts. An account that owns content or has a WorkOS sign-in is kept whole.
+- **Removed** through migration `0034_remove_test_accounts` (deployed as `643e4a2` and checked on the live site): the accounts `wishlist-seed-admin`, `e2e-admin-author` and `e2e-commenter`, left by old seed and e2e scripts. An account that owns content or has a WorkOS sign-in is kept whole.
 - **Verified** `pnpm run test` → 231 files / 1,930 tests; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); a rehearsal with `db:migrate:node` and `db:verify` on a database at the live schema version removed only those accounts and left no dangling references.
 
 ### Homepage wishlist section (2026-12-23)
