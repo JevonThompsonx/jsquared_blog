@@ -62,9 +62,17 @@ vi.mock("@/server/dal/seasons", () => ({
   listAllSeasons: vi.fn(),
 }));
 
+vi.mock("@/server/queries/wishlist", () => ({
+  listPublicWishlistPlaces: vi.fn(),
+}));
+
 import HomePage, { dynamic, parseFeedLimit } from "@/app/(blog)/page";
 import { listAllSeasons } from "@/server/dal/seasons";
 import { listPublishedPosts } from "@/server/queries/posts";
+import {
+  listPublicWishlistPlaces,
+  type PublicWishlistPlace,
+} from "@/server/queries/wishlist";
 
 const homePost = {
   id: "post-1",
@@ -86,8 +94,29 @@ const homePost = {
   commentCount: 0,
 };
 
+const wishlistPlace: PublicWishlistPlace = {
+  id: "place-1",
+  name: "Olympic coast",
+  locationName: "Washington",
+  locationLat: 47.8,
+  locationLng: -124.5,
+  locationZoom: 9,
+  sortOrder: 1,
+  visited: false,
+  externalUrl: null,
+  description: null,
+  visitedYear: null,
+  imageUrl: null,
+  detailSlug: null,
+  itemType: "single",
+  detailLevel: "name_location",
+  isPinned: false,
+  parentId: null,
+};
+
 describe("HomePage", () => {
   beforeEach(() => {
+    vi.mocked(listPublicWishlistPlaces).mockResolvedValue([wishlistPlace]);
     vi.mocked(listAllSeasons).mockResolvedValue([]);
   });
 
@@ -109,6 +138,20 @@ describe("HomePage", () => {
     expect(markup).toContain('href="/wishlist"');
     expect(markup).toContain("A few pins are still daydreams");
     expect(markup).not.toContain('data-testid="newsletter-signup"');
+    expect(markup).toContain("Feed posts: 1");
+  });
+
+  it.each([
+    ["is empty", () => Promise.resolve([])],
+    ["cannot be loaded", () => Promise.reject(new Error("db down"))],
+  ])("hides the wishlist section when the wishlist %s", async (_, load) => {
+    vi.mocked(listPublishedPosts).mockResolvedValue([homePost]);
+    vi.mocked(listPublicWishlistPlaces).mockImplementation(load);
+
+    const markup = renderToStaticMarkup(await HomePage({}));
+
+    expect(markup).not.toContain("A few pins are still daydreams");
+    expect(markup).not.toContain('href="/wishlist"');
     expect(markup).toContain("Feed posts: 1");
   });
 

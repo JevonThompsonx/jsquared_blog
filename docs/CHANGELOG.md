@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Homepage wishlist section (2026-12-23)
+
+- **Changed** the homepage to leave out the "A few pins are still daydreams" section while the public wishlist is empty or cannot be loaded. It returns when an unvisited public place exists. Requested by the owner.
+- **Verified** the two new tests failed first; `pnpm run test` → 231 files / 1,928 tests; `pnpm run test:e2e` → 61 passed, 16 skipped (admin fixture needed); `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `pnpm run build:node` succeeds.
+
 ### Generated content cleanup and sitemap fix (2026-12-23)
 
 - **Removed** through migration `0032_remove_generated_content` (deployed as `b5a8c33`): the seeded wishlist places, the seeded categories no post uses, and five unused tags with generated descriptions. "Van Life" and "Local" keep their names and lose their generated descriptions.
