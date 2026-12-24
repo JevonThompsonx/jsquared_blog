@@ -188,6 +188,10 @@ These are not agent work until the owner answers. The loop must skip them and re
 - [x] **C-04 · Remove leftover test accounts** · done · from the 2026-12-23 site audit
       The owner asked for this on 2026-12-23. `/author/wishlist-seed-admin` and `/author/e2e-admin-author` were public. Migration `0034_remove_test_accounts` deleted both, plus `e2e-commenter` from the same old script if it exists. An account is kept whole if it owns content or has a WorkOS sign-in.
       Evidence: after the owner's deploy of `643e4a2` on 2026-12-23, the author pages of all three accounts return 404, `/author/github-user-104575457` and `/posts/first-adventure` return 200, and `/api/health` reports ok.
+- [ ] **C-05 · Remove the last unused categories and tags** · blocked · from the 2026-12-23 site audit
+      The owner asked for this on 2026-12-23. Migration `0035_remove_unused_taxonomy` deletes the categories Hiking and Camping and the tags "adventure" and "luxury". Any that a post uses, drafts included, is kept.
+      Blocked on: the next deploy, which needs the owner's `sudo`.
+      Verify after the deploy: `/category/hiking`, `/category/camping`, `/tag/adventure` and `/tag/luxury` return 404. One that still returns 200 is used by a draft; `/admin/categories` and `/admin/tags` show the count.
 - [x] **C-02 · Cloudflare Web Analytics beacon** · done · from the 2026-12-23 site audit
       Evidence: the owner decided on 2026-12-23 to keep it for now. `/privacy` discloses it.
 - [x] **T8.7 · Bookmark collections** · done · from `docs/AUDIT-TODO.md`

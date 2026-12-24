@@ -253,3 +253,41 @@ describe("0034_remove_test_accounts", () => {
     expect(await danglingRows()).toBe(0);
   });
 });
+
+describe("0035_remove_unused_taxonomy", () => {
+  it("removes unused rows, clears old revisions and keeps what a draft uses", async () => {
+    for (const id of ["hiking", "camping", "van-life"]) {
+      await named("categories", id, "Edited by hand");
+    }
+    for (const id of ["adventure", "luxury", "local"]) {
+      await named("tags", id);
+    }
+    await db.execute(
+      `INSERT INTO posts (id, title, slug, content_json, status, author_id, category_id, created_at, updated_at)
+       VALUES ('draft', 'D', 'd', '{}', 'draft', 'u', 'camping', 1, 1)`,
+    );
+    await db.execute(
+      "INSERT INTO post_tags (post_id, tag_id) VALUES ('draft', 'luxury')",
+    );
+    for (const id of ["camping", "hiking"]) {
+      await db.execute({
+        sql: `INSERT INTO post_revisions (id, post_id, revision_num, title, content_json, category_id, saved_by_user_id, saved_at)
+              VALUES (?, 'draft', 1, 'D', '{}', ?, 'u', 1)`,
+        args: [`rev-${id}`, id],
+      });
+    }
+
+    await run("0035_remove_unused_taxonomy");
+
+    expect(await ids("categories")).toEqual(["camping", "van-life"]);
+    expect(await ids("tags")).toEqual(["local", "luxury"]);
+    const revisions = await db.execute(
+      "SELECT id, category_id FROM post_revisions ORDER BY id",
+    );
+    expect(revisions.rows.map((row) => [row.id, row.category_id])).toEqual([
+      ["rev-camping", "camping"],
+      ["rev-hiking", null],
+    ]);
+    expect((await db.execute("PRAGMA foreign_key_check")).rows).toHaveLength(0);
+  });
+});

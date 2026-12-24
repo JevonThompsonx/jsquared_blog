@@ -8,6 +8,11 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Unused categories and tags (2026-12-23)
+
+- **Removed** through migration `0035_remove_unused_taxonomy` (takes effect on the next deploy): the categories Hiking and Camping and the tags "adventure" and "luxury", unless a post or draft uses them. Saved revisions that point at a deleted category lose that pointer.
+- **Verified** `pnpm run test` → 231 files / 1,931 tests; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `db:migrate:node` and `db:verify` pass on the e2e database.
+
 ### Test account cleanup (2026-12-23)
 
 - **Removed** through migration `0034_remove_test_accounts` (deployed as `643e4a2` and checked on the live site): the accounts `wishlist-seed-admin`, `e2e-admin-author` and `e2e-commenter`, left by old seed and e2e scripts. An account that owns content or has a WorkOS sign-in is kept whole.
