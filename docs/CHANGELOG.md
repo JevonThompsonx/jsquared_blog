@@ -10,7 +10,7 @@
 
 ### Unused categories and tags (2026-12-23)
 
-- **Removed** through migration `0035_remove_unused_taxonomy` (takes effect on the next deploy): the categories Hiking and Camping and the tags "adventure" and "luxury", unless a post or draft uses them. Saved revisions that point at a deleted category lose that pointer.
+- **Removed** through migration `0035_remove_unused_taxonomy` (deployed as `ceea6cd` and checked on the live site): the categories Hiking and Camping and the tags "adventure" and "luxury", unless a post or draft uses them. Saved revisions that point at a deleted category lose that pointer.
 - **Verified** `pnpm run test` → 231 files / 1,931 tests; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `db:migrate:node` and `db:verify` pass on the e2e database.
 
 ### Test account cleanup (2026-12-23)
