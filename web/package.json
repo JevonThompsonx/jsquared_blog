@@ -56,7 +56,7 @@
     "browser-image-compression": "2.0.2",
     "dotenv": "18.0.10",
     "drizzle-orm": "0.45.4",
-    "emoji-picker-react": "^4.19.4",
+    "emoji-picker-react": "5.2.1",
     "maplibre-gl": "6.22.0",
     "next": "16.5.2",
     "react": "19.3.1",

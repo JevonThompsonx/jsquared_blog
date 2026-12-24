@@ -93,8 +93,8 @@ importers:
         specifier: 0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(@upstash/redis@1.41.1)
       emoji-picker-react:
-        specifier: ^4.19.4
-        version: 4.22.3(react@19.3.1)
+        specifier: 5.2.1
+        version: 5.2.1(react@19.3.1)
       maplibre-gl:
         specifier: 6.22.0
         version: 6.22.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -4210,9 +4210,9 @@ packages:
   electron-to-chromium@1.5.494:
     resolution: {integrity: sha512-Tph7ohL4Xc0ft3DXElYEIVTmPI3H0MtPCTdgtz5AwWGZG6q+vMiT3IzJ3RJX/HJQ8pYzeimQyvi6SsBTOS0nyQ==}
 
-  emoji-picker-react@4.22.3:
-    resolution: {integrity: sha512-jrAkkoN69l5lA2Xp6P5axqoK1YdHNS1+MKMlLxwltnnnaXrojUjZaolgI/U8vdx8vFWqG42yYqpLSR83f6pwiw==}
-    engines: {node: '>=10'}
+  emoji-picker-react@5.2.1:
+    resolution: {integrity: sha512-khP8K8jwbkDIQzEPDFuWoHONFkcLbYhwfy6u5czhCE5jQk2elXqanEltXirlRFR7a6liLEeuu2QCY3w/XTPyGw==}
+    engines: {node: '>=18'}
     peerDependencies:
       react: '>=16.8'
 
@@ -10186,7 +10186,7 @@ snapshots:
 
   electron-to-chromium@1.5.494: {}
 
-  emoji-picker-react@4.22.3(react@19.3.1):
+  emoji-picker-react@5.2.1(react@19.3.1):
     dependencies:
       react: 19.3.1
       shipstyles: 1.0.0
