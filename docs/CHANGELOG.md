@@ -8,6 +8,14 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Dependabot settings and jsdom 31 (2026-12-24)
+
+- **Fixed** Dependabot opening every update twice: one entry now covers the pnpm workspace. The `/web` entry's pull requests also left the lockfile out of date, and the TypeScript 7 rule covered only that entry.
+- **Added** a seven-day `cooldown`, so new releases wait before Dependabot proposes them. Security updates are not delayed. See the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown-).
+- **Changed** `jsdom` to 31.3.0 (PR #101, test tool only). The other 18 updates (PR #98) wait, because all of them are younger than seven days.
+- **Security** overrode `cross-spawn` to 7.1.1 or later. It clears one critical and two high advisories in the lint tools (Windows only, never shipped). `pnpm audit` now reports 1 moderate and 1 low; `pnpm audit --prod` is unchanged at 1 low.
+- **Verified** `pnpm run test` → 231 files / 1,931 tests; `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `pnpm run build:node` succeeds.
+
 ### Unused categories and tags (2026-12-23)
 
 - **Removed** through migration `0035_remove_unused_taxonomy` (deployed as `ceea6cd` and checked on the live site): the categories Hiking and Camping and the tags "adventure" and "luxury", unless a post or draft uses them. Saved revisions that point at a deleted category lose that pointer.

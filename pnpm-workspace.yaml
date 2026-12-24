@@ -21,3 +21,6 @@ overrides:
   # GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and related domutils DoS
   # advisories: htmlparser2 12 (via sanitize-html) resolves 4.0.2.
   domutils: ">=4.1.0 <5"
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: command
+  # injection on Windows. eslint 10.17 resolves 7.0.6.
+  cross-spawn: ">=7.1.1 <8"
