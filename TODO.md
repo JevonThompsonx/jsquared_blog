@@ -183,8 +183,9 @@ These are not agent work until the owner answers. The loop must skip them and re
       Evidence: the owner deployed on 2026-12-23. On the live site `/wishlist` has no test entries, and `/wishlist/washington-we-go`, `/tag/elllo` and the five `/series/` pages return 404. `/api/health` reports ok, and `/tag/adventure` and `/tag/luxury` show no test descriptions.
 - [ ] **C-03 · Remove seeded and generated content** · blocked · from the 2026-12-23 site audit
       The owner confirmed on 2026-12-23 that the Banff and Dolomites places are samples and asked to delete anything that does not seem human made. Migration `0032_remove_generated_content` deletes the four seeded wishlist places, the seeded categories no post uses, and five unused tags with generated descriptions. "Van Life" and "Local" stay because "First Adventure" uses them; only their generated descriptions go. Text edited by hand is kept.
+      Evidence so far: after the deploy of `b5a8c33` the five tags and the International, Gear and Road Trips categories return 404, "Van Life" and "Local" lost their generated descriptions, and the origin sitemap lists `first-adventure` and no fixtures. The Banff and Dolomites places survived because production still had the seed ids used before 2026-12-14; migration `0033_remove_original_wishlist_seed` targets those. Hiking and Camping also survived, so either a draft or revision uses them or their text was edited. They were left alone.
       Blocked on: the next deploy, which needs the owner's `sudo`.
-      Verify after the deploy: `/wishlist` is empty; `/category/hiking` and `/tag/solo` return 404; `/category/van-life` and `/tag/local` return 200; `/sitemap.xml` lists `first-adventure` and not `second-lake`.
+      Verify after the deploy: `/wishlist` and `/map?show=wishlist` do not mention Banff or Dolomites.
 - [x] **C-02 · Cloudflare Web Analytics beacon** · done · from the 2026-12-23 site audit
       Evidence: the owner decided on 2026-12-23 to keep it for now. `/privacy` discloses it.
 - [x] **T8.7 · Bookmark collections** · done · from `docs/AUDIT-TODO.md`

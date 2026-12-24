@@ -232,6 +232,13 @@
       "when": 1798081287664,
       "tag": "0032_remove_generated_content",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798081629874,
+      "tag": "0033_remove_original_wishlist_seed",
+      "breakpoints": true
     }
   ]
 }

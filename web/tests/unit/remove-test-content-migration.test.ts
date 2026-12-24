@@ -166,3 +166,16 @@ describe("0032_remove_generated_content", () => {
     ]);
   });
 });
+
+describe("0033_remove_original_wishlist_seed", () => {
+  it("removes the sample places under the ids production was seeded with", async () => {
+    await place("wishlist-banff", "Banff road trip reset", "Banff");
+    await place("wishlist-dolomites", "Dolomites hut-to-hut week", "Italy");
+    await place("wishlist-torres-del-paine", "Torres del Paine trek", "Chile");
+    await place("wishlist-canyonlands", "Our Canyonlands plan", "Utah");
+
+    await run("0033_remove_original_wishlist_seed");
+
+    expect(await ids("wishlist_places")).toEqual(["wishlist-canyonlands"]);
+  });
+});
