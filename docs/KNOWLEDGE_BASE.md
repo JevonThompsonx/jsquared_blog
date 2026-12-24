@@ -1070,3 +1070,18 @@ For traceability, here's which branch discovered each pattern:
 **Solution:** Keep the refusal. Name a specific schema migration in tests instead of taking the last ledger row.
 
 **Verified:** `tests/unit/schema-migrations.test.ts` passes.
+
+---
+
+### [Next.js] Prerendered routes ship data from the build machine
+
+**Discovered in:** Generated content cleanup, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** The live sitemap listed two e2e fixture posts and missed the real one.
+
+**Gotcha:** `sitemap.ts` is prerendered by default, and `unstable_cache` results persist in `.next/cache/fetch-cache` between builds. A local build against the test database left results that the release build reused.
+
+**Solution:** Any route that reads the database exports `dynamic = "force-dynamic"`, including metadata routes. `tests/unit/sitemap.test.ts` checks the sitemap.
+
+**Verified:** `pnpm run build:node` lists `/sitemap.xml` as dynamic, and the server output contains no fixture posts.

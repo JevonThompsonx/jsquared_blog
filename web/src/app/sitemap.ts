@@ -17,6 +17,9 @@ import { listPublishedPosts } from "@/server/queries/posts";
 import { listPublicWishlistDetailSlugs } from "@/server/queries/wishlist";
 import type { BlogPost } from "@/types/blog";
 
+// A prerendered sitemap would list whatever database the build machine used.
+export const dynamic = "force-dynamic";
+
 // Keep sitemap generation bounded even if the database unexpectedly grows
 // without limit. Posts are fetched in 100-row pages until exhausted.
 const POST_PAGE_SIZE = 100;

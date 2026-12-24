@@ -225,6 +225,13 @@
       "when": 1798080263375,
       "tag": "0031_remove_test_content",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798081287664,
+      "tag": "0032_remove_generated_content",
+      "breakpoints": true
     }
   ]
 }

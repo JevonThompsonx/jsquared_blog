@@ -6,14 +6,11 @@ import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { wishlistSeedPlaces } from "@/lib/wishlist/seed-data";
+
 import { runMigrations } from "../../scripts/migrate-database.mjs";
 
 const migrationsFolder = path.resolve(process.cwd(), "drizzle");
-const cleanup = readFileSync(
-  path.join(migrationsFolder, "0031_remove_test_content.sql"),
-  "utf8",
-).split("--> statement-breakpoint");
-
 let dir: string;
 let db: Client;
 
@@ -29,16 +26,26 @@ const place = (
           VALUES (?, ?, ?, 0, 0, ?, ?, 'u', 1, 1)`,
     args: [id, name, location, slug, parent],
   });
-const named = (table: "tags" | "series", id: string, description?: string) =>
+const named = (
+  table: "tags" | "series" | "categories",
+  id: string,
+  description?: string,
+) =>
   db.execute({
-    sql: `INSERT INTO ${table} (id, ${table === "tags" ? "name" : "title"}, slug, description, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 1)`,
-    args: [id, id, id.replace("series-", ""), description ?? null],
+    sql: `INSERT INTO ${table} (id, ${table === "series" ? "title" : "name"}, slug, description, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 1)`,
+    args: [id, id, id.replace(/^(series|category)-/, ""), description ?? null],
   });
 const ids = async (table: string) =>
   (await db.execute(`SELECT id FROM ${table} ORDER BY id`)).rows.map(
     (row) => row.id,
   );
-const runCleanup = () => db.batch(cleanup, "write");
+const run = (tag: string) =>
+  db.batch(
+    readFileSync(path.join(migrationsFolder, `${tag}.sql`), "utf8").split(
+      "--> statement-breakpoint",
+    ),
+    "write",
+  );
 
 beforeEach(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "j2-cleanup-"));
@@ -72,7 +79,7 @@ describe("0031_remove_test_content", () => {
     await named("series", "series-europe-by-rail");
     await named("series", "our-own-series");
 
-    await runCleanup();
+    await run("0031_remove_test_content");
 
     expect(await ids("wishlist_places")).toEqual(["keep"]);
     expect(await ids("series")).toEqual(["our-own-series"]);
@@ -98,10 +105,64 @@ describe("0031_remove_test_content", () => {
       "INSERT INTO post_tags (post_id, tag_id) VALUES ('p', 'elllo')",
     );
 
-    await runCleanup();
+    await run("0031_remove_test_content");
 
     expect(await ids("wishlist_places")).toEqual(["child", "parent"]);
     expect(await ids("tags")).toEqual(["elllo"]);
     expect(await ids("series")).toEqual(["series-europe-by-rail"]);
+  });
+});
+
+describe("0032_remove_generated_content", () => {
+  const vanLife = "Life on the road in our converted camper";
+  const hiking = "Trails, peaks, and long-distance routes";
+  const local =
+    "Hidden gems and weekend escapes within driving distance — no passport required.";
+  const solo =
+    "On your own schedule, at your own pace — the freedom of traveling solo.";
+  const described = async (table: string) =>
+    (
+      await db.execute(`SELECT id, description FROM ${table} ORDER BY id`)
+    ).rows.map((row) => [row.id, row.description]);
+
+  it("removes every seeded wishlist place and keeps renamed ones", async () => {
+    for (const seed of wishlistSeedPlaces) {
+      await place(seed.id, seed.name, seed.locationName);
+    }
+    await place("ours", "Banff road trip reset", "Banff");
+    await run("0032_remove_generated_content");
+    expect(await ids("wishlist_places")).toEqual(["ours"]);
+
+    const [seed] = wishlistSeedPlaces;
+    await place(seed!.id, "Banff with Jess", seed!.locationName);
+    await run("0032_remove_generated_content");
+    expect(await ids("wishlist_places")).toHaveLength(2);
+  });
+
+  it("removes unused taxonomy, and only clears the text of used taxonomy", async () => {
+    await named("categories", "category-van-life", vanLife);
+    await named("categories", "category-hiking", hiking);
+    await named("categories", "category-gear", "Our own words");
+    await named("tags", "local", local);
+    await named("tags", "solo", solo);
+    await named("tags", "adventure");
+    await db.execute(
+      `INSERT INTO posts (id, title, slug, content_json, status, author_id, category_id, created_at, updated_at)
+       VALUES ('p', 'P', 'p', '{}', 'published', 'u', 'category-van-life', 1, 1)`,
+    );
+    await db.execute(
+      "INSERT INTO post_tags (post_id, tag_id) VALUES ('p', 'local')",
+    );
+
+    await run("0032_remove_generated_content");
+
+    expect(await described("categories")).toEqual([
+      ["category-gear", "Our own words"],
+      ["category-van-life", null],
+    ]);
+    expect(await described("tags")).toEqual([
+      ["adventure", null],
+      ["local", null],
+    ]);
   });
 });

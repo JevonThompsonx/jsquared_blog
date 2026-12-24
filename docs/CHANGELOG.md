@@ -8,6 +8,12 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Generated content cleanup and sitemap fix (2026-12-23)
+
+- **Removed** through migration `0032_remove_generated_content` (takes effect on the next deploy): the seeded wishlist places, the seeded categories no post uses, and five unused tags with generated descriptions. "Van Life" and "Local" keep their names and lose their generated descriptions.
+- **Fixed** the sitemap, which listed two test fixture posts after release `ea75151`. It was prerendered on the build machine, where a cached test database query was reused. It is now generated per request.
+- **Verified** `pnpm run test` → 231 files / 1,925 tests; `pnpm run test:e2e` → 61 passed, 16 skipped (admin fixture needed); `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `pnpm run build:node` succeeds and marks `/sitemap.xml` dynamic.
+
 ### Test content cleanup and major dependency updates (2026-12-23)
 
 - **Removed** public test content through migration `0031_remove_test_content`: five test wishlist places, the tag "elllo", two test tag descriptions and five invented series. Rows that real content uses are skipped. Deployed and checked on the live site the same day.

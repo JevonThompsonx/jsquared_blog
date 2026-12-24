@@ -181,9 +181,10 @@ These are not agent work until the owner answers. The loop must skip them and re
 - [x] **C-01 · Clean up test content in production** · done · from the 2026-12-23 site audit
       The owner approved the cleanup on 2026-12-23. Migration `0031_remove_test_content` deletes the test wishlist places, the tag "elllo" and five invented series, and clears two test tag descriptions. It skips rows that real content uses. `web/tests/unit/remove-test-content-migration.test.ts` covers it, and the seed scripts now refuse the production database.
       Evidence: the owner deployed on 2026-12-23. On the live site `/wishlist` has no test entries, and `/wishlist/washington-we-go`, `/tag/elllo` and the five `/series/` pages return 404. `/api/health` reports ok, and `/tag/adventure` and `/tag/luxury` show no test descriptions.
-- [ ] **C-03 · Sample wishlist places** · owner · from the 2026-12-23 site audit
-      "Banff road trip reset" and "Dolomites hut-to-hut week" are public on `/wishlist`. Their text comes from `web/src/lib/wishlist/seed-data.ts`, but they read like real plans, so they were kept.
-      Question for the owner: are these real plans, or should they be deleted too?
+- [ ] **C-03 · Remove seeded and generated content** · blocked · from the 2026-12-23 site audit
+      The owner confirmed on 2026-12-23 that the Banff and Dolomites places are samples and asked to delete anything that does not seem human made. Migration `0032_remove_generated_content` deletes the four seeded wishlist places, the seeded categories no post uses, and five unused tags with generated descriptions. "Van Life" and "Local" stay because "First Adventure" uses them; only their generated descriptions go. Text edited by hand is kept.
+      Blocked on: the next deploy, which needs the owner's `sudo`.
+      Verify after the deploy: `/wishlist` is empty; `/category/hiking` and `/tag/solo` return 404; `/category/van-life` and `/tag/local` return 200; `/sitemap.xml` lists `first-adventure` and not `second-lake`.
 - [x] **C-02 · Cloudflare Web Analytics beacon** · done · from the 2026-12-23 site audit
       Evidence: the owner decided on 2026-12-23 to keep it for now. `/privacy` discloses it.
 - [x] **T8.7 · Bookmark collections** · done · from `docs/AUDIT-TODO.md`

@@ -29,7 +29,7 @@ vi.mock("@/server/queries/wishlist", () => ({
   listPublicWishlistDetailSlugs: vi.fn(),
 }));
 
-import sitemap from "@/app/sitemap";
+import sitemap, { dynamic } from "@/app/sitemap";
 import { listAdminCategories } from "@/server/dal/admin-posts";
 import { listAllTagsWithCounts } from "@/server/dal/admin-tags";
 import { listAllSeries, listPublishedPostsInSeries } from "@/server/dal/series";
@@ -77,6 +77,10 @@ function emptyTaxonomy() {
 describe("sitemap", () => {
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("is generated per request, so build-machine data cannot ship", () => {
+    expect(dynamic).toBe("force-dynamic");
   });
 
   it("includes the homepage with highest priority", async () => {
