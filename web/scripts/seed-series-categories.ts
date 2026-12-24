@@ -5,9 +5,11 @@
 
 import { getDb } from "../src/lib/db-core";
 import { loadEnvironmentFiles } from "../src/lib/env-loader";
+import { assertSeedTarget } from "./assert-seed-target";
 import { categories, series } from "../src/drizzle/schema";
 
 loadEnvironmentFiles();
+assertSeedTarget();
 
 const TEST_SERIES = [
   {

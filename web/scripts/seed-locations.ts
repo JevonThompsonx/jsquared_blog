@@ -7,9 +7,11 @@ import { eq } from "drizzle-orm";
 
 import { getDb } from "../src/lib/db-core";
 import { loadEnvironmentFiles } from "../src/lib/env-loader";
+import { assertSeedTarget } from "./assert-seed-target";
 import { posts } from "../src/drizzle/schema";
 
 loadEnvironmentFiles();
+assertSeedTarget();
 
 const LOCATIONS = [
   {

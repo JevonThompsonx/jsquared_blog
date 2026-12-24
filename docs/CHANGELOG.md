@@ -8,6 +8,17 @@
 
 ## [Unreleased] — 2026-11-26
 
+### Test content cleanup and major dependency updates (2026-12-23)
+
+- **Removed** public test content through migration `0031_remove_test_content`: five test wishlist places, the tag "elllo", two test tag descriptions and five invented series. Rows that real content uses are skipped. It takes effect on the next deploy.
+- **Added** a guard so the development seed scripts accept only a local SQLite file outside `/srv`.
+- **Changed** `@sentry/nextjs` to 11.27.0 (PR #94), `emoji-picker-react` to 5.2.1 and `dotenv` to 18.0.10.
+- **Security** Sentry 11 collects user info, cookies, headers, bodies and database values by default. `web/src/lib/sentry-privacy.ts` switches every category off, and the build fails if Sentry adds one. `pnpm audit --prod` now reports 1 low advisory (GHSA-3924-r96c-gp9w).
+- **Removed** the unused `@sentry/cli` and `vercel` dev dependencies, and the `github-actions` Dependabot block (there are no workflows). Dependabot now ignores TypeScript majors until the lint tools support version 7.
+- **Decided** (owner) to keep the Cloudflare Web Analytics beacon, disclosed on `/privacy`.
+- **Fixed** the pin on `@next/bundle-analyzer`: the audit entry below says it was held back, but the lockfile had 16.5.3, then six days old. It is now 16.5.2.
+- **Verified** `pnpm run test` → 231 files / 1,922 tests; `pnpm run test:e2e` → 61 passed, 16 skipped (admin fixture needed); `pnpm exec tsc --noEmit` clean; `pnpm run lint` 0 errors (2 pre-existing warnings); `pnpm run build:node` succeeds.
+
 ### Site audit: what it promises against what it does (2026-12-23)
 
 - **Fixed** link styling site-wide: an unlayered `a { color: inherit }` rule overrode every Tailwind text colour and hover underline on links.

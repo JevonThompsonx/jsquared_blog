@@ -10,9 +10,11 @@ import { eq, inArray } from "drizzle-orm";
 
 import { getDb } from "../src/lib/db-core";
 import { loadEnvironmentFiles } from "../src/lib/env-loader";
+import { assertSeedTarget } from "./assert-seed-target";
 import { posts } from "../src/drizzle/schema";
 
 loadEnvironmentFiles();
+assertSeedTarget();
 
 function legacyHtml(html: string) {
   return JSON.stringify({ type: "legacy-html", html });

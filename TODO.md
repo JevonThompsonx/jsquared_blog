@@ -178,12 +178,15 @@ These are not agent work until the owner answers. The loop must skip them and re
 - [ ] **T3.4 · Data export and account deletion manual e2e** · owner · from `docs/AUDIT-TODO.md`
       The routes and DAL tests are done. The owner needs to click through `/account` once in a signed-in browser and confirm.
       Note: owner said they would click through on 2026-12-15; awaiting the result.
-- [ ] **C-01 · Clean up test content in production** · owner · from the 2026-12-23 site audit
-      Test data is public: wishlist places "Testing multi", "Tetsing sdfsdf" and "Testing"; the tag "elllo"; tag descriptions starting "E2E tag description" and "Testing luxury tag"; and five invented series from the old development seed. Empty archives are now hidden from Explore and the sitemap and marked `noindex`, but the rows still exist.
-      Question for the owner: may an agent delete these rows after a backup, or will you do it in `/admin`?
-- [ ] **C-02 · Cloudflare Web Analytics beacon** · owner · from the 2026-12-23 site audit
-      Cloudflare injects its analytics script on every page, before consent. The repository cannot remove it. `/privacy` now discloses it.
-      Question for the owner: turn off automatic setup in the Cloudflare dashboard, or keep it as disclosed?
+- [ ] **C-01 · Clean up test content in production** · blocked · from the 2026-12-23 site audit
+      The owner approved the cleanup on 2026-12-23. Migration `0031_remove_test_content` deletes the test wishlist places, the tag "elllo" and five invented series, and clears two test tag descriptions. It skips rows that real content uses. `web/tests/unit/remove-test-content-migration.test.ts` covers it, and the seed scripts now refuse the production database.
+      Blocked on: the next deploy, which needs the owner's `sudo`. The deploy backs up the database first.
+      Verify after the deploy: `/wishlist` shows no "Testing" entries, and `/wishlist/washington-we-go`, `/tag/elllo` and `/series/europe-by-rail` return 404.
+- [ ] **C-03 · Sample wishlist places** · owner · from the 2026-12-23 site audit
+      "Banff road trip reset" and "Dolomites hut-to-hut week" are public on `/wishlist`. Their text comes from `web/src/lib/wishlist/seed-data.ts`, but they read like real plans, so they were kept.
+      Question for the owner: are these real plans, or should they be deleted too?
+- [x] **C-02 · Cloudflare Web Analytics beacon** · done · from the 2026-12-23 site audit
+      Evidence: the owner decided on 2026-12-23 to keep it for now. `/privacy` discloses it.
 - [x] **T8.7 · Bookmark collections** · done · from `docs/AUDIT-TODO.md`
       Five questions are in `docs/decisions/2026-12-13-bookmark-collections-plan.md` (option B vs C; one vs several labels; cap and case; label at bookmark time; server-side filtering).
       Evidence: owner approved option B, one label, the proposed label policy, labeling only on `/bookmarks`, and server-side filtering on 2026-12-15; recorded in the plan. Implementation is T8.7a.
@@ -195,7 +198,7 @@ Do not work these; they are recorded so they are not re-proposed.
 - **ISR / static rendering conversion** - declined by the owner on 2026-12-13 (AUDIT-TODO T6.1). Keep the per-request CSP nonce and dynamic rendering.
 - **Push notifications** - dropped by the owner on 2026-12-13 (IMPROVEMENTS F10).
 - **Vercel deploy previews** - impossible while Vercel is suspended (IMPROVEMENTS O4).
-- **ESLint 10, TypeScript 7** - watch upstream only (IMPROVEMENTS M1/M2/M3). Revisit when the plugin ecosystem and the native compiler are stable.
+- **TypeScript 7** - watch upstream only (IMPROVEMENTS M1/M2/M3). On 2026-12-23 `typescript-eslint` and `eslint-config-next` still did not support it, and Dependabot ignores the major. ESLint 10 is in use.
 
 ## Archive index
 

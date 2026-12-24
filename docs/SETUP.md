@@ -259,6 +259,9 @@ export NEXT_PUBLIC_STADIA_MAPS_API_KEY=dummy
 pnpm run db:migrate:node && pnpm run seed:e2e && pnpm run test:e2e
 ```
 
+The seed scripts below accept only a local `file:` database outside `/srv`, so
+sample data cannot reach the live site.
+
 ### Wishlist Places
 
 ```bash

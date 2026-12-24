@@ -216,10 +216,22 @@ describe("extractMigrationEffects", () => {
 });
 
 describe("reconcileMigrationLedger", () => {
+  // A schema change, so its effects can be verified. Data-only migrations cannot.
+  const verifiableRow = (rows: Awaited<ReturnType<typeof ledgerRows>>) => {
+    const { entries } = JSON.parse(
+      readFileSync(
+        path.join(migrationsFolder, "meta", "_journal.json"),
+        "utf8",
+      ),
+    ) as { entries: { tag: string; when: number }[] };
+    const entry = entries.find((e) => e.tag === "0030_drop_ioverlander_url")!;
+    return rows.find((row) => row.createdAt === entry.when)!;
+  };
+
   it("reports legacy and missing ledger rows without writing in dry-run mode", async () => {
     const client = await migratedDb();
     const rows = await ledgerRows(client);
-    const missing = rows.at(-1)!;
+    const missing = verifiableRow(rows);
     const legacy = rows[1];
     await client.execute({
       sql: "delete from __drizzle_migrations where created_at = ?",
@@ -249,7 +261,7 @@ describe("reconcileMigrationLedger", () => {
     const rows = await ledgerRows(client);
     await client.execute({
       sql: "delete from __drizzle_migrations where created_at = ?",
-      args: [rows.at(-1)!.createdAt],
+      args: [verifiableRow(rows).createdAt],
     });
     await client.execute({
       sql: "update __drizzle_migrations set hash = ? where created_at = ?",

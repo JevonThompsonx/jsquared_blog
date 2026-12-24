@@ -1040,3 +1040,33 @@ For traceability, here's which branch discovered each pattern:
 **Solution:** After each `maplibre-gl` update, copy the matching worker from `node_modules/maplibre-gl/dist/`. `tests/unit/maplibre-worker.test.ts` fails when the two differ.
 
 **Verified:** The file is byte-identical to the worker in `maplibre-gl` 6.22.0.
+
+---
+
+### [Security] Sentry 11 collects reader data unless told not to
+
+**Discovered in:** Dependency updates, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** Version 11 replaces `sendDefaultPii` with `dataCollection`, and most categories are on by default: user info, cookies, headers, bodies and database values.
+
+**Gotcha:** Removing the old `sendDefaultPii: false` line compiles cleanly and quietly starts collecting. See the [Sentry migration guide](https://github.com/getsentry/sentry-javascript/blob/develop/MIGRATION.md).
+
+**Solution:** All three configs use `SENTRY_DATA_COLLECTION` from `web/src/lib/sentry-privacy.ts`. It satisfies `ExhaustiveDataCollection`, so a new category fails the type check.
+
+**Verified:** `tests/unit/sentry-pii-regression.test.ts` and `pnpm exec tsc --noEmit` pass.
+
+---
+
+### [Drizzle] A data-only migration cannot be reconciled automatically
+
+**Discovered in:** Test content cleanup, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** Two ledger tests failed after migration `0031`, which only deletes and updates rows.
+
+**Gotcha:** `reconcile-migration-ledger.mjs` proves a migration ran by looking for its schema effects. Deleted rows leave none, so it refuses unless told otherwise. The tests assumed the newest migration was a schema change.
+
+**Solution:** Keep the refusal. Name a specific schema migration in tests instead of taking the last ledger row.
+
+**Verified:** `tests/unit/schema-migrations.test.ts` passes.

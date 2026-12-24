@@ -5,10 +5,12 @@
 
 import { profiles, users, wishlistPlaces } from "../src/drizzle/schema";
 import { loadEnvironmentFiles } from "../src/lib/env-loader";
+import { assertSeedTarget } from "./assert-seed-target";
 import { getDb } from "../src/lib/db-core";
 import { createWishlistSeedRecords } from "../src/lib/wishlist/seed-data";
 
 loadEnvironmentFiles();
+assertSeedTarget();
 
 const WISHLIST_SEED_ADMIN_ID = "wishlist-seed-admin";
 const WISHLIST_SEED_ADMIN_EMAIL = "wishlist-admin@jsquaredadventures.test";
