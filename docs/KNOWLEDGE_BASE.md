@@ -1085,3 +1085,18 @@ For traceability, here's which branch discovered each pattern:
 **Solution:** Any route that reads the database exports `dynamic = "force-dynamic"`, including metadata routes. `tests/unit/sitemap.test.ts` checks the sitemap.
 
 **Verified:** `pnpm run build:node` lists `/sitemap.xml` as dynamic, and the server output contains no fixture posts.
+
+---
+
+### [Drizzle] Migrations run with foreign keys off
+
+**Discovered in:** Test account cleanup, 2026-12-23
+**Last verified:** 2026-12-23
+
+**Problem:** A data migration that deletes a parent row succeeds even when other rows still point at it.
+
+**Gotcha:** The libSQL client's `migrate()` runs `PRAGMA foreign_keys=off` first, so there are no constraint errors and `ON DELETE CASCADE` does not fire.
+
+**Solution:** Check every referencing table in the `WHERE` clause, delete dependent rows explicitly, and assert that `PRAGMA foreign_key_check` returns nothing in the test.
+
+**Verified:** `node_modules/@libsql/client/lib-esm/sqlite3.js` sets the pragma, and `tests/unit/remove-test-content-migration.test.ts` passes.

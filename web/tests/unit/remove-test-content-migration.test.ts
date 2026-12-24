@@ -179,3 +179,77 @@ describe("0033_remove_original_wishlist_seed", () => {
     expect(await ids("wishlist_places")).toEqual(["wishlist-canyonlands"]);
   });
 });
+
+describe("0034_remove_test_accounts", () => {
+  const accounts = [
+    ["wishlist-seed-admin", "wishlist-admin@jsquaredadventures.test"],
+    ["e2e-admin-author", "e2e-admin@jsquaredadventures.test"],
+    ["e2e-commenter", "e2e-commenter@jsquaredadventures.test"],
+  ] as const;
+  const removeAccounts = () => run("0034_remove_test_accounts");
+  const execute = (sql: string, args: string[]) => db.execute({ sql, args });
+
+  beforeEach(async () => {
+    await execute(
+      `INSERT INTO posts (id, title, slug, content_json, status, author_id, created_at, updated_at)
+       VALUES ('p', 'P', 'p', '{}', 'published', ?, 1, 1)`,
+      ["u"],
+    );
+    await execute(
+      "INSERT INTO profiles (user_id, display_name, created_at, updated_at) VALUES (?, 'Us', 1, 1)",
+      ["u"],
+    );
+    for (const [id, email] of accounts) {
+      await execute(
+        "INSERT INTO users (id, primary_email, role, created_at, updated_at) VALUES (?, ?, 'admin', 1, 1)",
+        [id, email],
+      );
+      await execute(
+        "INSERT INTO profiles (user_id, display_name, created_at, updated_at) VALUES (?, 'Test', 1, 1)",
+        [id],
+      );
+      await execute(
+        "INSERT INTO post_bookmarks (post_id, user_id, created_at) VALUES ('p', ?, 1)",
+        [id],
+      );
+    }
+  });
+
+  const profileIds = async () =>
+    (
+      await db.execute("SELECT user_id FROM profiles ORDER BY user_id")
+    ).rows.map((row) => row.user_id);
+  const danglingRows = async () =>
+    (await db.execute("PRAGMA foreign_key_check")).rows.length;
+
+  it("removes the accounts with their own rows and nothing else", async () => {
+    await removeAccounts();
+
+    expect(await ids("users")).toEqual(["u"]);
+    expect(await profileIds()).toEqual(["u"]);
+    expect(await ids("posts")).toEqual(["p"]);
+    expect(
+      (await db.execute("SELECT * FROM post_bookmarks")).rows,
+    ).toHaveLength(0);
+    expect(await danglingRows()).toBe(0);
+  });
+
+  it("keeps an account whole when it owns content, has a real sign-in or another email", async () => {
+    await execute("UPDATE posts SET author_id = ?", ["e2e-admin-author"]);
+    await execute(
+      `INSERT INTO auth_accounts (id, user_id, provider, provider_user_id, created_at)
+       VALUES ('a', ?, 'workos', 'user_1', 1)`,
+      ["e2e-commenter"],
+    );
+    await execute("UPDATE users SET primary_email = ? WHERE id = ?", [
+      "real@example.test",
+      "wishlist-seed-admin",
+    ]);
+
+    await removeAccounts();
+
+    expect(await ids("users")).toHaveLength(4);
+    expect(await profileIds()).toHaveLength(4);
+    expect(await danglingRows()).toBe(0);
+  });
+});
