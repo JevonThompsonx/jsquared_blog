@@ -92,7 +92,7 @@ const thirdParties: ReadonlyArray<{ name: string; role: string }> = [
   },
   {
     name: "Sentry",
-    role: "Browser error monitoring, only if you allow it. Configured with sendDefaultPii=false; replays mask all text, inputs, and media.",
+    role: "Browser error monitoring, only if you allow it. Set not to collect accounts, IP addresses, cookies, headers or request contents; replays mask all text, inputs, and media.",
   },
   {
     name: "Plausible Analytics",

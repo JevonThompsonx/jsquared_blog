@@ -1,5 +1,5 @@
 import withBundleAnalyzer from "@next/bundle-analyzer";
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -129,8 +129,6 @@ export default bundleAnalyzer(
       treeshake: {
         removeDebugLogging: true,
       },
-      // Automatically instrument supported server functions in webpack builds.
-      autoInstrumentServerFunctions: true,
     },
 
     // Additional tree-shaking aliases supported by the Sentry build plugin.

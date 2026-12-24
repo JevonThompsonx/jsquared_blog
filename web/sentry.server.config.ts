@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { SENTRY_DATA_COLLECTION } from "./src/lib/sentry-privacy";
+
 // Route-aware sampler — sample key read/write paths at higher rate so slow DB
 // queries and upstream latency regressions surface in the dashboard.
 type SamplingContext = Parameters<
@@ -22,14 +24,11 @@ Sentry.init({
   // Sentry. Stack traces + route names still ship; scrubbing request metadata
   // keeps us out of GDPR/SOC-2 scope for request data. Identity, where needed,
   // is attached explicitly + minimally via Sentry.setUser from a session context.
-  sendDefaultPii: false,
+  dataCollection: SENTRY_DATA_COLLECTION,
 
   // Attach local variable values to stack frames for richer server-side traces
   // PRIV-03: OFF — locals can contain comment bodies, emails, and form payloads.
   includeLocalVariables: false,
-
-  // Structured logs forwarded to Sentry's Logs product
-  enableLogs: true,
 
   // PRIV-03: strip request bodies/headers/cookies and console breadcrumbs before
   // events leave the Worker. Errors still carry stack traces + route names.
